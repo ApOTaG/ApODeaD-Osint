@@ -1,0 +1,50 @@
+/* @part F0 - FOUNDATION: ApODeaD Osint design tokens (dark red). W07 may extend, not rename. */
+:root {
+  color-scheme: dark;
+  /* surfaces */
+  --bg: #0a0405;
+  --surface: #130709;
+  --surface-2: #1b0b0e;
+  --surface-3: #261014;
+  --border: #3a1b21;
+  --border-strong: #5a2630;
+  /* brand */
+  --primary: #e5202f;
+  --primary-hover: #ff3a4a;
+  --primary-fg: #ffffff;
+  --primary-soft: rgba(229, 32, 47, 0.14);
+  --glow: rgba(255, 58, 74, 0.45);
+  /* text (all pass WCAG AA on --bg / --surface) */
+  --fg: #f6eceb;
+  --fg-muted: #bfa5a8;
+  --fg-faint: #8f777b;
+  /* status */
+  --ok: #3ddc97;
+  --warn: #ffb020;
+  --danger: #ff4d5e;
+  --info: #5fb6ff;
+  /* node type colors */
+  --n-domain: #ff3a4a;
+  --n-subdomain: #ff7a5c;
+  --n-ip: #ffb020;
+  --n-netblock: #d98b2b;
+  --n-asn: #ff5fa2;
+  --n-certificate: #c58cff;
+  --n-nameserver: #5fb6ff;
+  --n-mailserver: #3ddc97;
+  --n-organization: #f6eceb;
+  --n-technology: #7be0d6;
+  --n-repository: #a3e635;
+  --n-url: #9aa4b2;
+  /* shape / motion */
+  --radius: 10px;
+  --radius-sm: 6px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur: 240ms;
+  --font-sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur: 0ms; }
+}

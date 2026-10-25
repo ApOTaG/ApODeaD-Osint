@@ -1,0 +1,63 @@
+// @part F0 - FOUNDATION CONTRACT (frozen). Implemented by W08 as `useGraphStore` in ./graph-store.ts.
+// Read by W09 (rail/drawer/timeline/palette) and W10 (export menu). Do not add fields without a contract request.
+import type {
+  EvidenceRecord, GraphEdge, GraphNode, InvestigationEvent, InvestigationRecord, NodeType, ProviderStatus,
+} from "@/server/core/types";
+
+export interface ProviderUiState {
+  id: string;
+  status: ProviderStatus;
+  done: number;
+  total: number;
+  found: number;
+  lastError?: string;
+  retryable?: boolean;
+}
+
+export interface GraphFilters {
+  types: NodeType[] | null;      // null = all
+  sources: string[] | null;      // null = all
+  minConfidence: number;         // 0..1
+  hideShared: boolean;
+}
+
+export interface GraphStoreState {
+  // data (mirrors server snapshot, built from events)
+  investigation: InvestigationRecord | null;
+  nodes: Record<string, GraphNode>;
+  edges: Record<string, GraphEdge>;
+  evidence: Record<string, EvidenceRecord[]>;      // by node id (edge evidence keyed by edge id too)
+  providers: Record<string, ProviderUiState>;
+  events: InvestigationEvent[];                    // full ordered log for replay
+  connection: "idle" | "connecting" | "live" | "closed" | "error";
+  wave: number;
+  // interaction
+  selectedId: string | null;
+  hoveredId: string | null;
+  pinnedIds: string[];
+  hiddenIds: string[];
+  filters: GraphFilters;
+  pathHighlight: string[] | null;                  // node ids along shortest path
+  followCamera: boolean;                           // auto-follow until user interacts
+  replayCursor: number | null;                     // event seq; null = live/latest
+  paletteOpen: boolean;
+  // actions
+  load(investigationId: string): Promise<void>;    // fetch snapshot + subscribe SSE
+  disconnect(): void;
+  applyEvent(e: InvestigationEvent): void;
+  select(id: string | null): void;
+  hover(id: string | null): void;
+  togglePin(id: string): void;
+  toggleHide(id: string): void;
+  setFilters(patch: Partial<GraphFilters>): void;
+  setPathHighlight(path: string[] | null): void;
+  setReplayCursor(seq: number | null): void;
+  setFollowCamera(v: boolean): void;
+  setPaletteOpen(v: boolean): void;
+  expandNode(id: string): Promise<void>;           // POST /expand
+  retryProvider(providerId: string): Promise<void>;
+  requestFocus(id: string): void;                  // camera animates to node (consumed by SigmaCanvas)
+  requestFit(): void;
+  focusRequest: { id: string | null; nonce: number };
+  fitNonce: number;
+}

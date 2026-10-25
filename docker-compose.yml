@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    ports: ["3000:3000"]
+    environment:
+      DEMO_MODE: ${DEMO_MODE:-0}
+      REDIS_URL: redis://redis:6379
+      DATABASE_PATH: /data/apodead.db
+      RATE_LIMIT_PER_MIN: ${RATE_LIMIT_PER_MIN:-60}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
+      OTX_API_KEY: ${OTX_API_KEY:-}
+      CERTSPOTTER_API_KEY: ${CERTSPOTTER_API_KEY:-}
+    volumes: ["apodead-data:/data"]
+    depends_on: [redis]
+    restart: unless-stopped
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+volumes:
+  apodead-data:
