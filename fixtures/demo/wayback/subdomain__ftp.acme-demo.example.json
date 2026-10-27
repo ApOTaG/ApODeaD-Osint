@@ -1,0 +1,68 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "ftp.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "ftp://ftp.acme-demo.example/pub/",
+        "attrs": {
+          "firstArchived": "2019-04-19T12:00:00.000Z",
+          "lastObserved": "2025-01-17T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "ftp.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "ftp://ftp.acme-demo.example/pub/"
+        },
+        "attrs": {
+          "firstArchived": "2019-04-19T12:00:00.000Z",
+          "lastObserved": "2025-01-17T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:ftp.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for ftp.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=ftp.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:ftp://ftp.acme-demo.example/pub/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"ftp://ftp.acme-demo.example/pub/\",\"20250117\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=ftp.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:ftp.acme-demo.example|url:ftp://ftp.acme-demo.example/pub/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"ftp://ftp.acme-demo.example/pub/\",\"20250117\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=ftp.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

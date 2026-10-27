@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64497",
+        "attrs": {
+          "name": "EXAMPLE-COLO",
+          "holder": "Example Colocation GmbH",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64497"
+      },
+      {
+        "type": "organization",
+        "value": "Example Colocation GmbH",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Colocation GmbH"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64497"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Colocation GmbH"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64497"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64497\",\"name\":\"EXAMPLE-COLO\"}",
+        "apiUrl": "https://rdap.org/autnum/64497"
+      },
+      {
+        "about": [
+          "organization:Example Colocation GmbH"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Example Colocation GmbH referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64497"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64497|organization:Example Colocation GmbH"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Example Colocation GmbH\"",
+        "apiUrl": "https://rdap.org/autnum/64497"
+      }
+    ]
+  }
+]

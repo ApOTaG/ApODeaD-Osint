@@ -1,0 +1,284 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.77",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "r4n7q1k8.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "b8x2k9m3.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "c3m5z7p6.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "d9p1w4t2.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "e2t6y8v5.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "f7h3j5w9.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "r4n7q1k8.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "b8x2k9m3.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "c3m5z7p6.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "d9p1w4t2.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "e2t6y8v5.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "f7h3j5w9.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "{\"indicator\":\"198.51.100.77\",\"type\":\"IPv4\",\"pulse_info\":{\"count\":0}}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:r4n7q1k8.preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain r4n7q1k8.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:r4n7q1k8.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"r4n7q1k8.preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:b8x2k9m3.preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain b8x2k9m3.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:b8x2k9m3.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"b8x2k9m3.preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:c3m5z7p6.preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain c3m5z7p6.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:c3m5z7p6.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"c3m5z7p6.preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:d9p1w4t2.preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain d9p1w4t2.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:d9p1w4t2.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"d9p1w4t2.preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:e2t6y8v5.preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain e2t6y8v5.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:e2t6y8v5.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"e2t6y8v5.preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:f7h3j5w9.preview.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain f7h3j5w9.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:f7h3j5w9.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"f7h3j5w9.preview.acme-demo.example\",\"address\":\"198.51.100.77\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/198.51.100.77/passive_dns"
+      }
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64500",
+        "attrs": {
+          "name": "EXAMPLE-MAIL",
+          "holder": "Example Mail Services LLC",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64500"
+      },
+      {
+        "type": "organization",
+        "value": "Example Mail Services LLC",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Mail Services LLC"
+      },
+      {
+        "type": "netblock",
+        "value": "192.0.2.128/25",
+        "attrs": {
+          "asn": "AS64500",
+          "name": "EXAMPLE-MAIL"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64500"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Mail Services LLC"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "192.0.2.128/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64500"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64500"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"64500\",\"holder\":\"EXAMPLE-MAIL - Example Mail Services LLC\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64500"
+      },
+      {
+        "about": [
+          "organization:Example Mail Services LLC"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Example Mail Services LLC referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64500"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64500|organization:Example Mail Services LLC"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "as-overview holder \"Example Mail Services LLC\"",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64500"
+      },
+      {
+        "about": [
+          "netblock:192.0.2.128/25"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 192.0.2.128/25 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64500"
+      },
+      {
+        "about": [
+          "announced_by|netblock:192.0.2.128/25|asn:AS64500"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "announced-prefixes: {\"prefix\":\"192.0.2.128/25\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64500"
+      }
+    ]
+  }
+]

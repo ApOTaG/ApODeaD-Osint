@@ -1,0 +1,69 @@
+[
+  {
+    "entities": [
+      {
+        "type": "nameserver",
+        "value": "ns-b.dns-sample.example",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "nameserver:ns-b.dns-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "ns-b.dns-sample.example. 300 IN A (answer section present)",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=ns-b.dns-sample.example&type=A"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.141",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "nameserver",
+          "value": "ns-b.dns-sample.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.141"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.141"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: ip 192.0.2.141 referenced by resolves_to record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=ns-b.dns-sample.example&type=A"
+      },
+      {
+        "about": [
+          "resolves_to|nameserver:ns-b.dns-sample.example|ip:192.0.2.141"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "ns-b.dns-sample.example. 300 IN A 192.0.2.141",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=ns-b.dns-sample.example&type=A"
+      }
+    ]
+  }
+]

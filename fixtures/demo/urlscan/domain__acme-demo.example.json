@@ -1,0 +1,2390 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "www.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "domain",
+        "value": "acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "192.0.2.10",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "192.0.2.11",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "2001:db8:100::10",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "nginx",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.7,
+        "label": "nginx"
+      },
+      {
+        "type": "technology",
+        "value": "react",
+        "attrs": {
+          "category": "javascript framework"
+        },
+        "confidence": 0.7,
+        "label": "react"
+      },
+      {
+        "type": "url",
+        "value": "https://www.acme-demo.example/",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://www.acme-demo.example/about",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.11"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "2001:db8:100::10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "react"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://www.acme-demo.example/"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://www.acme-demo.example/about"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:www.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"www.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: domain acme-demo.example referenced by subdomain_of record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:www.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain www.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:192.0.2.10"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 192.0.2.10 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:www.acme-demo.example|ip:192.0.2.10"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"www.acme-demo.example\",\"ip\":\"192.0.2.10\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:192.0.2.11"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 192.0.2.11 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:www.acme-demo.example|ip:192.0.2.11"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"www.acme-demo.example\",\"ip\":\"192.0.2.11\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:2001:db8:100::10"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 2001:db8:100::10 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:www.acme-demo.example|ip:2001:db8:100::10"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"www.acme-demo.example\",\"ip\":\"2001:db8:100::10\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology nginx referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:www.acme-demo.example|technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"nginx\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:react"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology react referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:www.acme-demo.example|technology:react"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"react\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://www.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://www.acme-demo.example/ referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:www.acme-demo.example|url:https://www.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://www.acme-demo.example/\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://www.acme-demo.example/about"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://www.acme-demo.example/about referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:www.acme-demo.example|url:https://www.acme-demo.example/about"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://www.acme-demo.example/about\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "shop.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "192.0.2.13",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "php",
+        "attrs": {
+          "category": "language"
+        },
+        "confidence": 0.7,
+        "label": "php"
+      },
+      {
+        "type": "url",
+        "value": "https://shop.acme-demo.example/checkout",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://shop.acme-demo.example/products",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.13"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "php"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://shop.acme-demo.example/checkout"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://shop.acme-demo.example/products"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:shop.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"shop.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:shop.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain shop.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:shop.acme-demo.example|ip:192.0.2.10"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"shop.acme-demo.example\",\"ip\":\"192.0.2.10\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:192.0.2.13"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 192.0.2.13 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:shop.acme-demo.example|ip:192.0.2.13"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"shop.acme-demo.example\",\"ip\":\"192.0.2.13\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:shop.acme-demo.example|technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"nginx\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:php"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology php referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:shop.acme-demo.example|technology:php"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"php\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://shop.acme-demo.example/checkout"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://shop.acme-demo.example/checkout referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:shop.acme-demo.example|url:https://shop.acme-demo.example/checkout"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://shop.acme-demo.example/checkout\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://shop.acme-demo.example/products"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://shop.acme-demo.example/products referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:shop.acme-demo.example|url:https://shop.acme-demo.example/products"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://shop.acme-demo.example/products\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "app.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.11",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://app.acme-demo.example/login",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.11"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "react"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://app.acme-demo.example/login"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:app.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"app.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:app.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain app.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.11"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.11 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:app.acme-demo.example|ip:203.0.113.11"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"app.acme-demo.example\",\"ip\":\"203.0.113.11\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:app.acme-demo.example|technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"nginx\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:app.acme-demo.example|technology:react"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"react\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://app.acme-demo.example/login"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://app.acme-demo.example/login referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:app.acme-demo.example|url:https://app.acme-demo.example/login"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://app.acme-demo.example/login\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "api.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.12",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "2001:db8:100::12",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://api.acme-demo.example/v1/health",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://api.acme-demo.example/v1/docs",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.12"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "2001:db8:100::12"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://api.acme-demo.example/v1/health"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://api.acme-demo.example/v1/docs"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:api.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"api.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:api.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain api.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.12"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.12 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:api.acme-demo.example|ip:203.0.113.12"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"api.acme-demo.example\",\"ip\":\"203.0.113.12\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:2001:db8:100::12"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 2001:db8:100::12 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:api.acme-demo.example|ip:2001:db8:100::12"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"api.acme-demo.example\",\"ip\":\"2001:db8:100::12\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:api.acme-demo.example|technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"nginx\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://api.acme-demo.example/v1/health"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://api.acme-demo.example/v1/health referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:api.acme-demo.example|url:https://api.acme-demo.example/v1/health"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://api.acme-demo.example/v1/health\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://api.acme-demo.example/v1/docs"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://api.acme-demo.example/v1/docs referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:api.acme-demo.example|url:https://api.acme-demo.example/v1/docs"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://api.acme-demo.example/v1/docs\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "vpn.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.19",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "openvpn",
+        "attrs": {
+          "category": "remote access"
+        },
+        "confidence": 0.7,
+        "label": "openvpn"
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "vpn.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "vpn.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.19"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "vpn.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "openvpn"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:vpn.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"vpn.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:vpn.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain vpn.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.19"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.19 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:vpn.acme-demo.example|ip:203.0.113.19"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"vpn.acme-demo.example\",\"ip\":\"203.0.113.19\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:openvpn"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology openvpn referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:vpn.acme-demo.example|technology:openvpn"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"openvpn\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "git.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.15",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "gitlab",
+        "attrs": {
+          "category": "devops"
+        },
+        "confidence": 0.7,
+        "label": "gitlab"
+      },
+      {
+        "type": "technology",
+        "value": "openssh",
+        "attrs": {
+          "category": "remote access"
+        },
+        "confidence": 0.7,
+        "label": "openssh"
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "git.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "git.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.15"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "git.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "gitlab"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "git.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "openssh"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:git.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"git.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:git.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain git.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.15"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.15 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:git.acme-demo.example|ip:203.0.113.15"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"git.acme-demo.example\",\"ip\":\"203.0.113.15\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:gitlab"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology gitlab referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:git.acme-demo.example|technology:gitlab"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"gitlab\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:openssh"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology openssh referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:git.acme-demo.example|technology:openssh"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"openssh\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "ci.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.16",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "jenkins",
+        "attrs": {
+          "category": "devops"
+        },
+        "confidence": 0.7,
+        "label": "jenkins"
+      },
+      {
+        "type": "url",
+        "value": "https://ci.acme-demo.example/login",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.16"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "jenkins"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://ci.acme-demo.example/login"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:ci.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"ci.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:ci.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain ci.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.16"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.16 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:ci.acme-demo.example|ip:203.0.113.16"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"ci.acme-demo.example\",\"ip\":\"203.0.113.16\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:jenkins"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology jenkins referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:ci.acme-demo.example|technology:jenkins"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"jenkins\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://ci.acme-demo.example/login"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://ci.acme-demo.example/login referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:ci.acme-demo.example|url:https://ci.acme-demo.example/login"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://ci.acme-demo.example/login\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "grafana.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.17",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "grafana",
+        "attrs": {
+          "category": "monitoring"
+        },
+        "confidence": 0.7,
+        "label": "grafana"
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "grafana.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "grafana.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.17"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "grafana.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "grafana"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:grafana.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"grafana.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:grafana.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain grafana.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.17"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.17 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:grafana.acme-demo.example|ip:203.0.113.17"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"grafana.acme-demo.example\",\"ip\":\"203.0.113.17\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:grafana"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology grafana referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:grafana.acme-demo.example|technology:grafana"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"grafana\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "portal.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://portal.acme-demo.example/",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.11"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://portal.acme-demo.example/"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:portal.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"portal.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:portal.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain portal.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:portal.acme-demo.example|ip:203.0.113.11"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"portal.acme-demo.example\",\"ip\":\"203.0.113.11\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:portal.acme-demo.example|technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"nginx\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://portal.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://portal.acme-demo.example/ referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:portal.acme-demo.example|url:https://portal.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://portal.acme-demo.example/\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "docs.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.133",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://docs.acme-demo.example/",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "docs.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "docs.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.133"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "docs.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "docs.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://docs.acme-demo.example/"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:docs.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"docs.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:docs.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain docs.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.133"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.133 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:docs.acme-demo.example|ip:203.0.113.133"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"docs.acme-demo.example\",\"ip\":\"203.0.113.133\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:docs.acme-demo.example|technology:nginx"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"nginx\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://docs.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://docs.acme-demo.example/ referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:docs.acme-demo.example|url:https://docs.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://docs.acme-demo.example/\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "mail.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.72",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "apache-httpd",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.7,
+        "label": "apache-httpd"
+      },
+      {
+        "type": "url",
+        "value": "https://mail.acme-demo.example/webmail/",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.72"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "apache-httpd"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "php"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://mail.acme-demo.example/webmail/"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:mail.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"mail.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:mail.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain mail.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:203.0.113.72"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 203.0.113.72 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:mail.acme-demo.example|ip:203.0.113.72"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"mail.acme-demo.example\",\"ip\":\"203.0.113.72\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:apache-httpd"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology apache-httpd referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:mail.acme-demo.example|technology:apache-httpd"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"apache-httpd\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:mail.acme-demo.example|technology:php"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"php\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://mail.acme-demo.example/webmail/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://mail.acme-demo.example/webmail/ referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:mail.acme-demo.example|url:https://mail.acme-demo.example/webmail/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://mail.acme-demo.example/webmail/\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "old-blog.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "198.51.100.50",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "technology",
+        "value": "wordpress",
+        "attrs": {
+          "category": "cms"
+        },
+        "confidence": 0.7,
+        "label": "wordpress"
+      },
+      {
+        "type": "url",
+        "value": "https://old-blog.acme-demo.example/wp-login.php",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.50"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "wordpress"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "php"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://old-blog.acme-demo.example/wp-login.php"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:old-blog.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"old-blog.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:old-blog.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain old-blog.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:198.51.100.50"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 198.51.100.50 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:old-blog.acme-demo.example|ip:198.51.100.50"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"old-blog.acme-demo.example\",\"ip\":\"198.51.100.50\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "technology:wordpress"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: technology wordpress referenced by runs_technology record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:old-blog.acme-demo.example|technology:wordpress"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"wordpress\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:old-blog.acme-demo.example|technology:php"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"php\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://old-blog.acme-demo.example/wp-login.php"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://old-blog.acme-demo.example/wp-login.php referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:old-blog.acme-demo.example|url:https://old-blog.acme-demo.example/wp-login.php"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://old-blog.acme-demo.example/wp-login.php\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "partner.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "ip",
+        "value": "198.51.100.60",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://partner.acme-demo.example/",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "partner.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "partner.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.60"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "subdomain",
+          "value": "partner.acme-demo.example"
+        },
+        "to": {
+          "type": "technology",
+          "value": "apache-httpd"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "partner.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://partner.acme-demo.example/"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:partner.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"partner.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:partner.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain partner.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "ip:198.51.100.60"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: ip 198.51.100.60 referenced by resolves_to record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:partner.acme-demo.example|ip:198.51.100.60"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"partner.acme-demo.example\",\"ip\":\"198.51.100.60\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "runs_technology|subdomain:partner.acme-demo.example|technology:apache-httpd"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"meta\":{\"processors\":{\"wappa\":{\"data\":[{\"app\":\"apache-httpd\"}]}}}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://partner.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://partner.acme-demo.example/ referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:partner.acme-demo.example|url:https://partner.acme-demo.example/"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://partner.acme-demo.example/\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "help.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "url",
+        "value": "https://help.acme-demo.example/hc/en",
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "help.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "help.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://help.acme-demo.example/hc/en"
+        },
+        "attrs": {
+          "status": 200
+        },
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:help.acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"domain\":\"help.acme-demo.example\"},\"task\":{\"visibility\":\"public\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:help.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "scan page.domain help.acme-demo.example under acme-demo.example",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "url:https://help.acme-demo.example/hc/en"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "urlscan: url https://help.acme-demo.example/hc/en referenced by references record",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      },
+      {
+        "about": [
+          "references|subdomain:help.acme-demo.example|url:https://help.acme-demo.example/hc/en"
+        ],
+        "source": "urlscan",
+        "observedAt": "2026-06-01T11:53:00.000Z",
+        "snippet": "{\"page\":{\"url\":\"https://help.acme-demo.example/hc/en\",\"status\":\"200\"}}",
+        "apiUrl": "https://urlscan.io/api/v1/search/?q=domain%3Aacme-demo.example"
+      }
+    ]
+  }
+]

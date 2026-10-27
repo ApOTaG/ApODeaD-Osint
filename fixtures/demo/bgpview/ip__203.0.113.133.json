@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.133",
+        "attrs": {
+          "asn": "AS64498"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.128/25",
+        "attrs": {
+          "asn": "AS64498",
+          "name": "SAMPLE-CLOUD"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "asn",
+        "value": "AS64498",
+        "attrs": {
+          "name": "SAMPLE-CLOUD",
+          "holder": "Sample Cloud Compute Ltd",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64498"
+      },
+      {
+        "type": "organization",
+        "value": "Sample Cloud Compute Ltd",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Sample Cloud Compute Ltd"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.133"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.128/25"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.128/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64498"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64498"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Sample Cloud Compute Ltd"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.133"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.133\",\"rir_allocation\":{\"prefix\":\"203.0.113.128/25\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.128/25"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 203.0.113.128/25 referenced by within_netblock record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.133|netblock:203.0.113.128/25"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefixes\":[{\"prefix\":\"203.0.113.128/25\",\"name\":\"SAMPLE-CLOUD\"}]}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      },
+      {
+        "about": [
+          "asn:AS64498"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: asn AS64498 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.128/25|asn:AS64498"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefix\":\"203.0.113.128/25\",\"asn\":{\"asn\":64498,\"name\":\"SAMPLE-CLOUD\",\"description\":\"Sample Cloud Compute Ltd\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      },
+      {
+        "about": [
+          "organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Sample Cloud Compute Ltd referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64498|organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64498,\"description\":\"Sample Cloud Compute Ltd\"}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.133"
+      }
+    ]
+  }
+]

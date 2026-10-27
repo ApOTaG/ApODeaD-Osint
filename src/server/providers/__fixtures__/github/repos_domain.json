@@ -1,0 +1,14 @@
+{
+  "total_count": 8,
+  "incomplete_results": false,
+  "items": [
+    { "full_name": "acme-demo-corp/website", "html_url": "https://github.com/acme-demo-corp/website", "description": "Marketing site for acme-demo.example", "homepage": "https://www.acme-demo.example", "fork": false, "private": false, "archived": false, "stargazers_count": 12, "language": "TypeScript", "pushed_at": "2026-02-01T10:00:00Z", "owner": { "login": "acme-demo-corp", "type": "Organization" } },
+    { "full_name": "acme-demo-corp/infra-notes", "html_url": "https://github.com/acme-demo-corp/infra-notes", "description": "Runbooks. Public docs live at docs.acme-demo.example", "homepage": null, "fork": false, "archived": true, "stargazers_count": 1, "language": null, "owner": { "login": "acme-demo-corp", "type": "Organization" } },
+    { "full_name": "acme-demo-corp/readme-only", "html_url": "https://github.com/acme-demo-corp/readme-only", "description": "Unrelated description", "homepage": "", "fork": false, "owner": { "login": "acme-demo-corp", "type": "Organization" } },
+    { "full_name": "jdoe-example/acme-demo.example-scraper", "html_url": "https://github.com/jdoe-example/acme-demo.example-scraper", "description": "Scraper for acme-demo.example", "homepage": "https://acme-demo.example", "fork": false, "owner": { "login": "jdoe-example", "type": "User" } },
+    { "full_name": "someorg/fork-of-website", "html_url": "https://github.com/someorg/fork-of-website", "description": "acme-demo.example fork", "homepage": "https://acme-demo.example", "fork": true, "owner": { "login": "someorg", "type": "Organization" } },
+    { "full_name": "private-org/secret", "description": "acme-demo.example", "homepage": "https://acme-demo.example", "private": true, "owner": { "login": "private-org", "type": "Organization" } },
+    { "full_name": "bad repo name", "description": "acme-demo.example", "owner": { "login": "x", "type": "Organization" } },
+    { "full_name": "lookalike-org/site", "html_url": "https://github.com/lookalike-org/site", "description": "mirror of notacme-demo.example", "homepage": "https://notacme-demo.example", "fork": false, "owner": { "login": "lookalike-org", "type": "Organization" } }
+  ]
+}

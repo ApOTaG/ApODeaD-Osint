@@ -1,0 +1,72 @@
+[
+  {
+    "entities": [
+      {
+        "type": "domain",
+        "value": "acme-demo-shop.example",
+        "attrs": {
+          "registrar": "Example Registrar, Inc.",
+          "registeredAt": "2018-06-23T12:00:00.000Z",
+          "expiresAt": "2027-03-28T12:00:00.000Z",
+          "status": [
+            "client transfer prohibited"
+          ]
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Acme Demo Corp"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo-shop.example"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "domain:acme-demo-shop.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"ldhName\":\"acme-demo-shop.example\",\"status\":[\"client transfer prohibited\"],\"events\":[{\"eventAction\":\"registration\"}]}",
+        "apiUrl": "https://rdap.org/domain/acme-demo-shop.example"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://rdap.org/domain/acme-demo-shop.example"
+      },
+      {
+        "about": [
+          "registered_by|domain:acme-demo-shop.example|organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Acme Demo Corp\"",
+        "apiUrl": "https://rdap.org/domain/acme-demo-shop.example"
+      }
+    ]
+  }
+]

@@ -1,0 +1,148 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64496",
+        "attrs": {
+          "name": "ACME-DEMO-AS",
+          "holder": "Acme Demo Corp",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64496"
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Acme Demo Corp"
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/24",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/26",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/24"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"64496\",\"holder\":\"ACME-DEMO-AS - Acme Demo Corp\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64496|organization:Acme Demo Corp"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "as-overview holder \"Acme Demo Corp\"",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/24"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.0/24 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/24|asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "announced-prefixes: {\"prefix\":\"203.0.113.0/24\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/26"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.0/26 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/26|asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "announced-prefixes: {\"prefix\":\"203.0.113.0/26\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64496"
+      }
+    ]
+  }
+]

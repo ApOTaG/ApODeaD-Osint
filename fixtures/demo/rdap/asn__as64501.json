@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64501",
+        "attrs": {
+          "name": "EXAMPLE-V6",
+          "holder": "Example Transit Networks AG",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64501"
+      },
+      {
+        "type": "organization",
+        "value": "Example Transit Networks AG",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Transit Networks AG"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64501"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Transit Networks AG"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64501"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64501\",\"name\":\"EXAMPLE-V6\"}",
+        "apiUrl": "https://rdap.org/autnum/64501"
+      },
+      {
+        "about": [
+          "organization:Example Transit Networks AG"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Example Transit Networks AG referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64501"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64501|organization:Example Transit Networks AG"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Example Transit Networks AG\"",
+        "apiUrl": "https://rdap.org/autnum/64501"
+      }
+    ]
+  }
+]

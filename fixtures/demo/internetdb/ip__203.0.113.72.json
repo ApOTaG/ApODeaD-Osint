@@ -1,0 +1,74 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.72",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.72"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.72\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.72"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "mail.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.72"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:mail.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain mail.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.72"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:mail.acme-demo.example|ip:203.0.113.72"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"mail.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.72"
+      }
+    ]
+  }
+]

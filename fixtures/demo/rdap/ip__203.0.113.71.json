@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.71",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.64/26",
+        "attrs": {
+          "asn": "AS64497",
+          "name": "EXAMPLE-COLO"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Example Colocation GmbH",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Colocation GmbH"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.71"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.64/26"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.64/26"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Colocation GmbH"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.71"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"203.0.113.64/26\"}",
+        "apiUrl": "https://rdap.org/ip/203.0.113.71"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.64/26"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 203.0.113.64/26 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/203.0.113.71"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.71|netblock:203.0.113.64/26"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"203.0.113.64\",\"cidr0_cidrs\":[\"203.0.113.64/26\"]}",
+        "apiUrl": "https://rdap.org/ip/203.0.113.71"
+      },
+      {
+        "about": [
+          "organization:Example Colocation GmbH"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Example Colocation GmbH referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/203.0.113.71"
+      },
+      {
+        "about": [
+          "registered_by|netblock:203.0.113.64/26|organization:Example Colocation GmbH"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Example Colocation GmbH\"",
+        "apiUrl": "https://rdap.org/ip/203.0.113.71"
+      }
+    ]
+  }
+]

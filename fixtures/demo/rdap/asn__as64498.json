@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64498",
+        "attrs": {
+          "name": "SAMPLE-CLOUD",
+          "holder": "Sample Cloud Compute Ltd",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64498"
+      },
+      {
+        "type": "organization",
+        "value": "Sample Cloud Compute Ltd",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Sample Cloud Compute Ltd"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64498"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Sample Cloud Compute Ltd"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64498"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64498\",\"name\":\"SAMPLE-CLOUD\"}",
+        "apiUrl": "https://rdap.org/autnum/64498"
+      },
+      {
+        "about": [
+          "organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Sample Cloud Compute Ltd referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64498"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64498|organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Sample Cloud Compute Ltd\"",
+        "apiUrl": "https://rdap.org/autnum/64498"
+      }
+    ]
+  }
+]

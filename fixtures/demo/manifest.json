@@ -1,0 +1,53 @@
+{
+  "name": "ApODeaD Osint demo dataset",
+  "organization": "Acme Demo Corp",
+  "seed": "acme-demo.example",
+  "referenceDate": "2026-06-01T12:00:00.000Z",
+  "note": "All timestamps are the reference date plus fixed offsets; pass referenceDate as `now` to buildObservations to see the certificate as expiring rather than expired.",
+  "generator": "scripts/gen-demo-fixtures.ts",
+  "providers": {
+    "doh": [
+      "domain",
+      "subdomain",
+      "nameserver",
+      "mailserver"
+    ],
+    "crtsh": [
+      "domain"
+    ],
+    "rdap": [
+      "domain",
+      "ip",
+      "asn"
+    ],
+    "ripestat": [
+      "ip",
+      "netblock",
+      "asn"
+    ],
+    "bgpview": [
+      "ip",
+      "asn"
+    ],
+    "internetdb": [
+      "ip"
+    ],
+    "urlscan": [
+      "domain"
+    ],
+    "otx": [
+      "domain",
+      "subdomain",
+      "ip"
+    ],
+    "wayback": [
+      "domain",
+      "subdomain"
+    ],
+    "github": [
+      "organization",
+      "domain"
+    ]
+  },
+  "fixtureFiles": 267
+}

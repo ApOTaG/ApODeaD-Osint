@@ -1,0 +1,121 @@
+// @part W08 Graph view | author: writer-08
+"use client";
+import Link from "next/link";
+import { ArrowLeft, GitCompare, PanelLeft, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Kbd } from "@/components/ui/kbd";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ExportMenu } from "@/components/export/ExportMenu";
+import { useGraphStore } from "@/lib/stores/graph-store";
+import type { GraphStoreState } from "@/lib/stores/graph-store.types";
+import type { InvestigationStatus } from "@/server/core/types";
+import { cn } from "@/lib/utils";
+
+type BadgeVariant = "ok" | "warn" | "danger" | "outline" | "info";
+
+export const STATUS_PRESENTATION: Record<InvestigationStatus, { label: string; variant: BadgeVariant }> = {
+  pending: { label: "Pending", variant: "outline" },
+  running: { label: "Running", variant: "warn" },
+  finished: { label: "Finished", variant: "ok" },
+  failed: { label: "Failed", variant: "danger" },
+  cancelled: { label: "Cancelled", variant: "outline" },
+};
+
+export const CONNECTION_PRESENTATION: Record<GraphStoreState["connection"], { label: string; tone: string }> =
+  {
+    idle: { label: "Idle", tone: "bg-faint" },
+    connecting: { label: "Connecting", tone: "bg-warn" },
+    live: { label: "Live", tone: "bg-ok" },
+    closed: { label: "Stream closed", tone: "bg-faint" },
+    error: { label: "Disconnected", tone: "bg-danger" },
+  };
+
+interface TopBarProps {
+  investigationId: string;
+  railOpen: boolean;
+  onToggleRail: () => void;
+}
+
+export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps) {
+  const investigation = useGraphStore((s) => s.investigation);
+  const connection = useGraphStore((s) => s.connection);
+  const wave = useGraphStore((s) => s.wave);
+  const setPaletteOpen = useGraphStore((s) => s.setPaletteOpen);
+  const status = investigation ? STATUS_PRESENTATION[investigation.status] : null;
+  const conn = CONNECTION_PRESENTATION[connection];
+
+  return (
+    <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-3 py-2">
+      <Link
+        href="/"
+        aria-label="Back to start"
+        className="inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-primary-soft hover:text-fg"
+      >
+        <ArrowLeft className="size-4" aria-hidden />
+      </Link>
+      <button
+        type="button"
+        onClick={onToggleRail}
+        aria-pressed={railOpen}
+        aria-label="Toggle provider panel"
+        className={cn(
+          "inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-primary-soft hover:text-fg lg:hidden",
+          railOpen && "bg-primary-soft text-primary-hover",
+        )}
+      >
+        <PanelLeft className="size-4" aria-hidden />
+      </button>
+
+      <div className="min-w-0 flex-1 basis-48">
+        {investigation ? (
+          <h1 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-fg">
+            <span className="truncate font-mono" title={investigation.seed}>
+              {investigation.seed}
+            </span>
+            <Badge variant="mono">{investigation.seedType}</Badge>
+          </h1>
+        ) : (
+          <Skeleton className="h-5 w-48" />
+        )}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-faint">
+          <span className="inline-flex items-center gap-1.5" role="status">
+            <span
+              aria-hidden
+              className={cn("size-1.5 rounded-full", conn.tone, connection === "live" && "animate-pulse")}
+            />
+            {conn.label}
+          </span>
+          {wave > 0 ? <span>Wave {wave}</span> : null}
+          {investigation ? (
+            <span className="tabular-nums">
+              {investigation.nodeCount} nodes · {investigation.edgeCount} links
+            </span>
+          ) : null}
+        </p>
+      </div>
+
+      {status ? <Badge variant={status.variant}>{status.label}</Badge> : null}
+
+      <div className="flex items-center gap-2">
+        <Link
+          href={`/investigations/${encodeURIComponent(investigationId)}/diff`}
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-border-strong px-3 text-xs font-semibold text-fg transition-colors hover:border-primary-hover hover:bg-primary-soft"
+        >
+          <GitCompare className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Compare</span>
+        </Link>
+        <ExportMenu investigationId={investigationId} />
+        <button
+          type="button"
+          onClick={() => setPaletteOpen(true)}
+          aria-label="Open command palette"
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 text-xs text-muted transition-colors hover:border-primary-hover hover:text-fg"
+        >
+          <Search className="size-4" aria-hidden />
+          <span className="hidden sm:inline">Search</span>
+          <Kbd className="hidden sm:inline-flex">Ctrl K</Kbd>
+        </button>
+      </div>
+    </header>
+  );
+}

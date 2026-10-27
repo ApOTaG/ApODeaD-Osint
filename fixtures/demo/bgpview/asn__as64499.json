@@ -1,0 +1,108 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64499",
+        "attrs": {
+          "name": "DEMO-TRANSIT",
+          "holder": "Demo Transit and Hosting SA",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64499"
+      },
+      {
+        "type": "organization",
+        "value": "Demo Transit and Hosting SA",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Demo Transit and Hosting SA"
+      },
+      {
+        "type": "netblock",
+        "value": "198.51.100.0/24",
+        "attrs": {
+          "asn": "AS64499",
+          "name": "DEMO-TRANSIT"
+        },
+        "confidence": 0.88
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64499"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo Transit and Hosting SA"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "198.51.100.0/24"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64499"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64499"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64499,\"name\":\"DEMO-TRANSIT\",\"description_short\":\"Demo Transit and Hosting SA\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64499/prefixes"
+      },
+      {
+        "about": [
+          "organization:Demo Transit and Hosting SA"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Demo Transit and Hosting SA referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/asn/64499/prefixes"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64499|organization:Demo Transit and Hosting SA"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64499,\"description_short\":\"Demo Transit and Hosting SA\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64499/prefixes"
+      },
+      {
+        "about": [
+          "netblock:198.51.100.0/24"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 198.51.100.0/24 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/asn/64499/prefixes"
+      },
+      {
+        "about": [
+          "announced_by|netblock:198.51.100.0/24|asn:AS64499"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "ipv4_prefixes: {\"prefix\":\"198.51.100.0/24\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64499/prefixes"
+      }
+    ]
+  }
+]

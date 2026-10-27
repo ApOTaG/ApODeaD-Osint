@@ -1,0 +1,62 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "help.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "ip",
+        "value": "198.51.100.61",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "help.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.61"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:help.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"help.acme-demo.example\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/help.acme-demo.example/passive_dns"
+      },
+      {
+        "about": [
+          "ip:198.51.100.61"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: ip 198.51.100.61 referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/help.acme-demo.example/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:help.acme-demo.example|ip:198.51.100.61"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"help.acme-demo.example\",\"address\":\"198.51.100.61\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/help.acme-demo.example/passive_dns"
+      }
+    ]
+  }
+]

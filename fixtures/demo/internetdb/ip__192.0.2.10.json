@@ -1,0 +1,148 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.10",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.10"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"192.0.2.10\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "www.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "cdn.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "shop.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "cdn.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:www.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain www.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:www.acme-demo.example|ip:192.0.2.10"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"www.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      },
+      {
+        "about": [
+          "subdomain:cdn.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain cdn.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:cdn.acme-demo.example|ip:192.0.2.10"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"cdn.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      },
+      {
+        "about": [
+          "subdomain:shop.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain shop.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:shop.acme-demo.example|ip:192.0.2.10"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"shop.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.10"
+      }
+    ]
+  }
+]

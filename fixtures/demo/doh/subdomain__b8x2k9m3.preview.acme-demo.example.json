@@ -1,0 +1,107 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "b8x2k9m3.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.95
+      },
+      {
+        "type": "subdomain",
+        "value": "preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "b8x2k9m3.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "preview.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:b8x2k9m3.preview.acme-demo.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "b8x2k9m3.preview.acme-demo.example. 300 IN A (answer section present)",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=b8x2k9m3.preview.acme-demo.example&type=A"
+      },
+      {
+        "about": [
+          "subdomain:preview.acme-demo.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: subdomain preview.acme-demo.example referenced by subdomain_of record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=b8x2k9m3.preview.acme-demo.example&type=A"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:b8x2k9m3.preview.acme-demo.example|subdomain:preview.acme-demo.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "b8x2k9m3.preview.acme-demo.example sits under preview.acme-demo.example in the DNS tree",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=b8x2k9m3.preview.acme-demo.example&type=A"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.77",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "b8x2k9m3.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.77"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: ip 198.51.100.77 referenced by resolves_to record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=b8x2k9m3.preview.acme-demo.example&type=A"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:b8x2k9m3.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "b8x2k9m3.preview.acme-demo.example. 300 IN A 198.51.100.77",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=b8x2k9m3.preview.acme-demo.example&type=A"
+      }
+    ]
+  }
+]

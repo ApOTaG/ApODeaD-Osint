@@ -1,0 +1,7 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"acme-demo.example","type":1}],"Answer":[
+{"name":"acme-demo.example","type":1,"TTL":300,"data":"192.0.2.10"},
+{"name":"acme-demo.example","type":1,"TTL":300,"data":"198.51.100.7"},
+{"name":"acme-demo.example","type":1,"TTL":300,"data":"10.0.0.5"},
+{"name":"acme-demo.example","type":1,"TTL":300,"data":"not-an-ip"},
+{"name":"acme-demo.example","type":1}
+]}

@@ -1,0 +1,11 @@
+{
+  "total_count": 5,
+  "incomplete_results": false,
+  "items": [
+    { "login": "acme-demo-corp", "type": "Organization", "html_url": "https://github.com/acme-demo-corp" },
+    { "login": "acme-demo", "type": "Organization", "html_url": "https://github.com/acme-demo" },
+    { "login": "acme-demo-fan", "type": "User", "html_url": "https://github.com/acme-demo-fan" },
+    { "login": "acme-demo-labs", "type": "Organization", "html_url": "https://github.com/acme-demo-labs" },
+    { "type": "Organization" }
+  ]
+}

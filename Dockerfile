@@ -19,7 +19,7 @@ RUN useradd --system --uid 1001 apodead && mkdir -p /data && chown apodead /data
 COPY --from=build --chown=apodead /app/.next/standalone ./
 COPY --from=build --chown=apodead /app/.next/static ./.next/static
 COPY --from=build --chown=apodead /app/public ./public
-COPY --from=build --chown=apodead /app/fixtures ./fixtures
+COPY --from=build --chown=apodead /app/fixtures/demo ./fixtures/demo
 USER apodead
 VOLUME ["/data"]
 EXPOSE 3000

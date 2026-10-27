@@ -1,0 +1,24 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "test.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:test.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for test.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=test.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

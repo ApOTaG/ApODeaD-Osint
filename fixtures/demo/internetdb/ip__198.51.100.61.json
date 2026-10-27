@@ -1,0 +1,111 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.61",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.61"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"198.51.100.61\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.61"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "help.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "acme-demo.helpdesk-sample.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "help.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.61"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "acme-demo.helpdesk-sample.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.61"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:help.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain help.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.61"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:help.acme-demo.example|ip:198.51.100.61"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"help.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.61"
+      },
+      {
+        "about": [
+          "subdomain:acme-demo.helpdesk-sample.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain acme-demo.helpdesk-sample.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.61"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:acme-demo.helpdesk-sample.example|ip:198.51.100.61"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"acme-demo.helpdesk-sample.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.61"
+      }
+    ]
+  }
+]

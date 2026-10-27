@@ -1,0 +1,111 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "legacy.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "http://legacy.acme-demo.example/admin/login.php",
+        "attrs": {
+          "firstArchived": "2020-05-23T12:00:00.000Z",
+          "lastObserved": "2025-04-27T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "http://legacy.acme-demo.example/phpmyadmin/",
+        "attrs": {
+          "firstArchived": "2020-08-31T12:00:00.000Z",
+          "lastObserved": "2025-05-17T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "http://legacy.acme-demo.example/admin/login.php"
+        },
+        "attrs": {
+          "firstArchived": "2020-05-23T12:00:00.000Z",
+          "lastObserved": "2025-04-27T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "http://legacy.acme-demo.example/phpmyadmin/"
+        },
+        "attrs": {
+          "firstArchived": "2020-08-31T12:00:00.000Z",
+          "lastObserved": "2025-05-17T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:legacy.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for legacy.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=legacy.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:http://legacy.acme-demo.example/admin/login.php"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"http://legacy.acme-demo.example/admin/login.php\",\"20250427\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=legacy.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:legacy.acme-demo.example|url:http://legacy.acme-demo.example/admin/login.php"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"http://legacy.acme-demo.example/admin/login.php\",\"20250427\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=legacy.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:http://legacy.acme-demo.example/phpmyadmin/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"http://legacy.acme-demo.example/phpmyadmin/\",\"20250517\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=legacy.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:legacy.acme-demo.example|url:http://legacy.acme-demo.example/phpmyadmin/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"http://legacy.acme-demo.example/phpmyadmin/\",\"20250517\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=legacy.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

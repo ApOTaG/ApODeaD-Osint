@@ -1,0 +1,7 @@
+{"description":"Test fixture of the IANA RDAP DNS bootstrap (hand-written, reduced).","publication":"2026-10-01T00:00:00Z","version":"1.0","services":[
+[["com","net"],["https://rdap.verisign.com/com/v1/"]],
+[["example"],["http://rdap.publicinterestregistry.org/rdap/","https://rdap.publicinterestregistry.org/rdap/"]],
+[["zzz"],["https://rdap.not-on-allowlist.example/"]],
+[["badtld"]],
+"not-a-service"
+]}

@@ -1,0 +1,3 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"ns1.acme-demo.example","type":1}],"Answer":[
+{"name":"ns1.acme-demo.example","type":1,"TTL":3600,"data":"192.0.2.53"}
+]}

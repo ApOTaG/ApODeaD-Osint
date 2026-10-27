@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.21",
+        "attrs": {
+          "asn": "AS64499"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "198.51.100.0/24",
+        "attrs": {
+          "asn": "AS64499",
+          "name": "DEMO-TRANSIT"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64499",
+        "attrs": {
+          "name": "DEMO-TRANSIT",
+          "holder": "Demo Transit and Hosting SA",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64499"
+      },
+      {
+        "type": "organization",
+        "value": "Demo Transit and Hosting SA",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Demo Transit and Hosting SA"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.21"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "198.51.100.0/24"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "198.51.100.0/24"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64499"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64499"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo Transit and Hosting SA"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.21"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "prefix-overview resource 198.51.100.21",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      },
+      {
+        "about": [
+          "netblock:198.51.100.0/24"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 198.51.100.0/24 referenced by within_netblock record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      },
+      {
+        "about": [
+          "within_netblock|ip:198.51.100.21|netblock:198.51.100.0/24"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"198.51.100.0/24\",\"announced\":true}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      },
+      {
+        "about": [
+          "asn:AS64499"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64499 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      },
+      {
+        "about": [
+          "announced_by|netblock:198.51.100.0/24|asn:AS64499"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"asns\":[{\"asn\":64499,\"holder\":\"DEMO-TRANSIT - Demo Transit and Hosting SA\"}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      },
+      {
+        "about": [
+          "organization:Demo Transit and Hosting SA"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Demo Transit and Hosting SA referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64499|organization:Demo Transit and Hosting SA"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"asn\":64499,\"holder\":\"DEMO-TRANSIT - Demo Transit and Hosting SA\"}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=198.51.100.21"
+      }
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+{
+  "passive_dns": [
+    { "address": "192.0.2.10", "first": "2025-01-10T00:00:00", "last": "2026-02-01T00:00:00", "hostname": "acme-demo.example", "record_type": "A", "asset_type": "hostname" },
+    { "address": "192.0.2.10", "first": "2025-01-10T00:00:00", "last": "2026-02-01T00:00:00", "hostname": "mail.acme-demo.example", "record_type": "A", "asset_type": "hostname" },
+    { "address": "192.0.2.10", "first": "2024-01-10T00:00:00", "last": "2024-02-01T00:00:00", "hostname": "other-tenant.example.net", "record_type": "A", "asset_type": "hostname" }
+  ],
+  "count": 3
+}

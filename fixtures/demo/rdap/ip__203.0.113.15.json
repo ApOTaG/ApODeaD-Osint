@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.15",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/26",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Acme Demo Corp"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.15"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.15"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"203.0.113.0/26\"}",
+        "apiUrl": "https://rdap.org/ip/203.0.113.15"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/26"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 203.0.113.0/26 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/203.0.113.15"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.15|netblock:203.0.113.0/26"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"203.0.113.0\",\"cidr0_cidrs\":[\"203.0.113.0/26\"]}",
+        "apiUrl": "https://rdap.org/ip/203.0.113.15"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/203.0.113.15"
+      },
+      {
+        "about": [
+          "registered_by|netblock:203.0.113.0/26|organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Acme Demo Corp\"",
+        "apiUrl": "https://rdap.org/ip/203.0.113.15"
+      }
+    ]
+  }
+]

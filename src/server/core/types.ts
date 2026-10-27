@@ -163,9 +163,13 @@ export function normalizeValue(type: NodeType, value: string): string {
       v = m ? `AS${m[1]}` : v.toUpperCase();
       break;
     }
-    case "certificate":
-      v = v.toLowerCase().replace(/[^a-f0-9]/g, "") || v.toLowerCase();
+    case "certificate": {
+      // Pure fingerprints (hex, optionally colon/space separated) collapse to bare lowercase hex;
+      // identifiers such as "crtsh:123" are kept verbatim (lowercased).
+      const lower = v.toLowerCase();
+      v = /^[a-f0-9]{2}([:\s]?[a-f0-9]{2})+$/.test(lower) ? lower.replace(/[:\s]/g, "") : lower;
       break;
+    }
     case "url":
       v = v.replace(/#.*$/, "");
       break;

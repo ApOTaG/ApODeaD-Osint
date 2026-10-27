@@ -1,0 +1,13 @@
+{"rdapConformance":["rdap_level_0","icann_rdap_response_profile_0"],"objectClassName":"domain","handle":"D0000001-EXAMPLE","ldhName":"ACME-DEMO.EXAMPLE","status":["client transfer prohibited","server delete prohibited"],"secureDNS":{"delegationSigned":true},
+"events":[{"eventAction":"registration","eventDate":"2015-03-02T10:15:00Z"},{"eventAction":"expiration","eventDate":"2027-03-02T10:15:00Z"},{"eventAction":"last changed","eventDate":"2026-03-01T08:00:00Z"},{"eventAction":"last update of RDAP database","eventDate":"2026-10-26T00:00:00Z"}],
+"entities":[
+{"objectClassName":"entity","handle":"1234","roles":["registrar"],"publicIds":[{"type":"IANA Registrar ID","identifier":"1234"}],
+ "vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Example Registrar, Inc."],["email",{},"text","support@example-registrar.example"],["tel",{"type":"voice"},"uri","tel:+1.5555550100"]]],
+ "entities":[{"objectClassName":"entity","roles":["abuse"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Abuse Desk Jane Roe"],["email",{},"text","abuse@example-registrar.example"],["tel",{"type":"voice"},"uri","tel:+1.5555550101"]]]}]},
+{"objectClassName":"entity","handle":"REG-ORG-1","roles":["registrant"],"vcardArray":["vcard",[["version",{},"text","4.0"],["kind",{},"text","org"],["fn",{},"text","Acme Demo Corp"],["org",{},"text","Acme Demo Corp"],["adr",{},"text",["","","100 Demo Street","Springfield","","00000","US"]],["email",{},"text","domains@acme-demo.example"]]]},
+{"objectClassName":"entity","roles":["technical"],"vcardArray":["vcard",[["version",{},"text","4.0"],["kind",{},"text","individual"],["fn",{},"text","John Q. Smith"],["email",{},"text","john.smith@acme-demo.example"],["tel",{"type":"voice"},"uri","tel:+1.5555550102"],["adr",{},"text",["","","1 Private Lane","Springfield","","00001","US"]]]]},
+{"objectClassName":"entity","roles":["administrative"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Jane Q. Public"],["email",{},"text","jane.public@acme-demo.example"]]]},
+"garbage-entity"
+],
+"nameservers":[{"objectClassName":"nameserver","ldhName":"ns1.acme-demo.example"}],
+"links":[{"rel":"self","href":"https://rdap.publicinterestregistry.org/rdap/domain/acme-demo.example"}]}

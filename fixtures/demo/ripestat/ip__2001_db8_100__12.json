@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "2001:db8:100::12",
+        "attrs": {
+          "asn": "AS64501"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "2001:db8:100::/48",
+        "attrs": {
+          "asn": "AS64501",
+          "name": "EXAMPLE-V6"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64501",
+        "attrs": {
+          "name": "EXAMPLE-V6",
+          "holder": "Example Transit Networks AG",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64501"
+      },
+      {
+        "type": "organization",
+        "value": "Example Transit Networks AG",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Transit Networks AG"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "2001:db8:100::12"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "2001:db8:100::/48"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "2001:db8:100::/48"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64501"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64501"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Transit Networks AG"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:2001:db8:100::12"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "prefix-overview resource 2001:db8:100::12",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "netblock:2001:db8:100::/48"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 2001:db8:100::/48 referenced by within_netblock record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "within_netblock|ip:2001:db8:100::12|netblock:2001:db8:100::/48"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"2001:db8:100::/48\",\"announced\":true}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "asn:AS64501"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64501 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "announced_by|netblock:2001:db8:100::/48|asn:AS64501"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"asns\":[{\"asn\":64501,\"holder\":\"EXAMPLE-V6 - Example Transit Networks AG\"}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "organization:Example Transit Networks AG"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Example Transit Networks AG referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64501|organization:Example Transit Networks AG"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"asn\":64501,\"holder\":\"EXAMPLE-V6 - Example Transit Networks AG\"}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=2001%3Adb8%3A100%3A%3A12"
+      }
+    ]
+  }
+]

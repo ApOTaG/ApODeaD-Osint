@@ -1,0 +1,62 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.10",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "origin.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "origin.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.10"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.10"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "{\"indicator\":\"203.0.113.10\",\"type\":\"IPv4\",\"pulse_info\":{\"count\":0}}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/203.0.113.10/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:origin.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain origin.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/203.0.113.10/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:origin.acme-demo.example|ip:203.0.113.10"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"origin.acme-demo.example\",\"address\":\"203.0.113.10\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/203.0.113.10/passive_dns"
+      }
+    ]
+  }
+]

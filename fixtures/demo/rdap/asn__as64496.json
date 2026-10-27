@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64496",
+        "attrs": {
+          "name": "ACME-DEMO-AS",
+          "holder": "Acme Demo Corp",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64496"
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Acme Demo Corp"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64496"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64496\",\"name\":\"ACME-DEMO-AS\"}",
+        "apiUrl": "https://rdap.org/autnum/64496"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64496"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64496|organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Acme Demo Corp\"",
+        "apiUrl": "https://rdap.org/autnum/64496"
+      }
+    ]
+  }
+]

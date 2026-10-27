@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64502",
+        "attrs": {
+          "name": "DEMO-CDN",
+          "holder": "Demo CDN Network Inc.",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64502"
+      },
+      {
+        "type": "organization",
+        "value": "Demo CDN Network Inc.",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Demo CDN Network Inc."
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64502"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo CDN Network Inc."
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64502"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64502\",\"name\":\"DEMO-CDN\"}",
+        "apiUrl": "https://rdap.org/autnum/64502"
+      },
+      {
+        "about": [
+          "organization:Demo CDN Network Inc."
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Demo CDN Network Inc. referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64502"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64502|organization:Demo CDN Network Inc."
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Demo CDN Network Inc.\"",
+        "apiUrl": "https://rdap.org/autnum/64502"
+      }
+    ]
+  }
+]

@@ -1,0 +1,296 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.77",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"198.51.100.77\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "r4n7q1k8.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "b8x2k9m3.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "c3m5z7p6.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "d9p1w4t2.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "e2t6y8v5.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "f7h3j5w9.preview.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "r4n7q1k8.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "b8x2k9m3.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "c3m5z7p6.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "d9p1w4t2.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "e2t6y8v5.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "f7h3j5w9.preview.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "subdomain:r4n7q1k8.preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain r4n7q1k8.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:r4n7q1k8.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"r4n7q1k8.preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "subdomain:b8x2k9m3.preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain b8x2k9m3.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:b8x2k9m3.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"b8x2k9m3.preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "subdomain:c3m5z7p6.preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain c3m5z7p6.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:c3m5z7p6.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"c3m5z7p6.preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "subdomain:d9p1w4t2.preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain d9p1w4t2.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:d9p1w4t2.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"d9p1w4t2.preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "subdomain:e2t6y8v5.preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain e2t6y8v5.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:e2t6y8v5.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"e2t6y8v5.preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "subdomain:f7h3j5w9.preview.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain f7h3j5w9.preview.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:f7h3j5w9.preview.acme-demo.example|ip:198.51.100.77"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"f7h3j5w9.preview.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.77"
+      }
+    ]
+  }
+]

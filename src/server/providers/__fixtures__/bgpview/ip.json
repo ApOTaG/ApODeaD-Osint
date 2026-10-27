@@ -1,0 +1,34 @@
+{
+  "status": "ok",
+  "status_message": "Query was successful",
+  "data": {
+    "ip": "192.0.2.10",
+    "ptr_record": "host.example.com",
+    "prefixes": [
+      {
+        "prefix": "192.0.2.0/24",
+        "ip": "192.0.2.0",
+        "cidr": 24,
+        "asn": { "asn": 64496, "name": "EXAMPLE-AS", "description": "Example Network Inc", "country_code": "ZZ" },
+        "name": "EXAMPLE-NET",
+        "description": "Example Network Inc",
+        "country_code": "ZZ"
+      },
+      {
+        "prefix": "192.0.2.0/23",
+        "ip": "192.0.2.0",
+        "cidr": 23,
+        "asn": { "asn": 64497, "name": "SECOND-AS", "description": null, "country_code": "ZZ" },
+        "name": null,
+        "description": null,
+        "country_code": "ZZ"
+      },
+      { "prefix": "bogus", "asn": { "asn": 64498 } },
+      { "prefix": "192.0.2.0/22", "asn": { "asn": "not-an-asn" } }
+    ],
+    "rir_allocation": { "rir_name": "Fixture RIR", "country_code": "ZZ", "ip": "192.0.2.0", "cidr": 24, "prefix": "192.0.2.0/24", "date_allocated": "2010-01-01 00:00:00", "allocation_status": "allocated" },
+    "iana_assignment": { "assignment_status": "allocated", "description": "Fixture", "whois_server": "whois.example.net", "date_assigned": null },
+    "maxmind": { "country_code": "ZZ", "city": null }
+  },
+  "@meta": { "time_zone": "UTC", "api_version": 1, "execution_time": "31 ms" }
+}

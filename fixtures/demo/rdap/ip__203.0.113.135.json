@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.135",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.128/25",
+        "attrs": {
+          "asn": "AS64498",
+          "name": "SAMPLE-CLOUD"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Sample Cloud Compute Ltd",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Sample Cloud Compute Ltd"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.135"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.128/25"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.128/25"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Sample Cloud Compute Ltd"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.135"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"203.0.113.128/25\"}",
+        "apiUrl": "https://rdap.org/ip/203.0.113.135"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.128/25"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 203.0.113.128/25 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/203.0.113.135"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.135|netblock:203.0.113.128/25"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"203.0.113.128\",\"cidr0_cidrs\":[\"203.0.113.128/25\"]}",
+        "apiUrl": "https://rdap.org/ip/203.0.113.135"
+      },
+      {
+        "about": [
+          "organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Sample Cloud Compute Ltd referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/203.0.113.135"
+      },
+      {
+        "about": [
+          "registered_by|netblock:203.0.113.128/25|organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Sample Cloud Compute Ltd\"",
+        "apiUrl": "https://rdap.org/ip/203.0.113.135"
+      }
+    ]
+  }
+]

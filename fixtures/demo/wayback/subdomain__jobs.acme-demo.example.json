@@ -1,0 +1,68 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "jobs.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://jobs.acme-demo.example/careers",
+        "attrs": {
+          "firstArchived": "2023-12-14T12:00:00.000Z",
+          "lastObserved": "2026-01-22T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "jobs.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://jobs.acme-demo.example/careers"
+        },
+        "attrs": {
+          "firstArchived": "2023-12-14T12:00:00.000Z",
+          "lastObserved": "2026-01-22T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:jobs.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for jobs.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=jobs.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://jobs.acme-demo.example/careers"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://jobs.acme-demo.example/careers\",\"20260122\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=jobs.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:jobs.acme-demo.example|url:https://jobs.acme-demo.example/careers"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://jobs.acme-demo.example/careers\",\"20260122\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=jobs.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

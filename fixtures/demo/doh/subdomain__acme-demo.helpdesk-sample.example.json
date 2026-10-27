@@ -1,0 +1,107 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "acme-demo.helpdesk-sample.example",
+        "attrs": {},
+        "confidence": 0.95
+      },
+      {
+        "type": "domain",
+        "value": "helpdesk-sample.example",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "acme-demo.helpdesk-sample.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "helpdesk-sample.example"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:acme-demo.helpdesk-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo.helpdesk-sample.example. 300 IN A (answer section present)",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.helpdesk-sample.example&type=A"
+      },
+      {
+        "about": [
+          "domain:helpdesk-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: domain helpdesk-sample.example referenced by subdomain_of record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.helpdesk-sample.example&type=A"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:acme-demo.helpdesk-sample.example|domain:helpdesk-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo.helpdesk-sample.example sits under helpdesk-sample.example in the DNS tree",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.helpdesk-sample.example&type=A"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.61",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "acme-demo.helpdesk-sample.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.61"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.61"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: ip 198.51.100.61 referenced by resolves_to record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.helpdesk-sample.example&type=A"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:acme-demo.helpdesk-sample.example|ip:198.51.100.61"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo.helpdesk-sample.example. 300 IN A 198.51.100.61",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.helpdesk-sample.example&type=A"
+      }
+    ]
+  }
+]

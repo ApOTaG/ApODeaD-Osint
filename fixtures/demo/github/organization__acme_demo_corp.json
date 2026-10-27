@@ -1,0 +1,380 @@
+[
+  {
+    "entities": [
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.65,
+        "label": "Acme Demo Corp"
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/website",
+        "attrs": {
+          "host": "github",
+          "language": "TypeScript",
+          "stars": 14,
+          "pushedAt": "2026-05-23T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/website"
+      },
+      {
+        "type": "url",
+        "value": "https://www.acme-demo.example/",
+        "attrs": {},
+        "confidence": 0.65
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/infra-terraform",
+        "attrs": {
+          "host": "github",
+          "language": "HCL",
+          "stars": 3,
+          "pushedAt": "2026-05-11T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/infra-terraform"
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/internal-tools",
+        "attrs": {
+          "host": "github",
+          "language": "Python",
+          "stars": 1,
+          "pushedAt": "2026-03-18T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/internal-tools"
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/legacy-shop",
+        "attrs": {
+          "host": "github",
+          "language": "PHP",
+          "stars": 6,
+          "pushedAt": "2024-08-30T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/legacy-shop"
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/docs",
+        "attrs": {
+          "host": "github",
+          "language": "Markdown",
+          "stars": 9,
+          "pushedAt": "2026-05-02T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/docs"
+      },
+      {
+        "type": "url",
+        "value": "https://docs.acme-demo.example/",
+        "attrs": {},
+        "confidence": 0.65
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/mobile-app",
+        "attrs": {
+          "host": "github",
+          "language": "Kotlin",
+          "stars": 22,
+          "pushedAt": "2026-05-28T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/mobile-app"
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/website"
+        },
+        "attrs": {
+          "relation": "owner"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "repository",
+          "value": "acme-demo-corp/website"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://www.acme-demo.example/"
+        },
+        "attrs": {
+          "relation": "homepage"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/infra-terraform"
+        },
+        "attrs": {
+          "relation": "owner"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/internal-tools"
+        },
+        "attrs": {
+          "relation": "owner"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/legacy-shop"
+        },
+        "attrs": {
+          "relation": "owner"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/docs"
+        },
+        "attrs": {
+          "relation": "owner"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "repository",
+          "value": "acme-demo-corp/docs"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://docs.acme-demo.example/"
+        },
+        "attrs": {
+          "relation": "homepage"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/mobile-app"
+        },
+        "attrs": {
+          "relation": "owner"
+        },
+        "confidence": 0.65
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"login\":\"acme-demo-corp\",\"type\":\"Organization\",\"public_repos\":6}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/website"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/website referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|organization:Acme Demo Corp|repository:acme-demo-corp/website"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/website\",\"language\":\"TypeScript\",\"pushed_at\":\"2026-05-23T12:00:00.000Z\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "url:https://www.acme-demo.example/"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: url https://www.acme-demo.example/ referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|repository:acme-demo-corp/website|url:https://www.acme-demo.example/"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/website\",\"homepage\":\"https://www.acme-demo.example/\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/infra-terraform"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/infra-terraform referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|organization:Acme Demo Corp|repository:acme-demo-corp/infra-terraform"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/infra-terraform\",\"language\":\"HCL\",\"pushed_at\":\"2026-05-11T12:00:00.000Z\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/internal-tools"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/internal-tools referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|organization:Acme Demo Corp|repository:acme-demo-corp/internal-tools"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/internal-tools\",\"language\":\"Python\",\"pushed_at\":\"2026-03-18T12:00:00.000Z\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/legacy-shop"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/legacy-shop referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|organization:Acme Demo Corp|repository:acme-demo-corp/legacy-shop"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/legacy-shop\",\"language\":\"PHP\",\"pushed_at\":\"2024-08-30T12:00:00.000Z\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/docs"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/docs referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|organization:Acme Demo Corp|repository:acme-demo-corp/docs"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/docs\",\"language\":\"Markdown\",\"pushed_at\":\"2026-05-02T12:00:00.000Z\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "url:https://docs.acme-demo.example/"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: url https://docs.acme-demo.example/ referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|repository:acme-demo-corp/docs|url:https://docs.acme-demo.example/"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/docs\",\"homepage\":\"https://docs.acme-demo.example/\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/mobile-app"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/mobile-app referenced by references record",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      },
+      {
+        "about": [
+          "references|organization:Acme Demo Corp|repository:acme-demo-corp/mobile-app"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"full_name\":\"acme-demo-corp/mobile-app\",\"language\":\"Kotlin\",\"pushed_at\":\"2026-05-28T12:00:00.000Z\"}",
+        "apiUrl": "https://api.github.com/orgs/acme-demo-corp/repos?per_page=100"
+      }
+    ]
+  }
+]

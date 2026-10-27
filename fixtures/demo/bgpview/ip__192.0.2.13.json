@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.13",
+        "attrs": {
+          "asn": "AS64502"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "192.0.2.0/25",
+        "attrs": {
+          "asn": "AS64502",
+          "name": "DEMO-CDN"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "asn",
+        "value": "AS64502",
+        "attrs": {
+          "name": "DEMO-CDN",
+          "holder": "Demo CDN Network Inc.",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64502"
+      },
+      {
+        "type": "organization",
+        "value": "Demo CDN Network Inc.",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Demo CDN Network Inc."
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "192.0.2.13"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "192.0.2.0/25"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "192.0.2.0/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64502"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64502"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo CDN Network Inc."
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.13"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"ip\":\"192.0.2.13\",\"rir_allocation\":{\"prefix\":\"192.0.2.0/25\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      },
+      {
+        "about": [
+          "netblock:192.0.2.0/25"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 192.0.2.0/25 referenced by within_netblock record",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      },
+      {
+        "about": [
+          "within_netblock|ip:192.0.2.13|netblock:192.0.2.0/25"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefixes\":[{\"prefix\":\"192.0.2.0/25\",\"name\":\"DEMO-CDN\"}]}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      },
+      {
+        "about": [
+          "asn:AS64502"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: asn AS64502 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      },
+      {
+        "about": [
+          "announced_by|netblock:192.0.2.0/25|asn:AS64502"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefix\":\"192.0.2.0/25\",\"asn\":{\"asn\":64502,\"name\":\"DEMO-CDN\",\"description\":\"Demo CDN Network Inc.\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      },
+      {
+        "about": [
+          "organization:Demo CDN Network Inc."
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Demo CDN Network Inc. referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64502|organization:Demo CDN Network Inc."
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64502,\"description\":\"Demo CDN Network Inc.\"}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.13"
+      }
+    ]
+  }
+]

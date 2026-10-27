@@ -1,0 +1,2107 @@
+[
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9",
+        "attrs": {
+          "issuer": "Example Trust CA R3",
+          "notBefore": "2026-01-02T12:00:00.000Z",
+          "notAfter": "2026-07-11T12:00:00.000Z",
+          "sanCount": 7,
+          "serial": "baf151a69d6901f7af7a",
+          "crtshId": 7100001337
+        },
+        "confidence": 0.85,
+        "label": "CN=acme-demo.example (ca6bfda32842)"
+      },
+      {
+        "type": "domain",
+        "value": "acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "www.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "cdn.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "assets.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "static.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "shop.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "status.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "cdn.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "cdn.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "assets.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "assets.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "static.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "static.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "status.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "status.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100001337 issuer \"Example Trust CA R3\" not_after 2026-07-11 sans 7",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:www.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "www.acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:www.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "www.acme-demo.example is a name under acme-demo.example in certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|subdomain:www.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes www.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:cdn.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "cdn.acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:cdn.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "cdn.acme-demo.example is a name under acme-demo.example in certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|subdomain:cdn.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes cdn.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:assets.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "assets.acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:assets.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "assets.acme-demo.example is a name under acme-demo.example in certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|subdomain:assets.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes assets.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:static.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "static.acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:static.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "static.acme-demo.example is a name under acme-demo.example in certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|subdomain:static.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes static.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:shop.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "shop.acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:shop.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "shop.acme-demo.example is a name under acme-demo.example in certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|subdomain:shop.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes shop.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:status.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "status.acme-demo.example listed in crt.sh certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:status.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "status.acme-demo.example is a name under acme-demo.example in certificate 7100001337",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ca6bfda32842dd99fc8c010509634c3aa1f7aa7e0d12f11275edb74f54c5bcf9|subdomain:status.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100001337 name_value includes status.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd",
+        "attrs": {
+          "issuer": "Example Trust CA R3",
+          "notBefore": "2026-04-02T12:00:00.000Z",
+          "notAfter": "2026-07-16T12:00:00.000Z",
+          "sanCount": 6,
+          "serial": "3868407bcc97f1421e35",
+          "crtshId": 7100002674
+        },
+        "confidence": 0.85,
+        "label": "CN=api.acme-demo.example (3d7545c91c22)"
+      },
+      {
+        "type": "subdomain",
+        "value": "api.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "app.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "portal.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "sso.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "admin.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "origin.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "sso.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "sso.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "admin.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "admin.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "origin.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "origin.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100002674 issuer \"Example Trust CA R3\" not_after 2026-07-16 sans 6",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:api.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "api.acme-demo.example listed in crt.sh certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:api.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "api.acme-demo.example is a name under acme-demo.example in certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd|subdomain:api.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100002674 name_value includes api.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:app.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "app.acme-demo.example listed in crt.sh certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:app.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "app.acme-demo.example is a name under acme-demo.example in certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd|subdomain:app.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100002674 name_value includes app.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:portal.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "portal.acme-demo.example listed in crt.sh certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:portal.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "portal.acme-demo.example is a name under acme-demo.example in certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd|subdomain:portal.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100002674 name_value includes portal.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:sso.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "sso.acme-demo.example listed in crt.sh certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:sso.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "sso.acme-demo.example is a name under acme-demo.example in certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd|subdomain:sso.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100002674 name_value includes sso.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:admin.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "admin.acme-demo.example listed in crt.sh certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:admin.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "admin.acme-demo.example is a name under acme-demo.example in certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd|subdomain:admin.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100002674 name_value includes admin.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:origin.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "origin.acme-demo.example listed in crt.sh certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:origin.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "origin.acme-demo.example is a name under acme-demo.example in certificate 7100002674",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:3d7545c91c22c1f010db1607d2782c9f6fa2312af5f1c8a38b6ac1e4e2800abd|subdomain:origin.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100002674 name_value includes origin.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "cb546bac70603ad0f0ef576ded2e55124b4e25d95f636e5a1e7ecd2338613ec8",
+        "attrs": {
+          "issuer": "Demo Authority G2",
+          "notBefore": "2025-06-19T12:00:00.000Z",
+          "notAfter": "2026-06-19T12:00:00.000Z",
+          "sanCount": 1,
+          "serial": "909a7561ca816a967fcc",
+          "crtshId": 7100004011
+        },
+        "confidence": 0.85,
+        "label": "CN=vpn.acme-demo.example (cb546bac7060)"
+      },
+      {
+        "type": "subdomain",
+        "value": "vpn.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "vpn.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "cb546bac70603ad0f0ef576ded2e55124b4e25d95f636e5a1e7ecd2338613ec8"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "vpn.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:cb546bac70603ad0f0ef576ded2e55124b4e25d95f636e5a1e7ecd2338613ec8"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100004011 issuer \"Demo Authority G2\" not_after 2026-06-19 sans 1",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:vpn.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "vpn.acme-demo.example listed in crt.sh certificate 7100004011",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:vpn.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "vpn.acme-demo.example is a name under acme-demo.example in certificate 7100004011",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:cb546bac70603ad0f0ef576ded2e55124b4e25d95f636e5a1e7ecd2338613ec8|subdomain:vpn.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100004011 name_value includes vpn.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7",
+        "attrs": {
+          "issuer": "Example Trust CA R3",
+          "notBefore": "2026-02-01T12:00:00.000Z",
+          "notAfter": "2026-07-31T12:00:00.000Z",
+          "sanCount": 3,
+          "serial": "03a4db630a14e11d567b",
+          "crtshId": 7100005348
+        },
+        "confidence": 0.85,
+        "label": "CN=git.acme-demo.example (51081ceb47cc)"
+      },
+      {
+        "type": "subdomain",
+        "value": "git.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "ci.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "grafana.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "git.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "git.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "grafana.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "grafana.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100005348 issuer \"Example Trust CA R3\" not_after 2026-07-31 sans 3",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:git.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "git.acme-demo.example listed in crt.sh certificate 7100005348",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:git.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "git.acme-demo.example is a name under acme-demo.example in certificate 7100005348",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7|subdomain:git.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100005348 name_value includes git.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:ci.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "ci.acme-demo.example listed in crt.sh certificate 7100005348",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:ci.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "ci.acme-demo.example is a name under acme-demo.example in certificate 7100005348",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7|subdomain:ci.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100005348 name_value includes ci.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:grafana.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "grafana.acme-demo.example listed in crt.sh certificate 7100005348",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:grafana.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "grafana.acme-demo.example is a name under acme-demo.example in certificate 7100005348",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:51081ceb47ccdd4e830a2ef414760d30fd26d6dfbc36248a9cc3029bba1790f7|subdomain:grafana.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100005348 name_value includes grafana.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7",
+        "attrs": {
+          "issuer": "Demo Authority G2",
+          "notBefore": "2026-03-13T12:00:00.000Z",
+          "notAfter": "2026-08-25T12:00:00.000Z",
+          "sanCount": 6,
+          "serial": "970a0dd087eb6c890ee0",
+          "crtshId": 7100006685
+        },
+        "confidence": 0.85,
+        "label": "CN=staging.acme-demo.example (c7dfef19cc80)"
+      },
+      {
+        "type": "subdomain",
+        "value": "staging.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "dev.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "test.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "docs.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "support.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "jobs.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "staging.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "staging.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "dev.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "dev.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "test.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "test.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "docs.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "docs.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "support.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "support.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "jobs.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "jobs.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100006685 issuer \"Demo Authority G2\" not_after 2026-08-25 sans 6",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:staging.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "staging.acme-demo.example listed in crt.sh certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:staging.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "staging.acme-demo.example is a name under acme-demo.example in certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7|subdomain:staging.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100006685 name_value includes staging.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:dev.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "dev.acme-demo.example listed in crt.sh certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:dev.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "dev.acme-demo.example is a name under acme-demo.example in certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7|subdomain:dev.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100006685 name_value includes dev.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:test.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "test.acme-demo.example listed in crt.sh certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:test.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "test.acme-demo.example is a name under acme-demo.example in certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7|subdomain:test.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100006685 name_value includes test.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:docs.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "docs.acme-demo.example listed in crt.sh certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:docs.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "docs.acme-demo.example is a name under acme-demo.example in certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7|subdomain:docs.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100006685 name_value includes docs.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:support.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "support.acme-demo.example listed in crt.sh certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:support.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "support.acme-demo.example is a name under acme-demo.example in certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7|subdomain:support.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100006685 name_value includes support.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:jobs.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "jobs.acme-demo.example listed in crt.sh certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:jobs.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "jobs.acme-demo.example is a name under acme-demo.example in certificate 7100006685",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c7dfef19cc80944c06e67c11482aa0e1e7502edc8bb157601eee06418bc829c7|subdomain:jobs.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100006685 name_value includes jobs.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788",
+        "attrs": {
+          "issuer": "Demo Authority G2",
+          "notBefore": "2025-02-06T12:00:00.000Z",
+          "notAfter": "2026-05-20T12:00:00.000Z",
+          "sanCount": 4,
+          "serial": "a97d070963fdb2075645",
+          "crtshId": 7100008022
+        },
+        "confidence": 0.85,
+        "label": "CN=legacy.acme-demo.example (e400e1741b74)"
+      },
+      {
+        "type": "subdomain",
+        "value": "legacy.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "old-blog.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "partner.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain",
+        "value": "ftp.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "partner.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "partner.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "ftp.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "ftp.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100008022 issuer \"Demo Authority G2\" not_after 2026-05-20 sans 4",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:legacy.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "legacy.acme-demo.example listed in crt.sh certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:legacy.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "legacy.acme-demo.example is a name under acme-demo.example in certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788|subdomain:legacy.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100008022 name_value includes legacy.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:old-blog.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "old-blog.acme-demo.example listed in crt.sh certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:old-blog.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "old-blog.acme-demo.example is a name under acme-demo.example in certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788|subdomain:old-blog.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100008022 name_value includes old-blog.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:partner.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "partner.acme-demo.example listed in crt.sh certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:partner.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "partner.acme-demo.example is a name under acme-demo.example in certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788|subdomain:partner.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100008022 name_value includes partner.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:ftp.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "ftp.acme-demo.example listed in crt.sh certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:ftp.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "ftp.acme-demo.example is a name under acme-demo.example in certificate 7100008022",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:e400e1741b745c6ba363786efb49a9d13586facd556b3f3c8fccfff37d231788|subdomain:ftp.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100008022 name_value includes ftp.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "ed0e1f84bc643639573feda904805f1e3a4930c476988f62244efb41b622e079",
+        "attrs": {
+          "issuer": "Example Trust CA R3",
+          "notBefore": "2026-04-22T12:00:00.000Z",
+          "notAfter": "2026-07-21T12:00:00.000Z",
+          "sanCount": 1,
+          "serial": "66e08fb0a16c95544ebb",
+          "crtshId": 7100009359
+        },
+        "confidence": 0.85,
+        "label": "CN=preview.acme-demo.example (ed0e1f84bc64)"
+      },
+      {
+        "type": "subdomain",
+        "value": "preview.acme-demo.example",
+        "attrs": {
+          "wildcard": true
+        },
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "preview.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "ed0e1f84bc643639573feda904805f1e3a4930c476988f62244efb41b622e079"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "preview.acme-demo.example"
+        },
+        "attrs": {
+          "wildcard": true
+        },
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:ed0e1f84bc643639573feda904805f1e3a4930c476988f62244efb41b622e079"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100009359 issuer \"Example Trust CA R3\" not_after 2026-07-21 sans 1",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:preview.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "*.preview.acme-demo.example listed in crt.sh certificate 7100009359",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:preview.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "preview.acme-demo.example is a name under acme-demo.example in certificate 7100009359",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:ed0e1f84bc643639573feda904805f1e3a4930c476988f62244efb41b622e079|subdomain:preview.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100009359 name_value includes *.preview.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "c8ee88590a45c8e512192f6df6eef0d4c6fc6e80c0388f13d8bd908cf344efe0",
+        "attrs": {
+          "issuer": "Example Trust CA R3",
+          "notBefore": "2025-11-13T12:00:00.000Z",
+          "notAfter": "2026-09-09T12:00:00.000Z",
+          "sanCount": 2,
+          "serial": "75651dba027c9321c988",
+          "crtshId": 7100010696
+        },
+        "confidence": 0.85,
+        "label": "CN=acme-demo-shop.example (c8ee88590a45)"
+      },
+      {
+        "type": "domain",
+        "value": "acme-demo-shop.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c8ee88590a45c8e512192f6df6eef0d4c6fc6e80c0388f13d8bd908cf344efe0"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo-shop.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "c8ee88590a45c8e512192f6df6eef0d4c6fc6e80c0388f13d8bd908cf344efe0"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "shop.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:c8ee88590a45c8e512192f6df6eef0d4c6fc6e80c0388f13d8bd908cf344efe0"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100010696 issuer \"Example Trust CA R3\" not_after 2026-09-09 sans 2",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "domain:acme-demo-shop.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "acme-demo-shop.example listed in crt.sh certificate 7100010696",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c8ee88590a45c8e512192f6df6eef0d4c6fc6e80c0388f13d8bd908cf344efe0|domain:acme-demo-shop.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100010696 name_value includes acme-demo-shop.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:c8ee88590a45c8e512192f6df6eef0d4c6fc6e80c0388f13d8bd908cf344efe0|subdomain:shop.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100010696 name_value includes shop.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "certificate",
+        "value": "45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b",
+        "attrs": {
+          "issuer": "Demo Authority G2",
+          "notBefore": "2026-05-02T12:00:00.000Z",
+          "notAfter": "2026-07-31T12:00:00.000Z",
+          "sanCount": 3,
+          "serial": "c85477e6c890da2f80f9",
+          "crtshId": 7100012033
+        },
+        "confidence": 0.85,
+        "label": "CN=mail.acme-demo.example (45854e014f51)"
+      },
+      {
+        "type": "subdomain",
+        "value": "mail.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "mailserver",
+        "value": "mx1.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "mailserver",
+        "value": "mx2.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b"
+        },
+        "to": {
+          "type": "subdomain",
+          "value": "mail.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b"
+        },
+        "to": {
+          "type": "mailserver",
+          "value": "mx1.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "issued_for",
+        "from": {
+          "type": "certificate",
+          "value": "45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b"
+        },
+        "to": {
+          "type": "mailserver",
+          "value": "mx2.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "certificate:45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "crt.sh id 7100012033 issuer \"Demo Authority G2\" not_after 2026-07-31 sans 3",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain:mail.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "mail.acme-demo.example listed in crt.sh certificate 7100012033",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:mail.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "mail.acme-demo.example is a name under acme-demo.example in certificate 7100012033",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b|subdomain:mail.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100012033 name_value includes mail.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "mailserver:mx1.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "mx1.acme-demo.example listed in crt.sh certificate 7100012033",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b|mailserver:mx1.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100012033 name_value includes mx1.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "mailserver:mx2.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "mx2.acme-demo.example listed in crt.sh certificate 7100012033",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      },
+      {
+        "about": [
+          "issued_for|certificate:45854e014f51616b17100ecc6a6ed5a97cb0be6f3f56f4da3716f2309ef2466b|mailserver:mx2.acme-demo.example"
+        ],
+        "source": "crtsh",
+        "observedAt": "2026-06-01T11:58:00.000Z",
+        "snippet": "certificate 7100012033 name_value includes mx2.acme-demo.example",
+        "apiUrl": "https://crt.sh/?q=%25.acme-demo.example&output=json"
+      }
+    ]
+  }
+]

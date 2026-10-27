@@ -9,7 +9,10 @@ export default [
     ignores: ["**/*.test.ts"],
     rules: {
       "no-restricted-globals": ["error", { name: "fetch", message: "Use ctx.http (safeFetch). Direct fetch breaks the passive/SSRF guarantee." }],
-      "no-restricted-imports": ["error", { patterns: ["node:http", "node:https", "node:net", "http", "https", "net", "undici", "axios", "node-fetch"] }],
+      "no-restricted-imports": ["error", {
+        paths: ["node:http", "node:https", "node:net", "node:child_process", "http", "https", "net", "child_process", "undici", "axios", "node-fetch"]
+          .map((name) => ({ name, message: "Providers reach the network only through ctx.http (safeFetch). Passive local-binary wrappers must justify a disable directive." })),
+      }],
       "no-eval": "error",
     },
   },

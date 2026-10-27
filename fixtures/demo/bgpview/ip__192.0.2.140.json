@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.140",
+        "attrs": {
+          "asn": "AS64500"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "192.0.2.128/25",
+        "attrs": {
+          "asn": "AS64500",
+          "name": "EXAMPLE-MAIL"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "asn",
+        "value": "AS64500",
+        "attrs": {
+          "name": "EXAMPLE-MAIL",
+          "holder": "Example Mail Services LLC",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64500"
+      },
+      {
+        "type": "organization",
+        "value": "Example Mail Services LLC",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Example Mail Services LLC"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "192.0.2.140"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "192.0.2.128/25"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "192.0.2.128/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64500"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64500"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Mail Services LLC"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.140"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"ip\":\"192.0.2.140\",\"rir_allocation\":{\"prefix\":\"192.0.2.128/25\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "netblock:192.0.2.128/25"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 192.0.2.128/25 referenced by within_netblock record",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "within_netblock|ip:192.0.2.140|netblock:192.0.2.128/25"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefixes\":[{\"prefix\":\"192.0.2.128/25\",\"name\":\"EXAMPLE-MAIL\"}]}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "asn:AS64500"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: asn AS64500 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "announced_by|netblock:192.0.2.128/25|asn:AS64500"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefix\":\"192.0.2.128/25\",\"asn\":{\"asn\":64500,\"name\":\"EXAMPLE-MAIL\",\"description\":\"Example Mail Services LLC\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "organization:Example Mail Services LLC"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Example Mail Services LLC referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64500|organization:Example Mail Services LLC"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64500,\"description\":\"Example Mail Services LLC\"}",
+        "apiUrl": "https://api.bgpview.io/ip/192.0.2.140"
+      }
+    ]
+  }
+]

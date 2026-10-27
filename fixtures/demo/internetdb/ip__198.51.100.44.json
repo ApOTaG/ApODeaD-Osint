@@ -1,0 +1,302 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.44",
+        "attrs": {
+          "ports": [
+            21,
+            22,
+            80,
+            445,
+            3389,
+            6379,
+            9200
+          ],
+          "vulns": [
+            "CVE-2019-0708",
+            "CVE-2017-0144",
+            "CVE-2015-1427"
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.44"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"198.51.100.44\",\"ports\":[21,22,80,445,3389,6379,9200],\"vulns\":[\"CVE-2019-0708\",\"CVE-2017-0144\",\"CVE-2015-1427\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "legacy.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:legacy.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain legacy.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:legacy.acme-demo.example|ip:198.51.100.44"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"legacy.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "apache-httpd",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.8,
+        "label": "apache-httpd"
+      },
+      {
+        "type": "technology",
+        "value": "mysql",
+        "attrs": {
+          "category": "database"
+        },
+        "confidence": 0.8,
+        "label": "mysql"
+      },
+      {
+        "type": "technology",
+        "value": "redis",
+        "attrs": {
+          "category": "database"
+        },
+        "confidence": 0.8,
+        "label": "redis"
+      },
+      {
+        "type": "technology",
+        "value": "elasticsearch",
+        "attrs": {
+          "category": "database"
+        },
+        "confidence": 0.8,
+        "label": "elasticsearch"
+      },
+      {
+        "type": "technology",
+        "value": "openssh",
+        "attrs": {
+          "category": "remote access"
+        },
+        "confidence": 0.8,
+        "label": "openssh"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "to": {
+          "type": "technology",
+          "value": "apache-httpd"
+        },
+        "attrs": {
+          "version": "2.2.34"
+        },
+        "confidence": 0.75
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "to": {
+          "type": "technology",
+          "value": "mysql"
+        },
+        "attrs": {
+          "version": "5.5.62"
+        },
+        "confidence": 0.75
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "to": {
+          "type": "technology",
+          "value": "redis"
+        },
+        "attrs": {
+          "version": "3.2.12"
+        },
+        "confidence": 0.75
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "to": {
+          "type": "technology",
+          "value": "elasticsearch"
+        },
+        "attrs": {
+          "version": "1.7.6"
+        },
+        "confidence": 0.75
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "to": {
+          "type": "technology",
+          "value": "openssh"
+        },
+        "attrs": {
+          "version": "5.3"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:apache-httpd"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology apache-httpd referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "runs_technology|ip:198.51.100.44|technology:apache-httpd"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:apache-httpd:apache-httpd:2.2.34\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "technology:mysql"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology mysql referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "runs_technology|ip:198.51.100.44|technology:mysql"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:mysql:mysql:5.5.62\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "technology:redis"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology redis referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "runs_technology|ip:198.51.100.44|technology:redis"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:redis:redis:3.2.12\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "technology:elasticsearch"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology elasticsearch referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "runs_technology|ip:198.51.100.44|technology:elasticsearch"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:elasticsearch:elasticsearch:1.7.6\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "technology:openssh"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology openssh referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      },
+      {
+        "about": [
+          "runs_technology|ip:198.51.100.44|technology:openssh"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:openssh:openssh:5.3\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.44"
+      }
+    ]
+  }
+]

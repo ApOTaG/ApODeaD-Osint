@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "2001:db8:100::10",
+        "attrs": {
+          "asn": "AS64501"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "2001:db8:100::/48",
+        "attrs": {
+          "asn": "AS64501",
+          "name": "EXAMPLE-V6"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "asn",
+        "value": "AS64501",
+        "attrs": {
+          "name": "EXAMPLE-V6",
+          "holder": "Example Transit Networks AG",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64501"
+      },
+      {
+        "type": "organization",
+        "value": "Example Transit Networks AG",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Example Transit Networks AG"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "2001:db8:100::10"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "2001:db8:100::/48"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "2001:db8:100::/48"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64501"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64501"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Transit Networks AG"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:2001:db8:100::10"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"ip\":\"2001:db8:100::10\",\"rir_allocation\":{\"prefix\":\"2001:db8:100::/48\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      },
+      {
+        "about": [
+          "netblock:2001:db8:100::/48"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 2001:db8:100::/48 referenced by within_netblock record",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      },
+      {
+        "about": [
+          "within_netblock|ip:2001:db8:100::10|netblock:2001:db8:100::/48"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefixes\":[{\"prefix\":\"2001:db8:100::/48\",\"name\":\"EXAMPLE-V6\"}]}",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      },
+      {
+        "about": [
+          "asn:AS64501"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: asn AS64501 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      },
+      {
+        "about": [
+          "announced_by|netblock:2001:db8:100::/48|asn:AS64501"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefix\":\"2001:db8:100::/48\",\"asn\":{\"asn\":64501,\"name\":\"EXAMPLE-V6\",\"description\":\"Example Transit Networks AG\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      },
+      {
+        "about": [
+          "organization:Example Transit Networks AG"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Example Transit Networks AG referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64501|organization:Example Transit Networks AG"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64501,\"description\":\"Example Transit Networks AG\"}",
+        "apiUrl": "https://api.bgpview.io/ip/2001%3Adb8%3A100%3A%3A10"
+      }
+    ]
+  }
+]

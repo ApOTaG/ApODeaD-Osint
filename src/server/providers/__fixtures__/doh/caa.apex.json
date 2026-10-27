@@ -1,0 +1,5 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"acme-demo.example","type":257}],"Answer":[
+{"name":"acme-demo.example","type":257,"TTL":3600,"data":"\\# 17 0005697373756563612e6578616d706c65"},
+{"name":"acme-demo.example","type":257,"TTL":3600,"data":"0 issue \"ca-two.example\""},
+{"name":"acme-demo.example","type":257,"TTL":3600,"data":"0 iodef \"mailto:security@acme-demo.example\""}
+]}

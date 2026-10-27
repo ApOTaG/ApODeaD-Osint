@@ -1,0 +1,68 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "admin.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://admin.acme-demo.example/login",
+        "attrs": {
+          "firstArchived": "2022-04-23T12:00:00.000Z",
+          "lastObserved": "2025-11-03T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "admin.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://admin.acme-demo.example/login"
+        },
+        "attrs": {
+          "firstArchived": "2022-04-23T12:00:00.000Z",
+          "lastObserved": "2025-11-03T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:admin.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for admin.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=admin.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://admin.acme-demo.example/login"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://admin.acme-demo.example/login\",\"20251103\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=admin.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:admin.acme-demo.example|url:https://admin.acme-demo.example/login"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://admin.acme-demo.example/login\",\"20251103\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=admin.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

@@ -1,0 +1,124 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.130",
+        "attrs": {
+          "ports": [
+            25,
+            587
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.130"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"192.0.2.130\",\"ports\":[25,587]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.130"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "mailserver",
+        "value": "mailfilter1.mailsec-sample.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "mailserver",
+          "value": "mailfilter1.mailsec-sample.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.130"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "mailserver:mailfilter1.mailsec-sample.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: mailserver mailfilter1.mailsec-sample.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.130"
+      },
+      {
+        "about": [
+          "resolves_to|mailserver:mailfilter1.mailsec-sample.example|ip:192.0.2.130"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"mailfilter1.mailsec-sample.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.130"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "exim",
+        "attrs": {
+          "category": "mail server"
+        },
+        "confidence": 0.8,
+        "label": "exim"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "192.0.2.130"
+        },
+        "to": {
+          "type": "technology",
+          "value": "exim"
+        },
+        "attrs": {
+          "version": "4.96"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:exim"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology exim referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.130"
+      },
+      {
+        "about": [
+          "runs_technology|ip:192.0.2.130|technology:exim"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:exim:exim:4.96\"]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.130"
+      }
+    ]
+  }
+]

@@ -1,0 +1,108 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64497",
+        "attrs": {
+          "name": "EXAMPLE-COLO",
+          "holder": "Example Colocation GmbH",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64497"
+      },
+      {
+        "type": "organization",
+        "value": "Example Colocation GmbH",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Colocation GmbH"
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.64/26",
+        "attrs": {
+          "asn": "AS64497",
+          "name": "EXAMPLE-COLO"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64497"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Colocation GmbH"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.64/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64497"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64497"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"64497\",\"holder\":\"EXAMPLE-COLO - Example Colocation GmbH\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64497"
+      },
+      {
+        "about": [
+          "organization:Example Colocation GmbH"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Example Colocation GmbH referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64497"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64497|organization:Example Colocation GmbH"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "as-overview holder \"Example Colocation GmbH\"",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64497"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.64/26"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.64/26 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64497"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.64/26|asn:AS64497"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "announced-prefixes: {\"prefix\":\"203.0.113.64/26\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64497"
+      }
+    ]
+  }
+]

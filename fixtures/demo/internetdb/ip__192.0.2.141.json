@@ -1,0 +1,73 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.141",
+        "attrs": {
+          "ports": [
+            53
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.141"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"192.0.2.141\",\"ports\":[53]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.141"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "nameserver",
+        "value": "ns-b.dns-sample.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "nameserver",
+          "value": "ns-b.dns-sample.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.141"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "nameserver:ns-b.dns-sample.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: nameserver ns-b.dns-sample.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.141"
+      },
+      {
+        "about": [
+          "resolves_to|nameserver:ns-b.dns-sample.example|ip:192.0.2.141"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"ns-b.dns-sample.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/192.0.2.141"
+      }
+    ]
+  }
+]

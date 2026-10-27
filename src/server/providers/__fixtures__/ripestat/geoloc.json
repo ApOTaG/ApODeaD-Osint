@@ -1,0 +1,29 @@
+{
+  "messages": [],
+  "see_also": [],
+  "version": "0.8",
+  "data_call_name": "geoloc",
+  "data_call_status": "supported",
+  "cached": false,
+  "data": {
+    "located_resources": [
+      {
+        "resource": "198.51.100.0/24",
+        "locations": [
+          { "country": "zz", "city": "Exampleville", "resources": ["198.51.100.0/24"], "latitude": 0.0, "longitude": 0.0, "covered_percentage": 100.0 },
+          { "country": "QQ", "city": "", "resources": ["198.51.100.0/25"], "latitude": 0.0, "longitude": 0.0, "covered_percentage": 50.0 },
+          { "country": "not-a-country" },
+          { "city": "no country field" }
+        ]
+      },
+      "malformed-resource"
+    ],
+    "result_time": "2026-10-26T00:00:00",
+    "parameters": { "resolution": 0 },
+    "earliest_time": "2026-10-26T00:00:00",
+    "latest_time": "2026-10-26T00:00:00"
+  },
+  "status": "ok",
+  "status_code": 200,
+  "time": "2026-10-26T12:00:02.000000"
+}

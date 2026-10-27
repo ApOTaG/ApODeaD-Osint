@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.12",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "192.0.2.0/25",
+        "attrs": {
+          "asn": "AS64502",
+          "name": "DEMO-CDN"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Demo CDN Network Inc.",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Demo CDN Network Inc."
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "192.0.2.12"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "192.0.2.0/25"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "192.0.2.0/25"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo CDN Network Inc."
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.12"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"192.0.2.0/25\"}",
+        "apiUrl": "https://rdap.org/ip/192.0.2.12"
+      },
+      {
+        "about": [
+          "netblock:192.0.2.0/25"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 192.0.2.0/25 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/192.0.2.12"
+      },
+      {
+        "about": [
+          "within_netblock|ip:192.0.2.12|netblock:192.0.2.0/25"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"192.0.2.0\",\"cidr0_cidrs\":[\"192.0.2.0/25\"]}",
+        "apiUrl": "https://rdap.org/ip/192.0.2.12"
+      },
+      {
+        "about": [
+          "organization:Demo CDN Network Inc."
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Demo CDN Network Inc. referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/192.0.2.12"
+      },
+      {
+        "about": [
+          "registered_by|netblock:192.0.2.0/25|organization:Demo CDN Network Inc."
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Demo CDN Network Inc.\"",
+        "apiUrl": "https://rdap.org/ip/192.0.2.12"
+      }
+    ]
+  }
+]

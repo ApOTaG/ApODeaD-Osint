@@ -1,0 +1,1 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"acme-demo.example","type":5}],"Authority":[{"name":"acme-demo.example","type":6,"TTL":300,"data":"ns1.acme-demo.example. hostmaster.acme-demo.example. 2026010101 7200 3600 1209600 300"}]}

@@ -1,0 +1,7 @@
+{"rdapConformance":["rdap_level_0","cidr0"],"objectClassName":"ip network","handle":"2001:db8::/32","startAddress":"2001:db8::","endAddress":"2001:db8:ffff:ffff:ffff:ffff:ffff:ffff","ipVersion":"v6","name":"ACME-DEMO-V6","type":"ALLOCATED-BY-RIR","country":"NL",
+"cidr0_cidrs":[{"v6prefix":"2001:db8::","length":32}],
+"events":[{"eventAction":"registration","eventDate":"2019-02-01T00:00:00Z"}],
+"entities":[
+{"objectClassName":"entity","handle":"ORG-ADC1-RIPE","roles":["registrant"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Acme Demo Corp Europe B.V."],["kind",{},"text","org"]]]},
+{"objectClassName":"entity","handle":"AD1-RIPE","roles":["administrative","technical"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Lee Admin"],["kind",{},"text","individual"],["email",{},"text","lee@acme-demo.example"]]]}
+]}

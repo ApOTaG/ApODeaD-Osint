@@ -1,0 +1,6 @@
+{"objectClassName":"domain","ldhName":"private-owner.example","events":[{"eventAction":"registration","eventDate":"2020-01-05T00:00:00Z"},{"eventAction":"expiration","eventDate":"2026-12-05T00:00:00Z"}],
+"entities":[
+{"objectClassName":"entity","roles":["registrar"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","Example Registrar, Inc."]]]},
+{"objectClassName":"entity","roles":["registrant"],"vcardArray":["vcard",[["version",{},"text","4.0"],["kind",{},"text","individual"],["fn",{},"text","Maria Example"],["org",{},"text","Maria Example Consulting"],["email",{},"text","maria@private-owner.example"]]]},
+{"objectClassName":"entity","roles":["administrative"],"vcardArray":["vcard",[["version",{},"text","4.0"],["fn",{},"text","REDACTED FOR PRIVACY"],["org",{},"text","REDACTED FOR PRIVACY"]]]}
+]}

@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.11",
+        "attrs": {
+          "asn": "AS64496"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/26",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "asn",
+        "value": "AS64496",
+        "attrs": {
+          "name": "ACME-DEMO-AS",
+          "holder": "Acme Demo Corp",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64496"
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Acme Demo Corp"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.11"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.11"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.11\",\"rir_allocation\":{\"prefix\":\"203.0.113.0/26\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/26"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 203.0.113.0/26 referenced by within_netblock record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.11|netblock:203.0.113.0/26"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefixes\":[{\"prefix\":\"203.0.113.0/26\",\"name\":\"ACME-DEMO-AS\"}]}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      },
+      {
+        "about": [
+          "asn:AS64496"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: asn AS64496 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/26|asn:AS64496"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefix\":\"203.0.113.0/26\",\"asn\":{\"asn\":64496,\"name\":\"ACME-DEMO-AS\",\"description\":\"Acme Demo Corp\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64496|organization:Acme Demo Corp"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64496,\"description\":\"Acme Demo Corp\"}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.11"
+      }
+    ]
+  }
+]

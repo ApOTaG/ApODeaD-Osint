@@ -1,0 +1,166 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.135",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.135"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.135\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "jobs.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "jobs.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.135"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:jobs.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain jobs.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:jobs.acme-demo.example|ip:203.0.113.135"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"jobs.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "apache-httpd",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.8,
+        "label": "apache-httpd"
+      },
+      {
+        "type": "technology",
+        "value": "php",
+        "attrs": {
+          "category": "language"
+        },
+        "confidence": 0.8,
+        "label": "php"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.135"
+        },
+        "to": {
+          "type": "technology",
+          "value": "apache-httpd"
+        },
+        "attrs": {
+          "version": "2.4.57"
+        },
+        "confidence": 0.75
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.135"
+        },
+        "to": {
+          "type": "technology",
+          "value": "php"
+        },
+        "attrs": {
+          "version": "8.1"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:apache-httpd"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology apache-httpd referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.135|technology:apache-httpd"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:apache-httpd:apache-httpd:2.4.57\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      },
+      {
+        "about": [
+          "technology:php"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology php referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.135|technology:php"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:php:php:8.1\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.135"
+      }
+    ]
+  }
+]

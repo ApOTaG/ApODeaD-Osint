@@ -1,0 +1,10 @@
+{
+  "total_count": 4,
+  "incomplete_results": false,
+  "items": [
+    { "full_name": "acme-demo-corp/website", "html_url": "https://github.com/acme-demo-corp/website", "description": "Marketing site", "homepage": "https://www.acme-demo.example", "fork": false, "archived": false, "stargazers_count": 12, "language": "TypeScript", "owner": { "login": "acme-demo-corp", "type": "Organization" } },
+    { "full_name": "acme-demo-corp/api-client", "html_url": "https://github.com/acme-demo-corp/api-client", "description": "Client library", "fork": false, "stargazers_count": 3, "language": "Go", "owner": { "login": "acme-demo-corp", "type": "Organization" } },
+    { "full_name": "acme-demo-corp/forked-lib", "description": "fork", "fork": true, "owner": { "login": "acme-demo-corp", "type": "Organization" } },
+    { "full_name": "someone-else/not-in-org", "description": "should be dropped (different owner)", "fork": false, "owner": { "login": "someone-else", "type": "Organization" } }
+  ]
+}

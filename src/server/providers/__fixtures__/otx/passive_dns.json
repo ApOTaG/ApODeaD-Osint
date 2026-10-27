@@ -1,0 +1,15 @@
+{
+  "passive_dns": [
+    { "address": "192.0.2.10", "first": "2025-01-10T00:00:00", "last": "2026-02-01T00:00:00", "hostname": "acme-demo.example", "record_type": "A", "indicator_link": "/indicator/hostname/acme-demo.example", "flag_title": "Zedland", "asset_type": "hostname", "asn": "AS64496 example-net" },
+    { "address": "192.0.2.11", "first": "2025-03-10T00:00:00", "last": "2026-01-15T00:00:00", "hostname": "www.acme-demo.example", "record_type": "A", "asset_type": "hostname" },
+    { "address": "2001:db8::10", "first": "2025-03-10T00:00:00", "last": "2026-01-15T00:00:00", "hostname": "www.acme-demo.example", "record_type": "AAAA", "asset_type": "hostname" },
+    { "address": "acme-demo.example.edge-cdn.example.net", "first": "2025-05-01T00:00:00", "last": "2026-01-20T00:00:00", "hostname": "assets.acme-demo.example", "record_type": "CNAME", "asset_type": "hostname" },
+    { "address": "old-shop.vendor-demo.example", "first": "2023-05-01T00:00:00", "last": "2024-01-20T00:00:00", "hostname": "shop.acme-demo.example", "record_type": "CNAME", "asset_type": "hostname" },
+    { "address": "127.0.0.1", "first": "2024-01-01T00:00:00", "last": "2024-01-02T00:00:00", "hostname": "poisoned.acme-demo.example", "record_type": "A", "asset_type": "hostname" },
+    { "address": "ns1.acme-demo.example", "first": "2024-01-01T00:00:00", "last": "2024-01-02T00:00:00", "hostname": "acme-demo.example", "record_type": "NS", "asset_type": "hostname" },
+    { "address": "192.0.2.50", "hostname": "unrelated.example.org", "record_type": "A", "asset_type": "hostname" },
+    { "address": "192.0.2.60", "hostname": "bad host name", "record_type": "A" },
+    { "address": 42, "hostname": "api.acme-demo.example", "record_type": "A" }
+  ],
+  "count": 10
+}

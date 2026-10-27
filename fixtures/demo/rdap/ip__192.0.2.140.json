@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.140",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "192.0.2.128/25",
+        "attrs": {
+          "asn": "AS64500",
+          "name": "EXAMPLE-MAIL"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Example Mail Services LLC",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Mail Services LLC"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "192.0.2.140"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "192.0.2.128/25"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "192.0.2.128/25"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Mail Services LLC"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.140"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"192.0.2.128/25\"}",
+        "apiUrl": "https://rdap.org/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "netblock:192.0.2.128/25"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 192.0.2.128/25 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "within_netblock|ip:192.0.2.140|netblock:192.0.2.128/25"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"192.0.2.128\",\"cidr0_cidrs\":[\"192.0.2.128/25\"]}",
+        "apiUrl": "https://rdap.org/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "organization:Example Mail Services LLC"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Example Mail Services LLC referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/192.0.2.140"
+      },
+      {
+        "about": [
+          "registered_by|netblock:192.0.2.128/25|organization:Example Mail Services LLC"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Example Mail Services LLC\"",
+        "apiUrl": "https://rdap.org/ip/192.0.2.140"
+      }
+    ]
+  }
+]

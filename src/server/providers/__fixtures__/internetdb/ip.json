@@ -1,0 +1,15 @@
+{
+  "cpes": [
+    "cpe:/a:apache:http_server:2.4.41",
+    "cpe:/a:openbsd:openssh:8.2p1",
+    "cpe:2.3:a:nginx:nginx:1.18.0:*:*:*:*:*:*:*",
+    "cpe:/o:canonical:ubuntu_linux",
+    "not-a-cpe",
+    "cpe:/a::broken"
+  ],
+  "hostnames": ["www.example.com", "example.net", "host.example.com", "-bad-.example.com", "bad host.example.com", "WWW.Example.com."],
+  "ip": "192.0.2.10",
+  "ports": [22, 80, 443, 443, 70000, -1, "8080", 8443],
+  "tags": ["cloud", "self-signed", "cloud"],
+  "vulns": ["CVE-2021-41773", "cve-2021-42013", "CVE-2020-123", "NOT-A-CVE", "CVE-2019-0211"]
+}

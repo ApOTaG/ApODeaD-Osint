@@ -1,0 +1,163 @@
+[
+  {
+    "entities": [
+      {
+        "type": "domain",
+        "value": "acme-demo.example",
+        "attrs": {},
+        "confidence": 0.65
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/website",
+        "attrs": {
+          "host": "github",
+          "language": "TypeScript",
+          "stars": 14,
+          "pushedAt": "2026-05-23T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/website"
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/infra-terraform",
+        "attrs": {
+          "host": "github",
+          "language": "HCL",
+          "stars": 3,
+          "pushedAt": "2026-05-11T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/infra-terraform"
+      },
+      {
+        "type": "repository",
+        "value": "acme-demo-corp/internal-tools",
+        "attrs": {
+          "host": "github",
+          "language": "Python",
+          "stars": 1,
+          "pushedAt": "2026-03-18T12:00:00.000Z",
+          "visibility": "public"
+        },
+        "confidence": 0.65,
+        "label": "acme-demo-corp/internal-tools"
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/website"
+        },
+        "attrs": {
+          "relation": "code-mention"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/infra-terraform"
+        },
+        "attrs": {
+          "relation": "code-mention"
+        },
+        "confidence": 0.65
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "repository",
+          "value": "acme-demo-corp/internal-tools"
+        },
+        "attrs": {
+          "relation": "code-mention"
+        },
+        "confidence": 0.65
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "domain:acme-demo.example"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "{\"total_count\":3}",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/website"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/website referenced by references record",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      },
+      {
+        "about": [
+          "references|domain:acme-demo.example|repository:acme-demo-corp/website"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "code search hit for \"acme-demo.example\" in acme-demo-corp/website",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/infra-terraform"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/infra-terraform referenced by references record",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      },
+      {
+        "about": [
+          "references|domain:acme-demo.example|repository:acme-demo-corp/infra-terraform"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "code search hit for \"acme-demo.example\" in acme-demo-corp/infra-terraform",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      },
+      {
+        "about": [
+          "repository:acme-demo-corp/internal-tools"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "github: repository acme-demo-corp/internal-tools referenced by references record",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      },
+      {
+        "about": [
+          "references|domain:acme-demo.example|repository:acme-demo-corp/internal-tools"
+        ],
+        "source": "github",
+        "observedAt": "2026-06-01T11:50:00.000Z",
+        "snippet": "code search hit for \"acme-demo.example\" in acme-demo-corp/internal-tools",
+        "apiUrl": "https://api.github.com/search/code?q=%22acme-demo.example%22%20org%3Aacme-demo-corp"
+      }
+    ]
+  }
+]

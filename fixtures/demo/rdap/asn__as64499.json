@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64499",
+        "attrs": {
+          "name": "DEMO-TRANSIT",
+          "holder": "Demo Transit and Hosting SA",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64499"
+      },
+      {
+        "type": "organization",
+        "value": "Demo Transit and Hosting SA",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Demo Transit and Hosting SA"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64499"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo Transit and Hosting SA"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64499"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64499\",\"name\":\"DEMO-TRANSIT\"}",
+        "apiUrl": "https://rdap.org/autnum/64499"
+      },
+      {
+        "about": [
+          "organization:Demo Transit and Hosting SA"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Demo Transit and Hosting SA referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64499"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64499|organization:Demo Transit and Hosting SA"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Demo Transit and Hosting SA\"",
+        "apiUrl": "https://rdap.org/autnum/64499"
+      }
+    ]
+  }
+]

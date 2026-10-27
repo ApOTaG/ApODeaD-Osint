@@ -1,0 +1,62 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "2001:db8:100::10",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "www.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "2001:db8:100::10"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:2001:db8:100::10"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "{\"indicator\":\"2001:db8:100::10\",\"type\":\"IPv4\",\"pulse_info\":{\"count\":0}}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/2001%3Adb8%3A100%3A%3A10/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:www.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain www.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/2001%3Adb8%3A100%3A%3A10/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:www.acme-demo.example|ip:2001:db8:100::10"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"www.acme-demo.example\",\"address\":\"2001:db8:100::10\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/2001%3Adb8%3A100%3A%3A10/passive_dns"
+      }
+    ]
+  }
+]

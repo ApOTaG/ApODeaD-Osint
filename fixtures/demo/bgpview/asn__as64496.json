@@ -1,0 +1,148 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64496",
+        "attrs": {
+          "name": "ACME-DEMO-AS",
+          "holder": "Acme Demo Corp",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64496"
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Acme Demo Corp"
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/24",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/26",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.88
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/24"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64496"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64496,\"name\":\"ACME-DEMO-AS\",\"description_short\":\"Acme Demo Corp\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64496|organization:Acme Demo Corp"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64496,\"description_short\":\"Acme Demo Corp\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/24"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 203.0.113.0/24 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/24|asn:AS64496"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "ipv4_prefixes: {\"prefix\":\"203.0.113.0/24\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/26"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 203.0.113.0/26 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/26|asn:AS64496"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "ipv4_prefixes: {\"prefix\":\"203.0.113.0/26\"}",
+        "apiUrl": "https://api.bgpview.io/asn/64496/prefixes"
+      }
+    ]
+  }
+]

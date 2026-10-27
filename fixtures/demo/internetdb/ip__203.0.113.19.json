@@ -1,0 +1,73 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.19",
+        "attrs": {
+          "ports": [
+            1194
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.19"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.19\",\"ports\":[1194]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.19"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "vpn.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "vpn.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.19"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:vpn.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain vpn.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.19"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:vpn.acme-demo.example|ip:203.0.113.19"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"vpn.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.19"
+      }
+    ]
+  }
+]

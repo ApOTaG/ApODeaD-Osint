@@ -1,0 +1,161 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.11",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.11"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.11\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "app.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "subdomain",
+        "value": "portal.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "app.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.11"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      },
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "portal.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.11"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:app.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain app.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:app.acme-demo.example|ip:203.0.113.11"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"app.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      },
+      {
+        "about": [
+          "subdomain:portal.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain portal.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:portal.acme-demo.example|ip:203.0.113.11"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"portal.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "nginx",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.8,
+        "label": "nginx"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.11"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {
+          "version": "1.24.0"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:nginx"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology nginx referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.11|technology:nginx"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:nginx:nginx:1.24.0\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.11"
+      }
+    ]
+  }
+]

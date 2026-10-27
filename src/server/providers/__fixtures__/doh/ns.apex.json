@@ -1,0 +1,4 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"acme-demo.example","type":2}],"Answer":[
+{"name":"acme-demo.example","type":2,"TTL":86400,"data":"ns1.acme-demo.example."},
+{"name":"acme-demo.example","type":2,"TTL":86400,"data":"NS2.ACME-DEMO.EXAMPLE."}
+]}

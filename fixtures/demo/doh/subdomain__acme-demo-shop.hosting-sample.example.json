@@ -1,0 +1,65 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "acme-demo-shop.hosting-sample.example",
+        "attrs": {
+          "dangling": true,
+          "nxdomain": true
+        },
+        "confidence": 0.95
+      },
+      {
+        "type": "domain",
+        "value": "hosting-sample.example",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "acme-demo-shop.hosting-sample.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "hosting-sample.example"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:acme-demo-shop.hosting-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo-shop.hosting-sample.example. IN A: status NXDOMAIN (no answer, no CNAME chain)",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo-shop.hosting-sample.example&type=A"
+      },
+      {
+        "about": [
+          "domain:hosting-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: domain hosting-sample.example referenced by subdomain_of record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo-shop.hosting-sample.example&type=A"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:acme-demo-shop.hosting-sample.example|domain:hosting-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo-shop.hosting-sample.example sits under hosting-sample.example in the DNS tree",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo-shop.hosting-sample.example&type=A"
+      }
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+{
+  "subfinder": "www.example.com\napi.example.com\nMAIL.Example.com\napi.example.com\nexample.com\n*.wild.example.com\nevil.example.org\nnotexample.com\n192.0.2.10\n-flag.example.com\n\n",
+  "amass": "dev.example.com (FQDN) --> a_record --> 192.0.2.20 (IPAddress)\n192.0.2.20 (IPAddress) --> managed_by --> EXAMPLE-NET (Netblock)\nstaging.eu.example.com (FQDN) --> cname_record --> edge.example.net (FQDN)\nwww.example.com\n"
+}

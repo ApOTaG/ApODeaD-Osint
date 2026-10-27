@@ -1,0 +1,107 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "legacy.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.95
+      },
+      {
+        "type": "domain",
+        "value": "acme-demo.example",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:legacy.acme-demo.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "legacy.acme-demo.example. 300 IN A (answer section present)",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=legacy.acme-demo.example&type=A"
+      },
+      {
+        "about": [
+          "domain:acme-demo.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: domain acme-demo.example referenced by subdomain_of record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=legacy.acme-demo.example&type=A"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:legacy.acme-demo.example|domain:acme-demo.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "legacy.acme-demo.example sits under acme-demo.example in the DNS tree",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=legacy.acme-demo.example&type=A"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.44",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "legacy.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.44"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.44"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: ip 198.51.100.44 referenced by resolves_to record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=legacy.acme-demo.example&type=A"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:legacy.acme-demo.example|ip:198.51.100.44"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "legacy.acme-demo.example. 300 IN A 198.51.100.44",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=legacy.acme-demo.example&type=A"
+      }
+    ]
+  }
+]

@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/26",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64496",
+        "attrs": {
+          "name": "ACME-DEMO-AS",
+          "holder": "Acme Demo Corp",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64496"
+      }
+    ],
+    "edges": [
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "netblock:203.0.113.0/26"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.0/26 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.0%2F26"
+      },
+      {
+        "about": [
+          "asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64496 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.0%2F26"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/26|asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"203.0.113.0/26\",\"announced\":true,\"asns\":[{\"asn\":64496}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.0%2F26"
+      }
+    ]
+  }
+]

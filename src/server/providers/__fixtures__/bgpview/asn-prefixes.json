@@ -1,0 +1,25 @@
+{
+  "status": "ok",
+  "status_message": "Query was successful",
+  "data": {
+    "ipv4_prefixes": [
+      {
+        "prefix": "192.0.2.0/24",
+        "ip": "192.0.2.0",
+        "cidr": 24,
+        "roa_status": "Valid",
+        "name": "EXAMPLE-NET",
+        "description": "Example Network Inc",
+        "country_code": "ZZ",
+        "parent": { "prefix": "192.0.0.0/16", "ip": "192.0.0.0", "cidr": 16, "rir_name": "Fixture RIR", "allocation_status": "allocated" }
+      },
+      { "prefix": "198.51.100.0/24", "ip": "198.51.100.0", "cidr": 24, "roa_status": "None", "name": null, "description": null, "country_code": null },
+      { "prefix": "not-a-prefix", "ip": "x", "cidr": 24 },
+      { "ip": "203.0.113.0", "cidr": 24 }
+    ],
+    "ipv6_prefixes": [
+      { "prefix": "2001:db8::/32", "ip": "2001:db8::", "cidr": 32, "roa_status": "Valid", "name": "EXAMPLE-NET6", "description": "Example Network Inc", "country_code": "ZZ" }
+    ]
+  },
+  "@meta": { "time_zone": "UTC", "api_version": 1, "execution_time": "55 ms" }
+}

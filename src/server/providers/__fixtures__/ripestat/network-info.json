@@ -1,0 +1,16 @@
+{
+  "messages": [],
+  "see_also": [],
+  "version": "1.1",
+  "data_call_name": "network-info",
+  "data_call_status": "supported",
+  "cached": false,
+  "data": { "asns": ["64496"], "prefix": "192.0.2.0/24" },
+  "query_id": "20261026120000-fixture-0001",
+  "process_time": 14,
+  "server_id": "app-fixture",
+  "build_version": "fixture",
+  "status": "ok",
+  "status_code": 200,
+  "time": "2026-10-26T12:00:00.000000"
+}

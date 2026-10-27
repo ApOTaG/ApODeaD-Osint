@@ -1,0 +1,5 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"acme-demo.example","type":16}],"Answer":[
+{"name":"acme-demo.example","type":16,"TTL":300,"data":"\"v=spf1 ip4:192.0.2.0/24 include:_spf.mail-provider.example include:spf.other-sender.example -all\""},
+{"name":"acme-demo.example","type":16,"TTL":300,"data":"\"site-verification=abc123-not-a-secret\""},
+{"name":"acme-demo.example","type":16,"TTL":300,"data":"\"v=spf1 include:spf.split-\" \"record.example ~all\""}
+]}

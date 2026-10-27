@@ -1,0 +1,3 @@
+{"Status":0,"TC":false,"RD":true,"RA":true,"AD":false,"CD":false,"Question":[{"name":"www.acme-demo.example","type":28}],"Answer":[
+{"name":"www.acme-demo.example","type":5,"TTL":300,"data":"acme-demo.example.edge.cdn-vendor.example."}
+]}

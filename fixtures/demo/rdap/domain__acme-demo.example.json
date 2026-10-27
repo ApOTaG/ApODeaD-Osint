@@ -1,0 +1,220 @@
+[
+  {
+    "entities": [
+      {
+        "type": "domain",
+        "value": "acme-demo.example",
+        "attrs": {
+          "registrar": "Example Registrar, Inc.",
+          "registeredAt": "2018-06-23T12:00:00.000Z",
+          "expiresAt": "2027-03-28T12:00:00.000Z",
+          "status": [
+            "client transfer prohibited"
+          ]
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Acme Demo Corp"
+      },
+      {
+        "type": "nameserver",
+        "value": "ns1.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "nameserver",
+        "value": "ns2.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "nameserver",
+        "value": "ns-a.dns-sample.example",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "nameserver",
+        "value": "ns-b.dns-sample.example",
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "uses_nameserver",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "nameserver",
+          "value": "ns1.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "uses_nameserver",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "nameserver",
+          "value": "ns2.acme-demo.example"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "uses_nameserver",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "nameserver",
+          "value": "ns-a.dns-sample.example"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "uses_nameserver",
+        "from": {
+          "type": "domain",
+          "value": "acme-demo.example"
+        },
+        "to": {
+          "type": "nameserver",
+          "value": "ns-b.dns-sample.example"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "domain:acme-demo.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"ldhName\":\"acme-demo.example\",\"status\":[\"client transfer prohibited\"],\"events\":[{\"eventAction\":\"registration\"}]}",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "registered_by|domain:acme-demo.example|organization:Acme Demo Corp"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Acme Demo Corp\"",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "nameserver:ns1.acme-demo.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: nameserver ns1.acme-demo.example referenced by uses_nameserver record",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "uses_nameserver|domain:acme-demo.example|nameserver:ns1.acme-demo.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "nameservers[].ldhName = ns1.acme-demo.example",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "nameserver:ns2.acme-demo.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: nameserver ns2.acme-demo.example referenced by uses_nameserver record",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "uses_nameserver|domain:acme-demo.example|nameserver:ns2.acme-demo.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "nameservers[].ldhName = ns2.acme-demo.example",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "nameserver:ns-a.dns-sample.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: nameserver ns-a.dns-sample.example referenced by uses_nameserver record",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "uses_nameserver|domain:acme-demo.example|nameserver:ns-a.dns-sample.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "nameservers[].ldhName = ns-a.dns-sample.example",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "nameserver:ns-b.dns-sample.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: nameserver ns-b.dns-sample.example referenced by uses_nameserver record",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      },
+      {
+        "about": [
+          "uses_nameserver|domain:acme-demo.example|nameserver:ns-b.dns-sample.example"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "nameservers[].ldhName = ns-b.dns-sample.example",
+        "apiUrl": "https://rdap.org/domain/acme-demo.example"
+      }
+    ]
+  }
+]

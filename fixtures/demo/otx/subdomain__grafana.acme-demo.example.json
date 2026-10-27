@@ -1,0 +1,62 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "grafana.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "ip",
+        "value": "203.0.113.17",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "grafana.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.17"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:grafana.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"grafana.acme-demo.example\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/grafana.acme-demo.example/passive_dns"
+      },
+      {
+        "about": [
+          "ip:203.0.113.17"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: ip 203.0.113.17 referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/grafana.acme-demo.example/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:grafana.acme-demo.example|ip:203.0.113.17"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"grafana.acme-demo.example\",\"address\":\"203.0.113.17\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/grafana.acme-demo.example/passive_dns"
+      }
+    ]
+  }
+]

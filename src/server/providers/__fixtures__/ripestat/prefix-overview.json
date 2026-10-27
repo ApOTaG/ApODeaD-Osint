@@ -1,0 +1,28 @@
+{
+  "messages": [],
+  "see_also": [],
+  "version": "1.3",
+  "data_call_name": "prefix-overview",
+  "data_call_status": "supported",
+  "cached": false,
+  "data": {
+    "is_less_specific": false,
+    "announced": true,
+    "asns": [
+      { "asn": 64496, "holder": "EXAMPLE-AS - Example Network Inc" },
+      { "asn": "AS64497", "holder": "SECOND-AS - Second Example Carrier Ltd" },
+      { "asn": "not-an-asn", "holder": "BROKEN ROW" },
+      "malformed-row"
+    ],
+    "related_prefixes": [],
+    "resource": "198.51.100.0/24",
+    "type": "prefix",
+    "block": { "resource": "198.51.100.0/24", "desc": "Documentation block", "name": "Fixture block" },
+    "actual_num_related": 0,
+    "query_time": "2026-10-26T00:00:00",
+    "num_filtered_out_related": 0
+  },
+  "status": "ok",
+  "status_code": 200,
+  "time": "2026-10-26T12:00:01.000000"
+}

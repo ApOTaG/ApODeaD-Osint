@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000001",
+      "task": { "domain": "acme-demo.example", "time": "2026-03-02T10:15:30.000Z", "url": "https://acme-demo.example/" },
+      "page": { "domain": "acme-demo.example", "ip": "192.0.2.10", "asn": "AS64496", "asnname": "EXAMPLE-NET, ZZ", "server": "nginx", "country": "ZZ", "url": "https://acme-demo.example/" }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000002",
+      "task": { "domain": "www.acme-demo.example", "time": "2026-02-11T08:00:00.000Z" },
+      "page": { "domain": "www.acme-demo.example", "ip": "192.0.2.10", "asn": "AS64496", "asnname": "EXAMPLE-NET, ZZ", "server": "nginx" }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000003",
+      "task": { "domain": "shop.acme-demo.example", "time": "2025-12-20T19:45:00.000Z" },
+      "page": { "domain": "shop.acme-demo.example", "ip": "198.51.100.7", "asn": "AS64497", "asnname": "DEMO-HOSTING, ZZ", "server": "Apache/2.4.58" },
+      "meta": { "processors": { "wappa": { "data": [ { "app": "WordPress" }, { "app": "PHP" } ] } } }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000004",
+      "task": { "domain": "acme-demo.example", "time": "2025-11-05T12:00:00.000Z" },
+      "page": { "domain": "cdn.partner-site.example", "ip": "203.0.113.44", "asn": "AS64498", "server": "cloudflare" }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000005",
+      "task": { "domain": "acme-demo.example", "time": "2025-10-01T09:00:00.000Z" },
+      "page": { "domain": "notacme-demo.example", "ip": "203.0.113.45" }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000006",
+      "task": { "domain": "staging.acme-demo.example", "time": "2025-09-14T07:30:00.000Z" },
+      "page": { "domain": "acme-demo.example", "ip": "192.0.2.10", "asn": "AS64496" }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000007",
+      "task": { "domain": "api.acme-demo.example", "time": "2025-08-02T07:30:00.000Z" },
+      "page": { "domain": "api.acme-demo.example", "ip": "10.0.0.5", "asn": "AS64496" }
+    },
+    {
+      "_id": "0f1c2d3e-0000-4000-8000-000000000008",
+      "task": { "domain": "acme-demo.example" },
+      "page": { "domain": 12345, "ip": "192.0.2.99" }
+    },
+    "not-an-object"
+  ],
+  "total": 9,
+  "took": 12,
+  "has_more": false
+}

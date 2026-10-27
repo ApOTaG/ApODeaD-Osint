@@ -1,0 +1,111 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "www.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://www.acme-demo.example/",
+        "attrs": {
+          "firstArchived": "2019-11-05T12:00:00.000Z",
+          "lastObserved": "2026-05-30T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://www.acme-demo.example/old-promo",
+        "attrs": {
+          "firstArchived": "2021-03-19T12:00:00.000Z",
+          "lastObserved": "2025-04-07T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://www.acme-demo.example/"
+        },
+        "attrs": {
+          "firstArchived": "2019-11-05T12:00:00.000Z",
+          "lastObserved": "2026-05-30T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "www.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://www.acme-demo.example/old-promo"
+        },
+        "attrs": {
+          "firstArchived": "2021-03-19T12:00:00.000Z",
+          "lastObserved": "2025-04-07T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:www.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for www.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=www.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://www.acme-demo.example/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://www.acme-demo.example/\",\"20260530\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=www.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:www.acme-demo.example|url:https://www.acme-demo.example/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://www.acme-demo.example/\",\"20260530\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=www.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://www.acme-demo.example/old-promo"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://www.acme-demo.example/old-promo\",\"20250407\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=www.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:www.acme-demo.example|url:https://www.acme-demo.example/old-promo"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://www.acme-demo.example/old-promo\",\"20250407\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=www.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

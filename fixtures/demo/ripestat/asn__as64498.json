@@ -1,0 +1,108 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64498",
+        "attrs": {
+          "name": "SAMPLE-CLOUD",
+          "holder": "Sample Cloud Compute Ltd",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64498"
+      },
+      {
+        "type": "organization",
+        "value": "Sample Cloud Compute Ltd",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Sample Cloud Compute Ltd"
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.128/25",
+        "attrs": {
+          "asn": "AS64498",
+          "name": "SAMPLE-CLOUD"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64498"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Sample Cloud Compute Ltd"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.128/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64498"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64498"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"64498\",\"holder\":\"SAMPLE-CLOUD - Sample Cloud Compute Ltd\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64498"
+      },
+      {
+        "about": [
+          "organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Sample Cloud Compute Ltd referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64498"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64498|organization:Sample Cloud Compute Ltd"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "as-overview holder \"Sample Cloud Compute Ltd\"",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64498"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.128/25"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.128/25 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64498"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.128/25|asn:AS64498"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "announced-prefixes: {\"prefix\":\"203.0.113.128/25\"}",
+        "apiUrl": "https://stat.ripe.net/data/announced-prefixes/data.json?resource=AS64498"
+      }
+    ]
+  }
+]

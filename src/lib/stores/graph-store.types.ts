@@ -1,7 +1,13 @@
 // @part F0 - FOUNDATION CONTRACT (frozen). Implemented by W08 as `useGraphStore` in ./graph-store.ts.
 // Read by W09 (rail/drawer/timeline/palette) and W10 (export menu). Do not add fields without a contract request.
 import type {
-  EvidenceRecord, GraphEdge, GraphNode, InvestigationEvent, InvestigationRecord, NodeType, ProviderStatus,
+  EvidenceRecord,
+  GraphEdge,
+  GraphNode,
+  InvestigationEvent,
+  InvestigationRecord,
+  NodeType,
+  ProviderStatus,
 } from "@/server/core/types";
 
 export interface ProviderUiState {
@@ -15,9 +21,9 @@ export interface ProviderUiState {
 }
 
 export interface GraphFilters {
-  types: NodeType[] | null;      // null = all
-  sources: string[] | null;      // null = all
-  minConfidence: number;         // 0..1
+  types: NodeType[] | null; // null = all
+  sources: string[] | null; // null = all
+  minConfidence: number; // 0..1
   hideShared: boolean;
 }
 
@@ -26,9 +32,9 @@ export interface GraphStoreState {
   investigation: InvestigationRecord | null;
   nodes: Record<string, GraphNode>;
   edges: Record<string, GraphEdge>;
-  evidence: Record<string, EvidenceRecord[]>;      // by node id (edge evidence keyed by edge id too)
+  evidence: Record<string, EvidenceRecord[]>; // by node id (edge evidence keyed by edge id too)
   providers: Record<string, ProviderUiState>;
-  events: InvestigationEvent[];                    // full ordered log for replay
+  events: InvestigationEvent[]; // full ordered log for replay
   connection: "idle" | "connecting" | "live" | "closed" | "error";
   wave: number;
   // interaction
@@ -37,12 +43,12 @@ export interface GraphStoreState {
   pinnedIds: string[];
   hiddenIds: string[];
   filters: GraphFilters;
-  pathHighlight: string[] | null;                  // node ids along shortest path
-  followCamera: boolean;                           // auto-follow until user interacts
-  replayCursor: number | null;                     // event seq; null = live/latest
+  pathHighlight: string[] | null; // node ids along shortest path
+  followCamera: boolean; // auto-follow until user interacts
+  replayCursor: number | null; // event seq; null = live/latest
   paletteOpen: boolean;
   // actions
-  load(investigationId: string): Promise<void>;    // fetch snapshot + subscribe SSE
+  load(investigationId: string): Promise<void>; // fetch snapshot + subscribe SSE
   disconnect(): void;
   applyEvent(e: InvestigationEvent): void;
   select(id: string | null): void;
@@ -54,9 +60,9 @@ export interface GraphStoreState {
   setReplayCursor(seq: number | null): void;
   setFollowCamera(v: boolean): void;
   setPaletteOpen(v: boolean): void;
-  expandNode(id: string): Promise<void>;           // POST /expand
+  expandNode(id: string): Promise<void>; // POST /expand
   retryProvider(providerId: string): Promise<void>;
-  requestFocus(id: string): void;                  // camera animates to node (consumed by SigmaCanvas)
+  requestFocus(id: string): void; // camera animates to node (consumed by SigmaCanvas)
   requestFit(): void;
   focusRequest: { id: string | null; nonce: number };
   fitNonce: number;

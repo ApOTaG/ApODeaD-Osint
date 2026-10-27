@@ -1,0 +1,62 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.130",
+        "attrs": {},
+        "confidence": 0.6
+      },
+      {
+        "type": "subdomain",
+        "value": "staging.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "staging.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.130"
+        },
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.130"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "{\"indicator\":\"203.0.113.130\",\"type\":\"IPv4\",\"pulse_info\":{\"count\":0}}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/203.0.113.130/passive_dns"
+      },
+      {
+        "about": [
+          "subdomain:staging.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "otx: subdomain staging.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/203.0.113.130/passive_dns"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:staging.acme-demo.example|ip:203.0.113.130"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"staging.acme-demo.example\",\"address\":\"203.0.113.130\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/IPv4/203.0.113.130/passive_dns"
+      }
+    ]
+  }
+]

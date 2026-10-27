@@ -1,0 +1,74 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.16",
+        "attrs": {
+          "ports": [
+            22,
+            8080
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.16"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.16\",\"ports\":[22,8080]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.16"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "ci.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "ci.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.16"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:ci.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain ci.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.16"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:ci.acme-demo.example|ip:203.0.113.16"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"ci.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.16"
+      }
+    ]
+  }
+]

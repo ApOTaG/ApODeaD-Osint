@@ -1,0 +1,124 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.12",
+        "attrs": {
+          "ports": [
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.12"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.12\",\"ports\":[80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.12"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "api.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "api.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.12"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:api.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain api.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.12"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:api.acme-demo.example|ip:203.0.113.12"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"api.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.12"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "nginx",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.8,
+        "label": "nginx"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.12"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {
+          "version": "1.24.0"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:nginx"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology nginx referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.12"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.12|technology:nginx"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:nginx:nginx:1.24.0\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.12"
+      }
+    ]
+  }
+]

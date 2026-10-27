@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "netblock",
+        "value": "203.0.113.128/25",
+        "attrs": {
+          "asn": "AS64498",
+          "name": "SAMPLE-CLOUD"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64498",
+        "attrs": {
+          "name": "SAMPLE-CLOUD",
+          "holder": "Sample Cloud Compute Ltd",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64498"
+      }
+    ],
+    "edges": [
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.128/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64498"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "netblock:203.0.113.128/25"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.128/25 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.128%2F25"
+      },
+      {
+        "about": [
+          "asn:AS64498"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64498 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.128%2F25"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.128/25|asn:AS64498"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"203.0.113.128/25\",\"announced\":true,\"asns\":[{\"asn\":64498}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.128%2F25"
+      }
+    ]
+  }
+]

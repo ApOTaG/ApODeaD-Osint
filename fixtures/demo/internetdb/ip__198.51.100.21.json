@@ -1,0 +1,73 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.21",
+        "attrs": {
+          "ports": [
+            21
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.21"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"198.51.100.21\",\"ports\":[21]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.21"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "ftp.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "ftp.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "198.51.100.21"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:ftp.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain ftp.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.21"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:ftp.acme-demo.example|ip:198.51.100.21"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"ftp.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/198.51.100.21"
+      }
+    ]
+  }
+]

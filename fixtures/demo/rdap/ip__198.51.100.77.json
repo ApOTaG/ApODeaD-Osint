@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "198.51.100.77",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "198.51.100.0/24",
+        "attrs": {
+          "asn": "AS64499",
+          "name": "DEMO-TRANSIT"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Demo Transit and Hosting SA",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Demo Transit and Hosting SA"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "198.51.100.77"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "198.51.100.0/24"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "198.51.100.0/24"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Demo Transit and Hosting SA"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:198.51.100.77"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"198.51.100.0/24\"}",
+        "apiUrl": "https://rdap.org/ip/198.51.100.77"
+      },
+      {
+        "about": [
+          "netblock:198.51.100.0/24"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 198.51.100.0/24 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/198.51.100.77"
+      },
+      {
+        "about": [
+          "within_netblock|ip:198.51.100.77|netblock:198.51.100.0/24"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"198.51.100.0\",\"cidr0_cidrs\":[\"198.51.100.0/24\"]}",
+        "apiUrl": "https://rdap.org/ip/198.51.100.77"
+      },
+      {
+        "about": [
+          "organization:Demo Transit and Hosting SA"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Demo Transit and Hosting SA referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/198.51.100.77"
+      },
+      {
+        "about": [
+          "registered_by|netblock:198.51.100.0/24|organization:Demo Transit and Hosting SA"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Demo Transit and Hosting SA\"",
+        "apiUrl": "https://rdap.org/ip/198.51.100.77"
+      }
+    ]
+  }
+]

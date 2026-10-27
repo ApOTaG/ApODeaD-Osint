@@ -1,0 +1,27 @@
+{
+  "status": "ok",
+  "status_message": "Query was successful",
+  "data": {
+    "asn": 64496,
+    "name": "EXAMPLE-AS",
+    "description_short": "Example Network Inc",
+    "description_full": ["Example Network Inc", "Documentation Street 1"],
+    "country_code": "ZZ",
+    "website": "https://www.example.com",
+    "email_contacts": ["noc@example.com"],
+    "abuse_contacts": ["abuse@example.com"],
+    "looking_glass": null,
+    "traffic_estimation": null,
+    "traffic_ratio": null,
+    "owner_address": ["Documentation Street 1", "Exampleville"],
+    "rir_allocation": {
+      "rir_name": "Fixture RIR",
+      "country_code": "ZZ",
+      "date_allocated": "2010-01-01 00:00:00",
+      "allocation_status": "allocated"
+    },
+    "iana_assignment": { "assignment_status": "assigned", "description": "Assigned by Fixture RIR", "whois_server": "whois.example.net", "date_assigned": null },
+    "date_updated": "2026-10-20 10:00:00"
+  },
+  "@meta": { "time_zone": "UTC", "api_version": 1, "execution_time": "42 ms" }
+}

@@ -1,0 +1,111 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "old-blog.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://old-blog.acme-demo.example/wp-login.php",
+        "attrs": {
+          "firstArchived": "2021-06-27T12:00:00.000Z",
+          "lastObserved": "2025-07-06T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://old-blog.acme-demo.example/2019/05/launch-day/",
+        "attrs": {
+          "firstArchived": "2020-02-13T12:00:00.000Z",
+          "lastObserved": "2024-10-09T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://old-blog.acme-demo.example/wp-login.php"
+        },
+        "attrs": {
+          "firstArchived": "2021-06-27T12:00:00.000Z",
+          "lastObserved": "2025-07-06T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      },
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "old-blog.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://old-blog.acme-demo.example/2019/05/launch-day/"
+        },
+        "attrs": {
+          "firstArchived": "2020-02-13T12:00:00.000Z",
+          "lastObserved": "2024-10-09T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:old-blog.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for old-blog.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-blog.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://old-blog.acme-demo.example/wp-login.php"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://old-blog.acme-demo.example/wp-login.php\",\"20250706\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-blog.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:old-blog.acme-demo.example|url:https://old-blog.acme-demo.example/wp-login.php"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://old-blog.acme-demo.example/wp-login.php\",\"20250706\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-blog.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://old-blog.acme-demo.example/2019/05/launch-day/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://old-blog.acme-demo.example/2019/05/launch-day/\",\"20241009\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-blog.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:old-blog.acme-demo.example|url:https://old-blog.acme-demo.example/2019/05/launch-day/"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://old-blog.acme-demo.example/2019/05/launch-day/\",\"20241009\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-blog.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

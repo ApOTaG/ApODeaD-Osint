@@ -1,0 +1,105 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "2001:db8:100::12",
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "2001:db8:100::/48",
+        "attrs": {
+          "asn": "AS64501",
+          "name": "EXAMPLE-V6"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "organization",
+        "value": "Example Transit Networks AG",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Transit Networks AG"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "2001:db8:100::12"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "2001:db8:100::/48"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "netblock",
+          "value": "2001:db8:100::/48"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Transit Networks AG"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:2001:db8:100::12"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"ip network\",\"handle\":\"2001:db8:100::/48\"}",
+        "apiUrl": "https://rdap.org/ip/2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "netblock:2001:db8:100::/48"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: netblock 2001:db8:100::/48 referenced by within_netblock record",
+        "apiUrl": "https://rdap.org/ip/2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "within_netblock|ip:2001:db8:100::12|netblock:2001:db8:100::/48"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"startAddress\":\"2001:db8:100::\",\"cidr0_cidrs\":[\"2001:db8:100::/48\"]}",
+        "apiUrl": "https://rdap.org/ip/2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "organization:Example Transit Networks AG"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Example Transit Networks AG referenced by registered_by record",
+        "apiUrl": "https://rdap.org/ip/2001%3Adb8%3A100%3A%3A12"
+      },
+      {
+        "about": [
+          "registered_by|netblock:2001:db8:100::/48|organization:Example Transit Networks AG"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Example Transit Networks AG\"",
+        "apiUrl": "https://rdap.org/ip/2001%3Adb8%3A100%3A%3A12"
+      }
+    ]
+  }
+]

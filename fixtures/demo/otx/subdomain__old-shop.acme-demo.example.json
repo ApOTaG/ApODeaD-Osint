@@ -1,0 +1,24 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "old-shop.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.6
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:old-shop.acme-demo.example"
+        ],
+        "source": "otx",
+        "observedAt": "2026-06-01T11:52:00.000Z",
+        "snippet": "passive_dns: {\"hostname\":\"old-shop.acme-demo.example\"}",
+        "apiUrl": "https://otx.alienvault.com/api/v1/indicators/hostname/old-shop.acme-demo.example/passive_dns"
+      }
+    ]
+  }
+]

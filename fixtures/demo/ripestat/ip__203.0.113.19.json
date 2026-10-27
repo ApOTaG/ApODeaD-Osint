@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.19",
+        "attrs": {
+          "asn": "AS64496"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.0/26",
+        "attrs": {
+          "asn": "AS64496",
+          "name": "ACME-DEMO-AS"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64496",
+        "attrs": {
+          "name": "ACME-DEMO-AS",
+          "holder": "Acme Demo Corp",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64496"
+      },
+      {
+        "type": "organization",
+        "value": "Acme Demo Corp",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Acme Demo Corp"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.19"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.0/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64496"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Acme Demo Corp"
+        },
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.19"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "prefix-overview resource 203.0.113.19",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.0/26"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.0/26 referenced by within_netblock record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.19|netblock:203.0.113.0/26"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"203.0.113.0/26\",\"announced\":true}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      },
+      {
+        "about": [
+          "asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64496 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.0/26|asn:AS64496"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"asns\":[{\"asn\":64496,\"holder\":\"ACME-DEMO-AS - Acme Demo Corp\"}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      },
+      {
+        "about": [
+          "organization:Acme Demo Corp"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: organization Acme Demo Corp referenced by registered_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64496|organization:Acme Demo Corp"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"asn\":64496,\"holder\":\"ACME-DEMO-AS - Acme Demo Corp\"}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.19"
+      }
+    ]
+  }
+]

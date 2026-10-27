@@ -1,0 +1,147 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.70",
+        "attrs": {
+          "asn": "AS64497"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "netblock",
+        "value": "203.0.113.64/26",
+        "attrs": {
+          "asn": "AS64497",
+          "name": "EXAMPLE-COLO"
+        },
+        "confidence": 0.88
+      },
+      {
+        "type": "asn",
+        "value": "AS64497",
+        "attrs": {
+          "name": "EXAMPLE-COLO",
+          "holder": "Example Colocation GmbH",
+          "country": "ZZ"
+        },
+        "confidence": 0.88,
+        "label": "AS64497"
+      },
+      {
+        "type": "organization",
+        "value": "Example Colocation GmbH",
+        "attrs": {},
+        "confidence": 0.88,
+        "label": "Example Colocation GmbH"
+      }
+    ],
+    "edges": [
+      {
+        "type": "within_netblock",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.70"
+        },
+        "to": {
+          "type": "netblock",
+          "value": "203.0.113.64/26"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.64/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64497"
+        },
+        "attrs": {},
+        "confidence": 0.88
+      },
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64497"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Colocation GmbH"
+        },
+        "attrs": {},
+        "confidence": 0.85
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.70"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.70\",\"rir_allocation\":{\"prefix\":\"203.0.113.64/26\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      },
+      {
+        "about": [
+          "netblock:203.0.113.64/26"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: netblock 203.0.113.64/26 referenced by within_netblock record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      },
+      {
+        "about": [
+          "within_netblock|ip:203.0.113.70|netblock:203.0.113.64/26"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefixes\":[{\"prefix\":\"203.0.113.64/26\",\"name\":\"EXAMPLE-COLO\"}]}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      },
+      {
+        "about": [
+          "asn:AS64497"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: asn AS64497 referenced by announced_by record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.64/26|asn:AS64497"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"prefix\":\"203.0.113.64/26\",\"asn\":{\"asn\":64497,\"name\":\"EXAMPLE-COLO\",\"description\":\"Example Colocation GmbH\"}}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      },
+      {
+        "about": [
+          "organization:Example Colocation GmbH"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "bgpview: organization Example Colocation GmbH referenced by registered_by record",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64497|organization:Example Colocation GmbH"
+        ],
+        "source": "bgpview",
+        "observedAt": "2026-06-01T11:55:00.000Z",
+        "snippet": "{\"asn\":64497,\"description\":\"Example Colocation GmbH\"}",
+        "apiUrl": "https://api.bgpview.io/ip/203.0.113.70"
+      }
+    ]
+  }
+]

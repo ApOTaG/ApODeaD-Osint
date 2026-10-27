@@ -1,0 +1,12 @@
+{
+  "url_list": [
+    { "url": "https://acme-demo.example/login?session=abc123", "domain": "acme-demo.example", "hostname": "acme-demo.example", "httpcode": 200, "date": "2026-01-02T10:00:00", "result": { "urlworker": { "ip": "192.0.2.10" } } },
+    { "url": "https://portal.acme-demo.example/", "domain": "acme-demo.example", "hostname": "portal.acme-demo.example", "httpcode": 200, "date": "2026-01-03T10:00:00" },
+    { "url": "http://vpn.acme-demo.example/", "domain": "acme-demo.example", "hostname": "vpn.acme-demo.example", "httpcode": 403, "date": "2025-12-03T10:00:00" },
+    { "url": "http://evil.example.org/acme-demo.example", "domain": "example.org", "hostname": "evil.example.org", "httpcode": 200 },
+    { "url": "https://acme-demo.example/x", "hostname": 7 }
+  ],
+  "page_num": 1,
+  "has_next": false,
+  "full_size": 5
+}

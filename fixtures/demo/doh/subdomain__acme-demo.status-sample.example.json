@@ -1,0 +1,107 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "acme-demo.status-sample.example",
+        "attrs": {},
+        "confidence": 0.95
+      },
+      {
+        "type": "domain",
+        "value": "status-sample.example",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "subdomain_of",
+        "from": {
+          "type": "subdomain",
+          "value": "acme-demo.status-sample.example"
+        },
+        "to": {
+          "type": "domain",
+          "value": "status-sample.example"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:acme-demo.status-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo.status-sample.example. 300 IN A (answer section present)",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.status-sample.example&type=A"
+      },
+      {
+        "about": [
+          "domain:status-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: domain status-sample.example referenced by subdomain_of record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.status-sample.example&type=A"
+      },
+      {
+        "about": [
+          "subdomain_of|subdomain:acme-demo.status-sample.example|domain:status-sample.example"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo.status-sample.example sits under status-sample.example in the DNS tree",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.status-sample.example&type=A"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "192.0.2.13",
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "acme-demo.status-sample.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "192.0.2.13"
+        },
+        "attrs": {},
+        "confidence": 0.95
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "ip:192.0.2.13"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "doh: ip 192.0.2.13 referenced by resolves_to record",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.status-sample.example&type=A"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:acme-demo.status-sample.example|ip:192.0.2.13"
+        ],
+        "source": "doh",
+        "observedAt": "2026-06-01T11:59:00.000Z",
+        "snippet": "acme-demo.status-sample.example. 300 IN A 192.0.2.13",
+        "apiUrl": "https://cloudflare-dns.com/dns-query?name=acme-demo.status-sample.example&type=A"
+      }
+    ]
+  }
+]

@@ -1,0 +1,167 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.10",
+        "attrs": {
+          "ports": [
+            22,
+            80,
+            443
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.10"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.10\",\"ports\":[22,80,443]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "origin.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "subdomain",
+          "value": "origin.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.10"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:origin.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: subdomain origin.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      },
+      {
+        "about": [
+          "resolves_to|subdomain:origin.acme-demo.example|ip:203.0.113.10"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"origin.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "nginx",
+        "attrs": {
+          "category": "web server"
+        },
+        "confidence": 0.8,
+        "label": "nginx"
+      },
+      {
+        "type": "technology",
+        "value": "openssh",
+        "attrs": {
+          "category": "remote access"
+        },
+        "confidence": 0.8,
+        "label": "openssh"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.10"
+        },
+        "to": {
+          "type": "technology",
+          "value": "nginx"
+        },
+        "attrs": {
+          "version": "1.24.0"
+        },
+        "confidence": 0.75
+      },
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.10"
+        },
+        "to": {
+          "type": "technology",
+          "value": "openssh"
+        },
+        "attrs": {
+          "version": "9.6"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:nginx"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology nginx referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.10|technology:nginx"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:nginx:nginx:1.24.0\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      },
+      {
+        "about": [
+          "technology:openssh"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology openssh referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.10|technology:openssh"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:openssh:openssh:9.6\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.10"
+      }
+    ]
+  }
+]

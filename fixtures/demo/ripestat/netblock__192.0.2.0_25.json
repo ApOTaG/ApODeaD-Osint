@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "netblock",
+        "value": "192.0.2.0/25",
+        "attrs": {
+          "asn": "AS64502",
+          "name": "DEMO-CDN"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64502",
+        "attrs": {
+          "name": "DEMO-CDN",
+          "holder": "Demo CDN Network Inc.",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64502"
+      }
+    ],
+    "edges": [
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "192.0.2.0/25"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64502"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "netblock:192.0.2.0/25"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 192.0.2.0/25 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=192.0.2.0%2F25"
+      },
+      {
+        "about": [
+          "asn:AS64502"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64502 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=192.0.2.0%2F25"
+      },
+      {
+        "about": [
+          "announced_by|netblock:192.0.2.0/25|asn:AS64502"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"192.0.2.0/25\",\"announced\":true,\"asns\":[{\"asn\":64502}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=192.0.2.0%2F25"
+      }
+    ]
+  }
+]

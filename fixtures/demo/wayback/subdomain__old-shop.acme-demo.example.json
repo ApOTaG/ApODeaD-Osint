@@ -1,0 +1,68 @@
+[
+  {
+    "entities": [
+      {
+        "type": "subdomain",
+        "value": "old-shop.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.55
+      },
+      {
+        "type": "url",
+        "value": "https://old-shop.acme-demo.example/cart",
+        "attrs": {
+          "firstArchived": "2021-10-05T12:00:00.000Z",
+          "lastObserved": "2025-08-05T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "edges": [
+      {
+        "type": "references",
+        "from": {
+          "type": "subdomain",
+          "value": "old-shop.acme-demo.example"
+        },
+        "to": {
+          "type": "url",
+          "value": "https://old-shop.acme-demo.example/cart"
+        },
+        "attrs": {
+          "firstArchived": "2021-10-05T12:00:00.000Z",
+          "lastObserved": "2025-08-05T12:00:00.000Z"
+        },
+        "confidence": 0.55
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "subdomain:old-shop.acme-demo.example"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: captures for old-shop.acme-demo.example",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-shop.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "url:https://old-shop.acme-demo.example/cart"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://old-shop.acme-demo.example/cart\",\"20250805\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-shop.acme-demo.example%2F*&output=json&collapse=urlkey"
+      },
+      {
+        "about": [
+          "references|subdomain:old-shop.acme-demo.example|url:https://old-shop.acme-demo.example/cart"
+        ],
+        "source": "wayback",
+        "observedAt": "2026-06-01T11:51:00.000Z",
+        "snippet": "cdx: [\"https://old-shop.acme-demo.example/cart\",\"20250805\",\"200\"]",
+        "apiUrl": "https://web.archive.org/cdx/search/cdx?url=old-shop.acme-demo.example%2F*&output=json&collapse=urlkey"
+      }
+    ]
+  }
+]

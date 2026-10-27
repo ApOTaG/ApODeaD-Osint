@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "asn",
+        "value": "AS64500",
+        "attrs": {
+          "name": "EXAMPLE-MAIL",
+          "holder": "Example Mail Services LLC",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64500"
+      },
+      {
+        "type": "organization",
+        "value": "Example Mail Services LLC",
+        "attrs": {},
+        "confidence": 0.9,
+        "label": "Example Mail Services LLC"
+      }
+    ],
+    "edges": [
+      {
+        "type": "registered_by",
+        "from": {
+          "type": "asn",
+          "value": "AS64500"
+        },
+        "to": {
+          "type": "organization",
+          "value": "Example Mail Services LLC"
+        },
+        "attrs": {
+          "role": "registrant"
+        },
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "asn:AS64500"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "{\"objectClassName\":\"autnum\",\"handle\":\"AS64500\",\"name\":\"EXAMPLE-MAIL\"}",
+        "apiUrl": "https://rdap.org/autnum/64500"
+      },
+      {
+        "about": [
+          "organization:Example Mail Services LLC"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "rdap: organization Example Mail Services LLC referenced by registered_by record",
+        "apiUrl": "https://rdap.org/autnum/64500"
+      },
+      {
+        "about": [
+          "registered_by|asn:AS64500|organization:Example Mail Services LLC"
+        ],
+        "source": "rdap",
+        "observedAt": "2026-06-01T11:57:00.000Z",
+        "snippet": "entity roles [\"registrant\"] fn \"Example Mail Services LLC\"",
+        "apiUrl": "https://rdap.org/autnum/64500"
+      }
+    ]
+  }
+]

@@ -1,0 +1,126 @@
+[
+  {
+    "entities": [
+      {
+        "type": "ip",
+        "value": "203.0.113.74",
+        "attrs": {
+          "ports": [
+            25,
+            465,
+            587,
+            993
+          ]
+        },
+        "confidence": 0.8
+      }
+    ],
+    "edges": [],
+    "evidence": [
+      {
+        "about": [
+          "ip:203.0.113.74"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"ip\":\"203.0.113.74\",\"ports\":[25,465,587,993]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.74"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "mailserver",
+        "value": "mx2.acme-demo.example",
+        "attrs": {},
+        "confidence": 0.8
+      }
+    ],
+    "edges": [
+      {
+        "type": "resolves_to",
+        "from": {
+          "type": "mailserver",
+          "value": "mx2.acme-demo.example"
+        },
+        "to": {
+          "type": "ip",
+          "value": "203.0.113.74"
+        },
+        "attrs": {},
+        "confidence": 0.7
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "mailserver:mx2.acme-demo.example"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: mailserver mx2.acme-demo.example referenced by resolves_to record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.74"
+      },
+      {
+        "about": [
+          "resolves_to|mailserver:mx2.acme-demo.example|ip:203.0.113.74"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"hostnames\":[\"mx2.acme-demo.example\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.74"
+      }
+    ]
+  },
+  {
+    "entities": [
+      {
+        "type": "technology",
+        "value": "postfix",
+        "attrs": {
+          "category": "mail server"
+        },
+        "confidence": 0.8,
+        "label": "postfix"
+      }
+    ],
+    "edges": [
+      {
+        "type": "runs_technology",
+        "from": {
+          "type": "ip",
+          "value": "203.0.113.74"
+        },
+        "to": {
+          "type": "technology",
+          "value": "postfix"
+        },
+        "attrs": {
+          "version": "3.7.3"
+        },
+        "confidence": 0.75
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "technology:postfix"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "internetdb: technology postfix referenced by runs_technology record",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.74"
+      },
+      {
+        "about": [
+          "runs_technology|ip:203.0.113.74|technology:postfix"
+        ],
+        "source": "internetdb",
+        "observedAt": "2026-06-01T11:54:00.000Z",
+        "snippet": "{\"cpes\":[\"cpe:/a:postfix:postfix:3.7.3\"]}",
+        "apiUrl": "https://internetdb.shodan.io/203.0.113.74"
+      }
+    ]
+  }
+]

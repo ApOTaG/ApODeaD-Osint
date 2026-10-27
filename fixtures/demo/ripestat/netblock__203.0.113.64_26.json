@@ -1,0 +1,70 @@
+[
+  {
+    "entities": [
+      {
+        "type": "netblock",
+        "value": "203.0.113.64/26",
+        "attrs": {
+          "asn": "AS64497",
+          "name": "EXAMPLE-COLO"
+        },
+        "confidence": 0.9
+      },
+      {
+        "type": "asn",
+        "value": "AS64497",
+        "attrs": {
+          "name": "EXAMPLE-COLO",
+          "holder": "Example Colocation GmbH",
+          "country": "ZZ"
+        },
+        "confidence": 0.9,
+        "label": "AS64497"
+      }
+    ],
+    "edges": [
+      {
+        "type": "announced_by",
+        "from": {
+          "type": "netblock",
+          "value": "203.0.113.64/26"
+        },
+        "to": {
+          "type": "asn",
+          "value": "AS64497"
+        },
+        "attrs": {},
+        "confidence": 0.9
+      }
+    ],
+    "evidence": [
+      {
+        "about": [
+          "netblock:203.0.113.64/26"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: netblock 203.0.113.64/26 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.64%2F26"
+      },
+      {
+        "about": [
+          "asn:AS64497"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "ripestat: asn AS64497 referenced by announced_by record",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.64%2F26"
+      },
+      {
+        "about": [
+          "announced_by|netblock:203.0.113.64/26|asn:AS64497"
+        ],
+        "source": "ripestat",
+        "observedAt": "2026-06-01T11:56:00.000Z",
+        "snippet": "{\"resource\":\"203.0.113.64/26\",\"announced\":true,\"asns\":[{\"asn\":64497}]}",
+        "apiUrl": "https://stat.ripe.net/data/prefix-overview/data.json?resource=203.0.113.64%2F26"
+      }
+    ]
+  }
+]

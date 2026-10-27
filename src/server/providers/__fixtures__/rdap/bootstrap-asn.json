@@ -1,0 +1,4 @@
+{"description":"Test fixture of the IANA RDAP ASN bootstrap (hand-written, reduced).","publication":"2026-10-01T00:00:00Z","version":"1.0","services":[
+[["64496-64511"],["https://rdap.arin.net/registry/"]],
+[["65000"],["https://rdap.not-on-allowlist.example/"]]
+]}

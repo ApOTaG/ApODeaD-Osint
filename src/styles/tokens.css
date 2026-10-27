@@ -7,7 +7,7 @@
   --surface-2: #1b0b0e;
   --surface-3: #261014;
   --border: #3a1b21;
-  --border-strong: #5a2630;
+  --border-strong: #94505a; /* >= 3:1 on bg/surfaces: use for control boundaries (WCAG 1.4.11) */
   /* brand */
   --primary: #e5202f;
   --primary-hover: #ff3a4a;
@@ -17,7 +17,7 @@
   /* text (all pass WCAG AA on --bg / --surface) */
   --fg: #f6eceb;
   --fg-muted: #bfa5a8;
-  --fg-faint: #8f777b;
+  --fg-faint: #a38b8f; /* >= 5.5:1 on --surface-3 (was 4.37:1, failed AA) */
   /* status */
   --ok: #3ddc97;
   --warn: #ffb020;
