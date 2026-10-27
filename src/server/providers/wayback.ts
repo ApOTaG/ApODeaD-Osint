@@ -1,17 +1,8 @@
-// @part W04 Providers C: Wayback CDX | author: writer-04
+// @part W04 Providers C: Wayback CDX | author: writer-04 | integrated: I1
 import { z } from "zod";
-import { HttpError, type HttpResponse } from "../core/http";
-import {
-  edgeKey,
-  nodeKey,
-  normalizeValue,
-  type Entity,
-  type EntityRef,
-  type Evidence,
-  type NodeType,
-  type ProviderEdge,
-  type ProviderOutput,
-} from "../core/types";
+import { HttpError } from "../core/http";
+import { normalizeValue, type EntityRef, type ProviderOutput } from "../core/types";
+import { Collector, assertHttpOk, cleanHost } from "./shared";
 import type { Provider, ProviderContext } from "./types";
 
 /**
@@ -24,14 +15,6 @@ const MAX_ENTITIES = 500;
 const MAX_URL_LENGTH = 512;
 const FETCH_LIMIT = 1000;
 const REQUEST_TIMEOUT_MS = 30_000;
-
-const HOST_RE = /^(?=.{1,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
-
-function cleanHost(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const host = normalizeValue("subdomain", raw);
-  return HOST_RE.test(host) ? host : null;
-}
 
 export interface SanitizedUrl { url: string; host: string }
 
@@ -65,7 +48,15 @@ const SENSITIVE_PREFIXES = new Set(["reset", "invite", "invitation", "share", "s
 const KNOWN_EXTENSIONS = new Set([
   "html", "htm", "shtml", "php", "asp", "aspx", "jsp", "cfm", "pdf", "png", "jpg", "jpeg", "gif", "svg", "webp", "ico", "css", "js", "mjs", "json",
   "xml", "txt", "csv", "md", "map", "rss", "atom", "zip", "gz", "tar", "mp3", "mp4", "webm", "woff", "woff2", "ttf", "eot", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+  "cgi", "pl", "py", "rb", "exe", "dll", "bin",
 ]);
+/** Filler words of a person-section phrase ("our-team", "meet-the-team", "the-leadership-team"); see isPersonPhrase. */
+const PHRASE_FILLER = new Set(["our", "the", "meet", "of", "and", "a", "with"]);
+/** Platform path prefixes that are followed by a handle (/c/jdoe, /in/jdoe, /pub/jane-doe). */
+const HANDLE_PREFIXES = new Set(["c", "in", "pub"]);
+/** Words that may follow team/staff/people inside one concatenated slug without naming a person (teamwork, staffing). */
+const BENIGN_COMPOUND_REMAINDERS = new Set(["work", "wide", "viewer", "speak", "city", "site", "lead", "ing", "ed", "soft", "sport", "sports", "player", "players"]);
+const COMPOUND_PERSON_WORDS = ["team", "staff", "people"];
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function safeDecode(segment: string): string {
@@ -84,6 +75,11 @@ function tokensOf(segment: string): string[] {
     .toLowerCase()
     .split(/[^\p{L}\p{N}]+/u)
     .filter(Boolean);
+}
+
+/** Lower-cased tokens split on non-alphanumerics only (no camelCase splitting): "TeAm" stays "team", "Our.Team" is "our team". */
+function unsplitTokensOf(segment: string): string[] {
+  return segment.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
 /** The segment without a trailing KNOWN file extension ("<hex>.pdf" -> "<hex>"). */
@@ -110,12 +106,40 @@ function looksLikeDottedName(segment: string): boolean {
   return /^[a-z]+(?:\.[a-z]+)+$/i.test(segment) && !KNOWN_EXTENSIONS.has(segment.slice(segment.lastIndexOf(".") + 1).toLowerCase());
 }
 
+/**
+ * A person-section phrase: only strict person words and filler ("our-team", "meet-the-team", "management", "team-and-staff"),
+ * so a topical slug that merely mentions a word ("team-collaboration", "management-api", "how-to-build-a-team") is not one.
+ */
+function isPersonPhrase(tokens: readonly string[]): boolean {
+  return tokens.some((t) => STRICT_PERSON_TOKENS.has(t)) && tokens.every((t) => STRICT_PERSON_TOKENS.has(t) || PHRASE_FILLER.has(t));
+}
+
+/** One camelCase-glued slug such as "teamjane" / "staffbob": a person word followed by letters that are not a benign compound. */
+function isPersonCompound(tokens: readonly string[]): boolean {
+  const flat = tokens.length === 1 ? (tokens[0] ?? "") : "";
+  return COMPOUND_PERSON_WORDS.some((word) => {
+    const rest = flat.slice(word.length);
+    return flat.startsWith(word) && /^\p{L}{2,}$/u.test(rest) && !BENIGN_COMPOUND_REMAINDERS.has(rest);
+  });
+}
+
+/**
+ * Whether a segment names or leads to a person. Strict person words count as ANY token only in the first path segment;
+ * from the second segment on only a whole person-section phrase counts (so /products/team-collaboration and
+ * /docs/management-api survive while /en-us/people/jdoe and /investor-relations/management/jane do not). Both the
+ * camelCase-split and the unsplit lower-cased token lists are judged, so "TeAm" cannot dodge the splitter.
+ */
 function isPersonBearing(segment: string, index: number, isLast: boolean): boolean {
   if (segment.startsWith("~")) return true;
-  const tokens = tokensOf(segment).map((t) => t.replace(/\d+$/, "")); // "user123" and "profile42" match
-  const strict = tokens.some((t) => STRICT_PERSON_TOKENS.has(t));
-  const weak = tokens.length === 1 ? WEAK_PERSON_TOKENS.has(tokens[0] ?? "") : index === 0 && tokens.some((t) => WEAK_PERSON_TOKENS.has(t));
-  if (strict || weak) return !isLast || !INDEX_PAGES.has(tokens.join(" "));
+  const split = tokensOf(segment).map((t) => t.replace(/\d+$/, "")); // "user123" and "profile42" match
+  const unsplit = unsplitTokensOf(segment).map((t) => t.replace(/\d+$/, ""));
+  for (const tokens of [split, unsplit]) {
+    const strict = index === 0 ? tokens.some((t) => STRICT_PERSON_TOKENS.has(t)) : isPersonPhrase(tokens);
+    const weak = tokens.length === 1 ? WEAK_PERSON_TOKENS.has(tokens[0] ?? "") : index === 0 && tokens.some((t) => WEAK_PERSON_TOKENS.has(t));
+    if ((strict || weak) && (!isLast || !INDEX_PAGES.has(tokens.join(" ")))) return true;
+  }
+  if (index === 0 && !isLast && unsplit.length === 1 && HANDLE_PREFIXES.has(unsplit[0] ?? "")) return true;
+  if (index <= 1 && isPersonCompound(unsplit)) return true;
   return looksLikeDottedName(segment);
 }
 
@@ -158,17 +182,31 @@ function pathSegments(path: string): string[] | null {
 }
 
 /**
- * Privacy sanitizer for archived URLs. Best-effort and fail-closed: when unsure it DROPS the URL. A denylist cannot
- * catch every spelling (e.g. a bare root slug such as /jane-doe passes), which is why `url` nodes carry only 0.6 confidence.
+ * Privacy sanitizer for archived URLs. Best-effort and fail-closed: when unsure it DROPS the URL.
  *
  * Dropped: non-http(s); userinfo; invalid hosts; `@` in the path; encoded/malformed paths; paths over 512 chars or deeper
- * than 5 segments; Latin-mixed-with-other-script segments; person words (see STRICT/WEAK_PERSON_TOKENS: team, staff,
- * people, leadership, management, bio, ourteam ...; user(s), author(s), profile(s), member(s), by, press ... as a whole
- * segment or first segment) unless it is the bare index page (`/team/`); anything deeper than the index of an
- * about/company/who-we-are section; `john.smith`-style names; token-like segments (UUID, hex, digit runs, letter+digit
- * blobs, with or without a file extension); and anything after reset/invite/share/verify-style prefixes.
- * Over-blocking is accepted and documented: /customer-support, /press-releases, /by-laws, /owner-manual and
- * /people-and-culture are dropped; /products/user-guide, /docs/user-guide and /accounting/ are kept.
+ * than 5 segments; Latin-mixed-with-other-script segments; person words (see STRICT/WEAK_PERSON_TOKENS) unless the
+ * segment is a bare index page (`/team/`); anything deeper than the index of an about/company/who-we-are section;
+ * `john.smith`-style names; token-like segments (UUID, hex, digit runs, letter+digit blobs, with or without a file
+ * extension); handle prefixes at the root (/c/x, /in/x, /pub/x); and anything after reset/invite/share/verify-style prefixes.
+ *
+ * Person-word scope (narrowed after R2): a STRICT word counts as ANY token only in the first path segment; from the
+ * second segment on only a whole person-section phrase counts (words from STRICT plus our/the/meet/of/and: "people",
+ * "our-team", "meet-the-team"), so /products/team-collaboration, /docs/management-api and /blog/team-building-tips are
+ * kept while /en-us/people/jdoe and /investor-relations/management/jane are dropped. Every segment is judged twice,
+ * camelCase-split and unsplit lower-cased, so "TeAm" and "TEAM" cannot dodge the splitter; concatenated slugs such as
+ * /teamjane or /staffbob (team/staff/people + letters, first two segments) are dropped unless the remainder is a benign
+ * compound (teamwork, teamviewer, staffing). File extensions cgi/pl/py/rb/exe/dll/bin are known, so /cgi-bin/script.cgi is kept.
+ *
+ * Residual risk (documented, accepted by review R2): a denylist cannot reach zero. A bare root slug that is just a name
+ * (/jane-doe, /blog/jane-doe, /news/2024/jane-doe-joins) passes, and so does a person word buried in a later multi-word
+ * segment (/about-the-company/our-founder-jane). The value is a path on the investigated organization's own public
+ * website, already published and archived; the node holds only the URL (no profile or account data) and carries 0.6
+ * confidence. The narrow follow-up rule, if ever wanted, is: drop a LAST segment with no known extension made of exactly
+ * two or three purely alphabetic tokens and no functional word (about, contact, pricing, docs, blog, api ...).
+ * Still over-blocked on purpose: /customer-support, /press-releases, /by-laws, /owner-manual, /people-and-culture and
+ * /api/management/v2 (a second-segment `management` directory looks like a person section); /accounting/ and
+ * /products/user-guide are kept.
  * Query string and fragment are always removed; `;param` path segments (session ids) are removed.
  */
 export function sanitizeArchivedUrl(raw: string): SanitizedUrl | null {
@@ -210,39 +248,6 @@ export function parseCdxTimestamp(raw: string): string | null {
 const CdxRowSchema = z.tuple([z.string().max(2048), z.string().max(14), z.string().regex(/^(?:\d{3}|-|original|statuscode)$/)]);
 
 const CdxEnvelopeSchema = z.array(z.unknown());
-
-class Collector {
-  private readonly entities = new Map<string, Entity>();
-  private readonly edges = new Map<string, ProviderEdge>();
-  private readonly evidence: Evidence[] = [];
-
-  constructor(private readonly observedAt: string, private readonly apiUrl: string) {}
-
-  entity(type: NodeType, value: string, attrs: Record<string, unknown>, confidence: number, snippet: string): EntityRef | null {
-    const ref: EntityRef = { type, value: normalizeValue(type, value) };
-    const key = nodeKey(ref);
-    if (this.entities.has(key)) return ref;
-    if (this.entities.size >= MAX_ENTITIES) return null;
-    this.entities.set(key, { ...ref, attrs: Object.fromEntries(Object.entries(attrs).filter(([, v]) => v !== null && v !== undefined)), confidence });
-    this.note(key, snippet);
-    return ref;
-  }
-
-  edge(type: ProviderEdge["type"], from: EntityRef, to: EntityRef, confidence: number, snippet: string): void {
-    const key = edgeKey(type, from, to);
-    if (this.edges.has(key)) return;
-    this.edges.set(key, { type, from, to, attrs: {}, confidence });
-    this.note(key, snippet);
-  }
-
-  private note(about: string, snippet: string): void {
-    this.evidence.push({ about: [about], source: SOURCE, observedAt: this.observedAt, snippet: snippet.slice(0, 400), apiUrl: this.apiUrl });
-  }
-
-  output(): ProviderOutput {
-    return { entities: [...this.entities.values()], edges: [...this.edges.values()], evidence: this.evidence };
-  }
-}
 
 interface Candidate { url: string; host: string; status: string; archivedAt: string | null }
 
@@ -286,12 +291,12 @@ export function parseWaybackCdx(json: unknown, seedDomain: string, meta: { obser
     picked.push(cand);
   }
 
-  const out = new Collector(meta.observedAt, meta.apiUrl);
+  const out = new Collector({ source: SOURCE, observedAt: meta.observedAt, apiUrl: meta.apiUrl, maxEntities: MAX_ENTITIES });
   const hostRefs = new Map<string, EntityRef>([[seed, seedRef]]);
   for (const host of hosts) {
     const ref = out.entity("subdomain", host, {}, 0.6, `Wayback Machine has archived URLs on host ${host}`);
     if (!ref) continue;
-    out.edge("subdomain_of", ref, seedRef, 0.9, `${host} is a subdomain of ${seed}`);
+    out.edge("subdomain_of", ref, seedRef, {}, 0.9, `${host} is a subdomain of ${seed}`);
     hostRefs.set(host, ref);
   }
   for (const cand of picked) {
@@ -299,15 +304,9 @@ export function parseWaybackCdx(json: unknown, seedDomain: string, meta: { obser
     if (!hostRef) continue;
     const when = cand.archivedAt ? ` (last capture ${cand.archivedAt.slice(0, 10)})` : "";
     const urlRef = out.entity("url", cand.url, { lastArchived: cand.archivedAt, status: cand.status }, 0.6, `Wayback Machine: ${cand.url} archived, HTTP ${cand.status}${when}`);
-    if (urlRef) out.edge("references", hostRef, urlRef, 0.7, `${cand.host} served ${cand.url} (Wayback Machine)${when}`);
+    if (urlRef) out.edge("references", hostRef, urlRef, {}, 0.7, `${cand.host} served ${cand.url} (Wayback Machine)${when}`);
   }
   return out.output();
-}
-
-function assertOk(res: HttpResponse): void {
-  if (res.status === 429) throw new HttpError("Wayback CDX rate limit reached", "rate_limited", 429, true);
-  if (res.status >= 500) throw new HttpError(`Wayback CDX returned HTTP ${res.status}`, "status", res.status, true);
-  if (res.status >= 400) throw new HttpError(`Wayback CDX returned HTTP ${res.status}`, "status", res.status, false);
 }
 
 async function* runWayback(entity: EntityRef, ctx: ProviderContext): AsyncGenerator<ProviderOutput> {
@@ -316,7 +315,7 @@ async function* runWayback(entity: EntityRef, ctx: ProviderContext): AsyncGenera
   if (!domain) return;
   const apiUrl = buildCdxUrl(domain);
   const res = await ctx.http.get(apiUrl, { headers: { Accept: "application/json" }, timeoutMs: REQUEST_TIMEOUT_MS, signal: ctx.signal });
-  assertOk(res);
+  assertHttpOk(res, "Wayback CDX");
   let body: unknown;
   try {
     // The CDX endpoint answers an empty result set with an empty body.

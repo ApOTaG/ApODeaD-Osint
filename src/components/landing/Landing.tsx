@@ -1,4 +1,4 @@
-// @part W07 Design system, landing, scope gate, shell | author: writer-07
+// @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
 "use client";
 import * as React from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -107,7 +107,14 @@ export function Landing() {
         {health.isPending ? <Skeleton className="h-8 w-60 rounded-full" /> : demoMode ? <DemoNotice /> : null}
       </div>
 
-      <ScopeDialog open={scopeOpen} onOpenChange={setScopeOpen} seed={value} seedType={seedType} demo={demoMode} />
+      <ScopeDialog
+        open={scopeOpen}
+        onOpenChange={setScopeOpen}
+        seed={value}
+        seedType={seedType}
+        demo={demoMode}
+        returnFocusRef={inputRef}
+      />
     </div>
   );
 }

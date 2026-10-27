@@ -182,3 +182,36 @@ describe("buildReport", () => {
     });
   });
 });
+
+// @fix Q1-1 | author: fixer-01
+describe("buildReport and co-tenants of shared infrastructure", () => {
+  const base = makeSnapshot();
+  const withCoTenants = makeSnapshot({
+    nodes: [
+      ...base.nodes,
+      makeNode({ id: "ct1", type: "domain", value: "stranger-one.example", tags: ["via-shared"] }),
+      makeNode({ id: "ct2", type: "domain", value: "stranger-two.example", tags: ["via-shared"] }),
+      makeNode({ id: "ct3", type: "domain", value: "confirmed.example", tags: ["via-shared", "via-shared-confirmed"] }),
+    ],
+  });
+  const quiet: Partial<ReportDeps> = { buildObservations: () => [], groupByAsn: () => ({}) };
+  const { markdown, html } = buildReport(makeRecord(), withCoTenants, NOW, quiet);
+
+  it("keeps unconfirmed co-tenant hosts out of the asset inventory and says so", () => {
+    expect(markdown).not.toContain("stranger-one.example");
+    expect(markdown).not.toContain("stranger-two.example");
+    expect(markdown).toContain("2 hosts found only through shared infrastructure are not counted as assets of the target.");
+    expect(html).not.toContain("stranger-one.example");
+    expect(html).toContain("2 hosts found only through shared infrastructure are not counted");
+  });
+
+  it("still inventories a via-shared host that a non-shared lookup confirmed", () => {
+    const domainRow = /\| domain \| (\d+) \|/.exec(markdown);
+    const baseDomainRow = /\| domain \| (\d+) \|/.exec(buildReport(makeRecord(), base, NOW, quiet).markdown);
+    expect(Number(domainRow?.[1])).toBe(Number(baseDomainRow?.[1] ?? 0) + 1);
+  });
+
+  it("prints no co-tenant note when there are none", () => {
+    expect(buildReport(makeRecord(), base, NOW, quiet).markdown).not.toContain("shared infrastructure are not counted");
+  });
+});

@@ -22,3 +22,11 @@ describe("announcementFor", () => {
     expect(announcementFor(detectSeed("Cloudflare"), false)).toBe(INVALID_MESSAGE.single_word);
   });
 });
+
+// @fix N3 | author: fixer-01
+describe("public suffix copy", () => {
+  it("explains a bare public suffix", () => {
+    expect(announcementFor(detectSeed("co.uk"), false)).toBe(INVALID_MESSAGE.public_suffix);
+    expect(INVALID_MESSAGE.public_suffix).toMatch(/public suffix/);
+  });
+});

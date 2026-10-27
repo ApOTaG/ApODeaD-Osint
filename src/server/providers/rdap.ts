@@ -1,4 +1,4 @@
-// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02
+// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02 | integrated: I1
 import { z } from "zod";
 import { HttpError } from "../core/http";
 import {
@@ -13,7 +13,9 @@ import {
   type ProviderOutput,
 } from "../core/types";
 import { parseIPv4, parseIPv6 } from "../core/ssrf";
-import { canonicalIp, isGlobalUnicastV6, normalizeHostname, publicAddressPolicy, type AddressPolicy } from "./doh";
+import { hasOrgSuffix } from "../core/seed";
+import { canonicalIpInfo, isGlobalUnicastV6, normalizeHostname, strictAddressPolicy } from "./shared";
+import type { AddressPolicy } from "./shared";
 import type { Provider, ProviderContext } from "./types";
 
 // ---------------------------------------------------------------------------
@@ -148,13 +150,13 @@ export function selectRegistry(target: RdapTarget, services: readonly BootstrapS
 }
 
 /** Maps an entity to an RDAP lookup target, or null if RDAP does not apply or the address is refused by `policy`. */
-export function toTarget(entity: EntityRef, policy: AddressPolicy = publicAddressPolicy): RdapTarget | null {
+export function toTarget(entity: EntityRef, policy: AddressPolicy = strictAddressPolicy): RdapTarget | null {
   if (entity.type === "domain") {
     const domain = normalizeHostname(entity.value);
     return domain ? { kind: "domain", domain } : null;
   }
   if (entity.type === "ip") {
-    const addr = canonicalIp(entity.value);
+    const addr = canonicalIpInfo(entity.value);
     if (!addr || (addr.family === 6 && !isGlobalUnicastV6(addr.ip)) || policy.isBlockedIp(addr.ip)) return null;
     return { kind: "ip", ip: addr.ip, version: addr.family };
   }
@@ -184,20 +186,6 @@ function queryUrl(base: string, target: RdapTarget): string {
 const REDACTED_RE =
   /redact|privacy|protected|withheld|not disclosed|data protection|gdpr|anonymi[sz]ed|statutory masking|identity protect|private person|domain (?:admin|manager)|whois|proxy|^registrant$|^n\/?a$|^none$|^unknown$|not applicable/i;
 
-/** Corporate-form suffixes that are rarely anything else (compared on the last word, letters only). */
-const LEGAL_FORMS: ReadonlySet<string> = new Set([
-  "inc", "incorporated", "llc", "ltd", "limited", "gmbh", "mbh", "corp", "corporation", "company", "plc", "llp", "srl", "spa",
-  "pty", "oyj", "sarl", "aps", "asa", "ltda", "pvt", "ohg", "bhd", "jsc", "pjsc", "ooo", "kft", "zrt", "doo", "sro", "ehf", "vof", "gbr",
-]);
-
-/**
- * Short suffixes that are also common given names / surnames ("Wei Ou", "Anna Se", "Maria Garcia Co"). Same rule
- * as core/seed.ts: they only count when written in capitals ("AG", "SA") or with a dot ("S.A.", "B.V.", "Co.").
- */
-const AMBIGUOUS_LEGAL_FORMS: ReadonlySet<string> = new Set([
-  "ag", "co", "sa", "sas", "bv", "nv", "lp", "oy", "ab", "kk", "ug", "kg", "sl", "ou", "se", "cv", "eg", "ev",
-]);
-
 /** Words that mark an institution rather than a person, matched anywhere in the name. */
 const INSTITUTION_WORDS: ReadonlySet<string> = new Set([
   "foundation", "university", "institute", "telecom", "telecommunications", "ministry", "department",
@@ -218,21 +206,14 @@ const BUSINESS_WORDS: ReadonlySet<string> = new Set([
 const letters = (token: string): string => token.toLowerCase().replace(/[^\p{L}]/gu, "");
 const words = (name: string): string[] => name.trim().split(/\s+/).filter((t) => t.length > 0);
 
-function isLegalFormToken(rawToken: string): boolean {
-  const token = rawToken.replace(/,+$/, "");
-  const l = letters(token);
-  if (LEGAL_FORMS.has(l)) return true;
-  return AMBIGUOUS_LEGAL_FORMS.has(l) && (token.includes(".") || token === token.toUpperCase());
-}
-
 /**
- * True when the name carries an unambiguous organization form: a legal-form suffix as the last word (ambiguous short
+ * True when the name carries an unambiguous organization form: a legal-form suffix as the last word (core/seed.ts `hasOrgSuffix`: ambiguous short
  * forms only as abbreviations), an institution word, or "Bank" as the first word ("Bank of Example", not "Charles Bank").
  */
 export function hasOrgMarker(name: string): boolean {
   const tokens = words(name);
   const last = tokens[tokens.length - 1];
-  if (last !== undefined && tokens.length > 1 && isLegalFormToken(last)) return true;
+  if (last !== undefined && tokens.length > 1 && hasOrgSuffix(last)) return true;
   if (tokens.some((t) => INSTITUTION_WORDS.has(letters(t)))) return true;
   return tokens.length > 1 && letters(tokens[0] ?? "") === "bank";
 }
@@ -612,7 +593,7 @@ export interface RdapOptions {
 }
 
 export function createRdapProvider(options: RdapOptions = {}): Provider {
-  const policy = options.policy ?? publicAddressPolicy;
+  const policy = options.policy ?? strictAddressPolicy;
   return {
     id: "rdap",
     label: "RDAP",

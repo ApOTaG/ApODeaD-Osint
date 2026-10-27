@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import { InvestigationEventSchema, type InvestigationEvent } from "@/server/core/types";
 import { FetchEventSource } from "./fetchEventSource";
 
@@ -12,6 +12,10 @@ export interface EventSourceLike {
   onerror: ((ev: Event) => void) | null;
   /** Fired for every received chunk, including heartbeat comments. Optional: native EventSource lacks it. */
   onactivity?: (() => void) | null;
+  /** HTTP status of a failed response (0/undefined when unknown). Native EventSource does not expose it. */
+  readonly status?: number;
+  /** Server-requested pause (Retry-After) after a failed response, in ms. */
+  readonly retryAfterMs?: number;
   close(): void;
 }
 export type EventSourceFactory = (url: string) => EventSourceLike;
@@ -50,7 +54,12 @@ export interface SseClientOptions {
    * it measures silence in events instead. 0 disables it.
    */
   stallMs?: number;
-  /** HTTP errors (EventSource gives up with readyState CLOSED) before the stream ever opened are fatal after this many tries. */
+  /**
+   * HTTP errors without a usable status (native EventSource gives up with readyState CLOSED and no status)
+   * before the stream ever opened are fatal after this many tries. With a known status the decision is
+   * immediate: 401/403/404/410 and other non-retryable 4xx fail after ONE request, 408/425/429/5xx retry
+   * with backoff (honouring Retry-After) like any other transient failure.
+   */
   maxClosedBeforeOpen?: number;
 }
 
@@ -74,6 +83,18 @@ const defaultFactory: EventSourceFactory = (url) => {
   if (typeof EventSource === "undefined") throw new Error("EventSource is not available in this environment");
   return new EventSource(url) as unknown as EventSourceLike;
 };
+
+export type HttpFailureClass = "fatal" | "retry" | "unknown";
+
+/**
+ * How to treat a failed response: client errors other than 408/425/429 will not heal by retrying
+ * (wrong id, no access), while timeouts, rate limits and server errors are transient.
+ */
+export function classifyHttpStatus(status: number | undefined): HttpFailureClass {
+  if (status === undefined || status < 400) return "unknown";
+  if (status === 408 || status === 425 || status === 429 || status >= 500) return "retry";
+  return "fatal";
+}
 
 /** Delay before reconnect attempt `attempt` (1-based): exponential with full jitter, capped. */
 export function backoffDelay(attempt: number, cfg: SseBackoff, random: () => number): number {
@@ -142,7 +163,7 @@ export function createSseClient(opts: SseClientOptions): SseClient {
     source = null;
   };
 
-  const scheduleReconnect = () => {
+  const scheduleReconnect = (minDelayMs = 0) => {
     teardownSource();
     attempts += 1;
     if (attempts > backoff.maxAttempts) {
@@ -155,7 +176,7 @@ export function createSseClient(opts: SseClientOptions): SseClient {
         timer = null;
         connect();
       },
-      backoffDelay(attempts, backoff, random),
+      Math.max(minDelayMs, backoffDelay(attempts, backoff, random)),
     );
   };
 
@@ -209,18 +230,28 @@ export function createSseClient(opts: SseClientOptions): SseClient {
         opts.onStatus("closed");
         return;
       }
-      if (!everOpened && es.readyState === EVENT_SOURCE_CLOSED) {
-        // The browser gave up before the stream ever opened: an HTTP error (404, 403, 5xx), not a network blip.
+      const failure = classifyHttpStatus(es.status);
+      const fatal = () => {
+        ended = true;
+        teardownSource();
+        opts.onStatus("error");
+      };
+      if (failure === "fatal") {
+        // 401/403/404/410 and friends: asking again cannot help, fail after the first request.
+        fatal();
+        return;
+      }
+      if (failure === "unknown" && !everOpened && es.readyState === EVENT_SOURCE_CLOSED) {
+        // The transport gave up before the stream ever opened but would not say why (native EventSource).
         closedBeforeOpen += 1;
         if (closedBeforeOpen >= maxClosedBeforeOpen) {
-          ended = true;
-          teardownSource();
-          opts.onStatus("error");
+          fatal();
           return;
         }
       }
-      // Whether the browser would retry (CONNECTING) or gave up (CLOSED), retry ourselves from lastSeq.
-      scheduleReconnect();
+      // Transient (network blip, server close, 429/5xx, a non-stream 200): retry ourselves from lastSeq,
+      // not sooner than the server asked.
+      scheduleReconnect(failure === "retry" ? (es.retryAfterMs ?? 0) : 0);
     };
   };
 

@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 "use client";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { TriangleAlert } from "lucide-react";
@@ -54,7 +54,7 @@ export default function SigmaCanvas() {
             e.stopPropagation();
           }
         }}
-        className="absolute inset-0 touch-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-hover"
+        className="absolute inset-0 touch-none focus-own focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-hover"
       />
       <p id={instructionsId} className="sr-only">
         {INSTRUCTIONS}

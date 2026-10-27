@@ -1,4 +1,4 @@
-// @part W04 Providers C: Wayback CDX | author: writer-04
+// @part W04 Providers C: Wayback CDX | author: writer-04 | integrated: I1
 import { describe, expect, it } from "vitest";
 import type { HttpClient, HttpResponse } from "../core/http";
 import { edgeKey, nodeKey, type ProviderOutput } from "../core/types";
@@ -107,8 +107,27 @@ describe("sanitizeArchivedUrl person and token paths", () => {
     for (const p of ["/customer-support", "/press-releases", "/by-laws", "/owner-manual", "/people-and-culture"]) expect(drop(p), p).toBeNull();
   });
 
+  it("judges the unsplit lower-cased segment too (mixed case, concatenated slugs, handle prefixes)", () => {
+    for (const p of ["/TeAm/jane", "/tEaM/jane", "/STAFF/bob", "/teamjane", "/staffbob", "/peoplejdoe", "/c/jdoe", "/in/jdoe", "/pub/jane-doe", "/en/TeAm/jane"]) {
+      expect(drop(p), p).toBeNull();
+    }
+    expect(drop("/TeAm/")?.url).toBe("https://acme-demo.example/TeAm/");
+    expect(drop("/c/")?.url).toBe("https://acme-demo.example/c/");
+    expect(drop("/a/b/c/d/e")?.url).toBe("https://acme-demo.example/a/b/c/d/e");
+  });
+
+  it("applies person words as ANY token to the first segment only, and as a whole phrase from the second segment on", () => {
+    for (const p of ["/en-us/people/jdoe", "/investor-relations/management/jane", "/en/our-team/x", "/en/meet-the-team/x", "/x/management-team/x", "/team-jane"]) {
+      expect(drop(p), p).toBeNull();
+    }
+    for (const p of ["/products/team-collaboration", "/blog/team-building-tips", "/blog/how-to-build-a-team", "/docs/management-api", "/docs/people-api",
+      "/services/staff-augmentation", "/products/expert-mode", "/cgi-bin/script.cgi", "/scripts/build.py", "/tools/setup.exe", "/teamwork", "/teamviewer", "/staffing"]) {
+      expect(drop(p), p).not.toBeNull();
+    }
+  });
+
   it("decides quickly on pathological inputs (no catastrophic backtracking)", () => {
-    const shapes = ["a".repeat(100_000), "a-".repeat(50_000), "a1".repeat(5_000), "A".repeat(100_000), `${"%25".repeat(30_000)}`, `${"team/".repeat(20_000)}`, `${"​".repeat(50_000)}`];
+    const shapes = ["a".repeat(100_000), "a-".repeat(50_000), "a1".repeat(5_000), "A".repeat(100_000), `${"%25".repeat(30_000)}`, `${"team/".repeat(20_000)}`, "tEaM".repeat(25_000), `${"Te Am/".repeat(10_000)}`, `${"​".repeat(50_000)}`];
     for (const shape of shapes) {
       const start = performance.now();
       expect(drop(`/${shape}`)).toBeNull();

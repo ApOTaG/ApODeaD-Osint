@@ -1,10 +1,13 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 "use client";
 import { useId, useMemo, useState } from "react";
 import { useGraphStore } from "@/lib/stores/graph-store";
-import { listNodes } from "./nodeListLogic";
+import { useSettled } from "@/lib/use-settled";
+import { describeNodeList, listNodes } from "./nodeListLogic";
 
 const MAX_ROWS = 200;
+/** Typing must pause this long before the screen-reader region is updated. */
+const ANNOUNCE_DELAY_MS = 700;
 
 /**
  * Text alternative used when WebGL is unavailable: the nodes as a searchable table sorted by type and
@@ -15,7 +18,10 @@ export function NodeListFallback() {
   const select = useGraphStore((s) => s.select);
   const [query, setQuery] = useState("");
   const searchId = useId();
-  const { rows, matched, total } = useMemo(() => listNodes(nodes, query, MAX_ROWS), [nodes, query]);
+  const result = useMemo(() => listNodes(nodes, query, MAX_ROWS), [nodes, query]);
+  const { rows, total } = result;
+  const summary = describeNodeList(result);
+  const announced = useSettled(summary, ANNOUNCE_DELAY_MS);
 
   if (total === 0) return <p className="mt-4 text-sm text-muted">No nodes have been found yet.</p>;
 
@@ -35,12 +41,9 @@ export function NodeListFallback() {
           className="h-9 w-full rounded-md border border-border-strong bg-surface-2 px-3 text-sm text-fg placeholder:text-faint focus-visible:border-primary-hover"
         />
       </div>
-      <p role="status" className="text-xs text-muted">
-        {matched === 0
-          ? "No nodes match this search."
-          : matched > rows.length
-            ? `Showing the first ${rows.length} of ${matched}${matched < total ? ` matching (${total} in total)` : ""}. Narrow the search or use the Export menu for the full data.`
-            : `Showing ${rows.length}${matched < total ? ` matching of ${total}` : ""} nodes.`}
+      <p className="text-xs text-muted">{summary}</p>
+      <p role="status" className="sr-only">
+        {announced}
       </p>
       <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
         <table className="w-full border-collapse text-xs">

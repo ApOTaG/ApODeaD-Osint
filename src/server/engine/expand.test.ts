@@ -1,5 +1,5 @@
 // @part W06 Engine, queue, DB, API, SSE | author: writer-06
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../core/http";
 import { redact } from "../core/redact";
 import {
@@ -19,6 +19,7 @@ import { EventLog, scanLookups } from "./events";
 import { offlineHttp } from "./fixtures";
 import { createProviderContext } from "./providerContext";
 import { InProcessQueue } from "./queue/inprocess";
+import { buildReport } from "../export/report";
 
 const ref = (type: NodeType, value: string): EntityRef => ({ type, value });
 const entity = (type: NodeType, value: string) => ({ type, value, confidence: 0.9 });
@@ -534,5 +535,234 @@ describe("lookup watchdog and host typing", () => {
     expect(hosts[0]?.type).toBe("domain");
     expect(h.graph.evidenceFor(hosts[0]?.id ?? "").length).toBeGreaterThan(0);
     expect(h.graph.edges().some((e) => e.type === "resolves_to" && e.source === hosts[0]?.id)).toBe(true);
+  });
+});
+
+// @fix Q1-1 | author: fixer-01
+describe("reverse-lookup co-tenants stay out of the graph", () => {
+  const reverseEntity = (host: string) => ({ type: "subdomain" as const, value: host, confidence: 0.3, attrs: { viaReverse: true } });
+  const reverseOutput = (hosts: string[], ip: string): ProviderOutput => ({
+    entities: hosts.map(reverseEntity),
+    edges: hosts.map((host) => ({
+      type: "resolves_to" as const,
+      from: ref("subdomain", host),
+      to: ref("ip", ip),
+      attrs: { viaReverse: true },
+      confidence: 0.3,
+    })),
+    evidence: hosts.flatMap((host) => [
+      { about: [`subdomain:${host}`], source: "rev", observedAt: "2026-01-01T00:00:00.000Z", snippet: `reverse ${host}` },
+      { about: [`resolves_to|subdomain:${host}|ip:${ip}`], source: "rev", observedAt: "2026-01-01T00:00:00.000Z", snippet: `reverse edge ${host}` },
+    ]),
+  });
+  const resolver = scripted("dns", ["domain"], (target) => [
+    { entities: [entity("ip", "198.51.100.9")], edges: [edge("resolves_to", target, ref("ip", "198.51.100.9"))] },
+  ]);
+
+  it("drops 40 foreign domains returned for a CDN IP even when every ASN provider fails", async () => {
+    const asnProviderFails = scripted("asn", ["ip"], () => {
+      throw new HttpError("DNS resolution failed", "network");
+    });
+    const foreign = Array.from({ length: 40 }, (_, i) => `site-${i}.third-party.example`);
+    const cdnReverse = scripted("rev", ["ip"], (target) => [
+      reverseOutput([...foreign, "www.example.org", "mail.example.org"], target.value),
+    ]);
+    const h = harness({ providers: [resolver, asnProviderFails, cdnReverse], config: { maxDepth: 3 } });
+    const summary = await h.run();
+
+    const values = h.graph.nodes().map((n) => n.value);
+    expect(values.filter((v) => v.endsWith(".third-party.example"))).toEqual([]);
+    expect(values).toEqual(expect.arrayContaining(["www.example.org", "mail.example.org"]));
+    expect(h.graph.edges().filter((e) => e.type === "resolves_to")).toHaveLength(3); // seed + the two in-tree hosts
+    expect(h.graph.snapshot().evidence.some((ev) => ev.snippet.includes("third-party"))).toBe(false);
+    expect(h.events.some((e) => JSON.stringify(e).includes("third-party.example"))).toBe(false);
+    expect(summary.reason).toContain("Ignored 40 reverse-lookup host(s)");
+    // No ASN could be found for a probed IP: fail closed.
+    expect(h.graph.nodes().find((n) => n.value === "198.51.100.9")?.tags).toContain("asn-unknown");
+  });
+
+  it("keeps a reverse host the graph already holds from forward evidence", async () => {
+    const forward = scripted("fwd", ["domain"], (target) => [
+      { entities: [entity("subdomain", "partner.other.example")], edges: [edge("subdomain_of", ref("subdomain", "partner.other.example"), target)] },
+      { entities: [entity("ip", "198.51.100.9")], edges: [edge("resolves_to", target, ref("ip", "198.51.100.9"))] },
+    ]);
+    const rev = scripted("rev", ["ip"], (target) => [reverseOutput(["partner.other.example", "stranger.other.example"], target.value)]);
+    const h = harness({ providers: [forward, rev], config: { maxDepth: 3 } });
+    await h.run();
+    const values = h.graph.nodes().map((n) => n.value);
+    expect(values).toContain("partner.other.example");
+    expect(values).not.toContain("stranger.other.example");
+  });
+
+  it("treats a probed IP without ASN as shared, and one with a non-shared ASN as the organization's", async () => {
+    const twoIps = scripted("dns", ["domain"], (target) => [
+      {
+        entities: [entity("ip", "198.51.100.9"), entity("ip", "198.51.100.10")],
+        edges: [edge("resolves_to", target, ref("ip", "198.51.100.9")), edge("resolves_to", target, ref("ip", "198.51.100.10"))],
+      },
+    ]);
+    const asn = scripted("asn", ["ip"], (target) =>
+      target.value === "198.51.100.10"
+        ? [
+            {
+              entities: [entity("netblock", "198.51.100.8/29"), entity("asn", "AS64999")],
+              edges: [
+                edge("within_netblock", target, ref("netblock", "198.51.100.8/29")),
+                edge("announced_by", ref("netblock", "198.51.100.8/29"), ref("asn", "AS64999")),
+              ],
+            },
+          ]
+        : [],
+    );
+    const h = harness({ providers: [twoIps, asn], config: { maxDepth: 3 } });
+    await h.run();
+    const tags = (value: string) => h.graph.nodes().find((n) => n.value === value)?.tags ?? [];
+    expect(tags("198.51.100.9")).toContain("asn-unknown");
+    expect(tags("198.51.100.10")).not.toContain("asn-unknown");
+  });
+
+  it("does not tag IPs that were never looked up (depth limit) as shared", async () => {
+    const h = harness({ providers: [resolver, scripted("asn", ["ip"], () => [])], config: { maxDepth: 1 } });
+    await h.run();
+    expect(h.graph.nodes().find((n) => n.value === "198.51.100.9")?.tags ?? []).not.toContain("asn-unknown");
+  });
+
+  it("propagates InternetDB cdn tags onto the IP node tags", async () => {
+    const idb = scripted("idb", ["ip"], (target) => [
+      { entities: [{ type: "ip", value: target.value, confidence: 0.8, attrs: { tags: ["cdn"] } }] },
+    ]);
+    const h = harness({ providers: [resolver, idb], config: { maxDepth: 3 } });
+    await h.run();
+    expect(h.graph.nodes().find((n) => n.value === "198.51.100.9")?.tags).toEqual(expect.arrayContaining(["shared-infra", "cdn"]));
+  });
+});
+
+// @fix Q1-9 | author: fixer-01
+describe("provider output is redacted before it is emitted or stored", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("scrubs a dummy key from evidence snippets, API URLs and labels (graph, SSE events and the stored log)", async () => {
+    const dummy = "DUMMYOTXKEYa1b2c3d4e5f6";
+    vi.stubEnv("OTX_API_KEY", dummy);
+    const leaky = scripted("leaky", ["domain"], (target) => [
+      {
+        entities: [{ type: "subdomain", value: "www.example.org", label: `www (key ${dummy})`, confidence: 0.9 }],
+        edges: [edge("subdomain_of", ref("subdomain", "www.example.org"), target)],
+        evidence: [
+          {
+            about: ["subdomain:www.example.org"],
+            source: "leaky",
+            observedAt: "2026-01-01T00:00:00.000Z",
+            snippet: `Authorization: Bearer ghp_${"A".repeat(30)} and ${dummy}`,
+            apiUrl: `https://otx.example/api?q=1&key=${dummy}`,
+          },
+        ],
+      },
+    ]);
+    const h = harness({ providers: [leaky], config: { maxDepth: 1 } });
+    await h.run();
+    h.log.flush();
+
+    const everything = JSON.stringify([h.graph.snapshot(), h.events, h.stored]);
+    expect(everything).not.toContain(dummy);
+    expect(everything).not.toContain(`ghp_${"A".repeat(30)}`);
+    expect(everything).toContain("[REDACTED]");
+    expect(h.graph.nodes().find((n) => n.value === "www.example.org")?.value).toBe("www.example.org");
+  });
+});
+
+// @fix F1-1 | author: fixer-01
+describe("reverse hosts and public suffixes", () => {
+  const rev = (host: string) => ({
+    entities: [{ type: "subdomain" as const, value: host, confidence: 0.3, attrs: { viaReverse: true } }],
+    edges: [{ type: "resolves_to" as const, from: ref("subdomain", host), to: ref("ip", "198.51.100.77"), attrs: { viaReverse: true }, confidence: 0.3 }],
+  });
+  // seed host, a stranger under the same suffix, a host the target owns (null = the seed owns only itself and below)
+  const cases: [string, string, string | null][] = [
+    ["shop.company.com.pl", "other-firm.com.pl", "mail.company.com.pl"],
+    ["www.company.com.ua", "stranger.com.ua", "api.company.com.ua"],
+    ["www.x.org.il", "another.org.il", null],
+    ["www.agency.gov.br", "other.gov.br", "intranet.agency.gov.br"],
+    ["www.shop.co.id", "rival.co.id", "cdn.shop.co.id"],
+    ["www.shop.com.es", "rival.com.es", "mail.shop.com.es"],
+    ["acme.github.io", "someone-else.github.io", "docs.acme.github.io"],
+    ["app.vercel.app", "stranger.vercel.app", "preview.app.vercel.app"],
+    ["x.herokuapp.com", "stranger.herokuapp.com", "api.x.herokuapp.com"],
+    ["foo.pages.dev", "bar.pages.dev", "dev.foo.pages.dev"],
+    ["bucket.s3.amazonaws.com", "other.s3.amazonaws.com", "k.bucket.s3.amazonaws.com"],
+    ["e123.cloudfront.net", "e456.cloudfront.net", "x.e123.cloudfront.net"],
+    ["www.example.org", "stranger.third-party.example", "mail.example.org"],
+  ];
+
+  it.each(cases)("seed %s: stranger %s is not imported, the target's own tree is", async (seedHost, stranger, own) => {
+    const resolver = scripted("dns", ["domain"], (target) => [
+      { entities: [entity("ip", "198.51.100.77")], edges: [edge("resolves_to", target, ref("ip", "198.51.100.77"))] },
+    ]);
+    const reverse = scripted("rev", ["ip"], () => [rev(stranger), ...(own ? [rev(own)] : [])]);
+    const h = harness({ providers: [resolver, reverse], config: { maxDepth: 3 }, seed: { input: seedHost, entity: ref("domain", seedHost) } });
+    await h.run();
+    const values = h.graph.nodes().map((n) => n.value);
+    expect(values).not.toContain(stranger);
+    if (own) expect(values).toContain(own);
+  });
+
+  it("a seed that is itself a public suffix owns nothing", async () => {
+    const resolver = scripted("dns", ["domain"], (target) => [
+      { entities: [entity("ip", "198.51.100.77")], edges: [edge("resolves_to", target, ref("ip", "198.51.100.77"))] },
+    ]);
+    const reverse = scripted("rev", ["ip"], () => [rev("anyone.com.pl")]);
+    const h = harness({ providers: [resolver, reverse], config: { maxDepth: 3 }, seed: { input: "com.pl", entity: ref("domain", "com.pl") } });
+    await h.run();
+    expect(h.graph.nodes().map((n) => n.value)).not.toContain("anyone.com.pl");
+  });
+});
+
+// @fix F1-7 | author: fixer-01
+describe("a small organization on one shared VPS", () => {
+  it("keeps its own technologies and hosts visible: only hosts can be tenants, and the IP it resolves to is labelled honestly", async () => {
+    const dns = scripted("dns", ["domain"], (target) => [
+      { entities: [entity("ip", "198.51.100.5")], edges: [edge("resolves_to", target, ref("ip", "198.51.100.5"))] },
+    ]);
+    const asn = scripted("asn", ["ip"], (target) => [
+      {
+        entities: [entity("netblock", "198.51.100.0/24"), entity("asn", "AS24940")], // Hetzner: shared hosting
+        edges: [
+          edge("within_netblock", target, ref("netblock", "198.51.100.0/24")),
+          edge("announced_by", ref("netblock", "198.51.100.0/24"), ref("asn", "AS24940")),
+        ],
+      },
+    ]);
+    const idb = scripted("idb", ["ip"], (target) => [
+      {
+        entities: [entity("technology", "nginx:nginx")],
+        edges: [{ type: "runs_technology" as const, from: target, to: ref("technology", "nginx:nginx"), confidence: 0.5 }],
+      },
+      { entities: [{ type: "subdomain" as const, value: "neighbour.other.example", confidence: 0.3, attrs: { viaReverse: true } }] },
+    ]);
+    const h = harness({ providers: [dns, asn, idb], config: { maxDepth: 3 } });
+    await h.run();
+    const node = (value: string) => h.graph.nodes().find((n) => n.value === value);
+    expect(node("198.51.100.5")?.tags).toContain("shared-infra");
+    expect(node("nginx:nginx")?.tags ?? []).not.toContain("via-shared");
+    expect(node("neighbour.other.example")).toBeUndefined();
+
+    const { markdown } = buildReport(
+      { id: "inv-1", seed: "example.org", seedType: "domain", status: "finished", config: h.config, createdAt: "2026-01-01T00:00:00.000Z", finishedAt: "2026-01-01T00:01:00.000Z", lastSeq: 1, nodeCount: 0, edgeCount: 0 } as never,
+      h.graph.snapshot(),
+      new Date("2026-01-02T00:00:00.000Z"),
+    );
+    expect(markdown).toMatch(/\| technology \| 1 \|/);
+    expect(markdown).not.toContain("not counted as assets");
+  });
+
+  it("labels an IP no provider could attribute 'asn-unknown' (not a known shared network) and lets nothing about it expand", async () => {
+    const dns = scripted("dns", ["domain"], (target) => [
+      { entities: [entity("ip", "198.51.100.6")], edges: [edge("resolves_to", target, ref("ip", "198.51.100.6"))] },
+    ]);
+    const h = harness({ providers: [dns, scripted("asn", ["ip"], () => [])], config: { maxDepth: 3 } });
+    await h.run();
+    const tags = h.graph.nodes().find((n) => n.value === "198.51.100.6")?.tags ?? [];
+    expect(tags).toContain("asn-unknown");
+    expect(tags).not.toContain("shared-infra");
   });
 });

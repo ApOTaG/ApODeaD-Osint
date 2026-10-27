@@ -3,7 +3,8 @@
  * Per-client rate limiting for /api/*. Edge-runtime safe (no node:* imports).
  *
  * Environment (read by the middleware via literal `process.env.X` accesses):
- * - RATE_LIMIT_PER_MIN     requests per minute per client (default 60). POST /api/investigations is fixed at 5/min.
+ * - RATE_LIMIT_PER_MIN     requests per minute per client (default 60). POST /api/investigations is limited to 30
+ *                          attempts/min here and to 5 VALID creations/min by the route (createBudget.ts).
  * - TRUSTED_PROXY          "1" or "true" (case-insensitive, same parser semantics as core/env.ts). Set ONLY when
  *                          every request reaches the app through a reverse proxy you control that APPENDS the
  *                          real client address to `x-forwarded-for` (nginx `$proxy_add_x_forwarded_for`, Caddy,
@@ -17,18 +18,21 @@
  *  1. Verified: the address from the trusted proxy hop. It must be a strictly valid IPv4/IPv6 literal (parsed with
  *     the SSRF module's parsers; junk such as "a" or "deadbeef" is rejected). IPv6 is keyed by its /64 so a
  *     single allocation cannot rotate keys; IPv4-mapped IPv6 collapses to the IPv4 address.
- *  2. Unverified: a random first-party `apo_cid` cookie issued by the middleware to page requests (browsers send it
- *     on every same-origin API call and SSE connection), else a hash of stable request headers. Unverified
- *     clients can mint fresh identities, so they additionally share a generous GLOBAL ceiling
- *     (GLOBAL_MULTIPLIER x the per-client limit) that bounds a flood without letting one client exhaust the
- *     quota of everyone (they only hit that ceiling if the whole population does).
+ *  2. Signed cookie (@fix Q1-3): a first-party `apo_cid` cookie issued by the middleware to page requests and signed
+ *     with an HMAC (see clientCookie.ts), so it cannot be minted or rotated by a client. The caller passes the id
+ *     inside a cookie that VERIFIED; each such id gets its own bucket and is never charged to a shared ceiling, so a
+ *     flood of anonymous requests cannot starve cookie holders. Issuing a cookie is itself rate limited
+ *     (`allowCookieIssue`, ISSUE_MULTIPLIER x the limit per minute for the whole process).
+ *  3. Anonymous: no cookie, a forged or stale one (or cookie issuance was exhausted). All anonymous callers share ONE
+ *     bucket of ANON_MULTIPLIER x the per-client limit (5 for creating investigations), whatever headers they send,
+ *     so rotating user agents or cookie values earns nothing and cannot touch the buckets of cookie holders.
  *
- * Limits of the no-proxy default (TRUSTED_PROXY unset): an Edge middleware has no socket address, so identities are
- * client-supplied (cookie / headers) and a non-browser client can simply mint a new one per request. The per-client
- * limit is therefore best-effort; the real bound is the shared global ceiling, GLOBAL_MULTIPLIER x the limit
- * (1200/min for general calls at the default 60, 100/min for creating investigations). Behind a trusted proxy the
- * per-client limit is enforced on the verified address. Cookie: `apo_cid` is a random session cookie used only for
- * this limiter (strictly necessary, no tracking, discarded with the browser session).
+ * Limits of the no-proxy default (TRUSTED_PROXY unset): an Edge middleware has no socket address. A browser keeps its
+ * signed cookie and gets the full per-client limit; a script that never loads a page shares the anonymous bucket (send
+ * the cookie from a first GET / to get your own). A determined client can still collect cookies up to the issuance
+ * ceiling, which bounds, but does not eliminate, load from one machine. Behind a trusted proxy the per-client limit is
+ * enforced on the verified address. Cookie: `apo_cid` is a signed session cookie used only for this limiter (strictly
+ * necessary, no tracking, discarded with the browser session).
  *
  * Memory is bounded. Verified and unverified keys live in separate tables, and a full table NEVER evicts live
  * counters: expired entries are purged, and keys that still do not fit are counted in a shared overflow bucket
@@ -40,10 +44,23 @@ import { formatIPv4, formatIPv6, maskIPv6, parseIPv4, parseIPv6 } from "@/server
 
 const WINDOW_MS = 60_000;
 const DEFAULT_LIMIT_PER_MIN = 60;
-const CREATE_LIMIT_PER_MIN = 5;
+/** Valid (authorised) investigation creations per client per minute; enforced by the route, see createBudget.ts. */
+export const CREATE_LIMIT_PER_MIN = 5;
+/**
+ * @fix F1-3 | author: fixer-01
+ * POST /api/investigations ATTEMPTS per client per minute, counted by the middleware before validation. Larger than the
+ * valid-create budget so that typos and refused seeds do not use up the 5 creations a user is allowed.
+ */
+export const CREATE_ATTEMPT_LIMIT_PER_MIN = 30;
+/** @fix F1-2 | author: fixer-01 Internal request header carrying the middleware-verified client id (or "anon"). */
+export const CLIENT_ID_HEADER = "x-apo-client";
 const MAX_TRACKED_KEYS = 10_000;
-/** Unverified clients and untracked overflow share a ceiling of this multiple of the per-client limit. */
+/** Untracked overflow (a table full of live keys) shares a ceiling of this multiple of the per-client limit. */
 export const GLOBAL_MULTIPLIER = 20;
+/** @fix Q1-3 | author: fixer-01 All anonymous (cookie-less or forged-cookie) callers together get this multiple of the limit. */
+export const ANON_MULTIPLIER = 3;
+/** @fix Q1-3 | author: fixer-01 Cookies issued per minute for the whole process, as a multiple of the per-client limit. */
+export const ISSUE_MULTIPLIER = 5;
 const MAX_FORWARDED_LENGTH = 512;
 const MAX_HOPS = 10;
 export const CLIENT_ID_COOKIE = "apo_cid";
@@ -89,6 +106,16 @@ export class SlidingWindowLimiter {
 
   get size(): number {
     return this.entries.size;
+  }
+
+  /** @fix F1-3 | author: fixer-01 Whether one more hit on `key` would be allowed, without counting it. */
+  peek(key: string, limit: number): LimitResult {
+    const at = this.now();
+    const existing = this.entries.get(key);
+    const entry = existing ? rollover(existing, at) : { windowStart: at, count: 0, prev: 0 };
+    const used = estimate(entry, at);
+    if (used < limit) return { allowed: true, limit, remaining: Math.max(0, Math.floor(limit - used - 1)), retryAfterSec: 0 };
+    return { allowed: false, limit, remaining: 0, retryAfterSec: this.retryAfter(entry, at, limit) };
   }
 
   hit(key: string, limit: number, opts: { reserved?: boolean } = {}): LimitResult | null {
@@ -213,9 +240,12 @@ export function newClientId(): string {
 }
 
 export interface ClientIdentity {
-  tier: "verified" | "unverified";
+  tier: "verified" | "unverified" | "anonymous";
   key: string;
 }
+
+/** @fix Q1-3 | author: fixer-01 Key of the single bucket every anonymous caller shares. */
+export const ANONYMOUS_KEY = "anon";
 
 export const UNKNOWN_CLIENT_IP = "unknown";
 
@@ -240,6 +270,10 @@ export function getClientIp(
   return forwardedClient(raw, hops) ?? UNKNOWN_CLIENT_IP;
 }
 
+/**
+ * `cookie` is the client id from a cookie whose signature ALREADY verified (clientCookie.verifyClientCookie), or
+ * undefined. Anything else collapses into the shared anonymous identity (@fix Q1-3 | author: fixer-01).
+ */
 export function identifyClient(
   headers: Pick<Headers, "get">,
   cookie: string | undefined,
@@ -247,7 +281,7 @@ export function identifyClient(
 ): ClientIdentity {
   const ip = getClientIp(headers, { trustedProxy: parseFlag(env.TRUSTED_PROXY), hops: parseHops(env.TRUSTED_PROXY_HOPS) });
   if (ip !== UNKNOWN_CLIENT_IP) return { tier: "verified", key: `ip:${ip}` };
-  return { tier: "unverified", key: isValidClientId(cookie) ? `cid:${cookie}` : `fp:${headerFingerprint(headers)}` };
+  return isValidClientId(cookie) ? { tier: "unverified", key: `cid:${cookie}` } : { tier: "anonymous", key: ANONYMOUS_KEY };
 }
 
 // ---- request classification ----
@@ -289,10 +323,13 @@ export interface RateLimitDecision {
 }
 
 export interface ApiRateLimiter {
+  /** `cookie` must be the id of a cookie whose signature verified; see identifyClient. */
   check(
     input: { method: string; pathname: string; headers: Pick<Headers, "get">; cookie?: string | undefined },
     env: RateLimitEnv,
   ): RateLimitDecision;
+  /** @fix Q1-3 | author: fixer-01 Whether the process may hand out another client cookie right now (counts the issue). */
+  allowCookieIssue(env: RateLimitEnv): boolean;
 }
 
 const ALLOWED: RateLimitDecision = { limited: false, retryAfterSec: 0, limit: 0 };
@@ -308,21 +345,25 @@ export function createApiRateLimiter(now: () => number = Date.now, maxKeys: numb
       if (!bucket) return ALLOWED;
       const base = parseLimit(env.RATE_LIMIT_PER_MIN);
       const { tier, key } = identifyClient(headers, cookie, env);
-      const table = tables[tier];
+      const table = tier === "verified" ? tables.verified : tables.unverified;
+      // @fix Q1-3 | author: fixer-01 Anonymous callers share one bucket with a multiple of the per-client limit.
+      const share = tier === "anonymous" ? ANON_MULTIPLIER : 1;
       // POST /api/investigations has its own strict bucket and also counts toward the general one.
       const checks: [string, number][] =
-        bucket === "create" ? [["create", CREATE_LIMIT_PER_MIN], ["api", base]] : [[bucket === "events" ? "events" : "api", base]];
+        bucket === "create"
+          ? [["create", CREATE_ATTEMPT_LIMIT_PER_MIN], ["api", base * share]]
+          : [[bucket === "events" ? "events" : "api", base * share]];
       for (const [name, limit] of checks) {
         const own = table.hit(`${name}:${key}`, limit);
         // Table full of live keys: count in the shared overflow bucket instead of evicting anyone.
         const result = own ?? table.hit(`overflow:${name}`, limit * GLOBAL_MULTIPLIER, { reserved: true });
         if (result && !result.allowed) return { limited: true, retryAfterSec: result.retryAfterSec, limit: result.limit };
-        if (tier === "unverified") {
-          const ceiling = table.hit(`global:${name}`, limit * GLOBAL_MULTIPLIER, { reserved: true });
-          if (ceiling && !ceiling.allowed) return { limited: true, retryAfterSec: ceiling.retryAfterSec, limit: ceiling.limit };
-        }
       }
       return ALLOWED;
+    },
+    allowCookieIssue(env) {
+      const limit = parseLimit(env.RATE_LIMIT_PER_MIN) * ISSUE_MULTIPLIER;
+      return tables.unverified.hit("issue:cookie", limit, { reserved: true })?.allowed ?? false;
     },
   };
 }

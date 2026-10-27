@@ -65,6 +65,18 @@ const INPUTS: readonly string[] = [
   "Acme Corp Ltd", "Acme Corp", "Acme  Demo   Corp", "Acme GmbH", "Foo Bar Inc.", "Beta Systems S.A.", "Initech LLC", "Umbrella plc",
   "org:Cloudflare", "ORG: John Smith", "organization: Acme", "org:", "org:1234", "org:<script>", `org:${"x".repeat(81)}`,
   "Corp Acme", "Acme Corp Holdings", "Acme Industries", "x",
+  // @fix Q1-8 | author: fixer-01 the org: prefix no longer bypasses the person-name guard; path-like names are refused
+  "org:Jane Doe", "org:Jane Doe LLC", "org:Jane Q Doe", "org:Acme Systems", "org:The Linux Foundation", "org:../../etc/passwd",
+  "org:Acme//Corp", "org:Petrobras S/A", "org:Wei Ou", "org:Wei OU",
+  // @fix F1-6 | author: fixer-01
+  "org:Deutsche Telekom", "org:Red Hat", "org:Hewlett Packard", "Procter & Gamble Co", "Procter & Gamble", "Smith & Co", "org:Jane Doe Foundation",
+  // @fix N1 | author: fixer-01 surname-prone single words do not make a person an organization; known names still pass
+  "org:Samantha Power", "org:Danielle Steel", "org:Emily Post", "org:Anna Packard", "org:Tom Cable", "org:Anna Hat", "org:red  hat",
+  "org:Hewlett-Packard", "org:Deutsche Post",
+  // @fix N3 | author: fixer-01 bare public suffixes are not domains, names under them are
+  "co.uk", "org.uk", "com.pl", "com.ua", "org.il", "gov.br", "co.id", "com.es", "github.io", "amazonaws.com", "vercel.app",
+  "herokuapp.com", "pages.dev", "cloudfront.net", "*.github.io", "https://vercel.app/", "example.co.uk", "company.com.pl",
+  "acme.github.io", "bucket.s3.amazonaws.com",
   // empty and degenerate
   "", "   ", "acme.com\nexample.org", "a".repeat(254),
 ];

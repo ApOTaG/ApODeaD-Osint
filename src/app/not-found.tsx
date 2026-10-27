@@ -1,4 +1,4 @@
-// @part W07 Design system, landing, scope gate, shell | author: writer-07
+// @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Not found" };
 
 export default function NotFound() {
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 outline-none">
+    <main id="main" tabIndex={-1} className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 focus-own">
       <Ambient />
       <div className="rise flex flex-col items-start gap-6">
         <Logo size={36} />

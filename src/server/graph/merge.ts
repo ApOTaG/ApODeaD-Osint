@@ -1,4 +1,4 @@
-// @part W05 Graph model, merge, algorithms, demo data | author: writer-05
+// @part W05 Graph model, merge, algorithms, demo data | author: writer-05 | integrated: I1
 import { stableStringify } from "@/shared/graph/snapshotUtils";
 import {
   EntitySchema,
@@ -227,6 +227,11 @@ export class GraphStore {
   getNode(id: string): GraphNode | undefined {
     const st = this.nodesById.get(id);
     return st ? cloneNode(st.node) : undefined;
+  }
+
+  getEdge(id: string): GraphEdge | undefined {
+    const st = this.edgesById.get(id);
+    return st ? cloneEdge(st.edge) : undefined;
   }
 
   getNodeByKey(key: string): GraphNode | undefined {

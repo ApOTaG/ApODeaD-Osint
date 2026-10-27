@@ -303,8 +303,56 @@ describe("classifySeed: organization suffix ambiguity", () => {
     expect(classifySeed(input)).toMatchObject({ ok: true, seedType: "organization" });
   });
 
-  it("an explicit org: prefix is taken at face value", () => {
-    expect(classifySeed("org:Wei Ou")).toMatchObject({ ok: true, seedType: "organization" });
+  // @fix Q1-8 | author: fixer-01
+  it("the org: prefix does not bypass the person-name refusal; a legal suffix or a single word does", () => {
+    expect(classifySeed("org:Wei Ou")).toMatchObject({ ok: false, code: "person_name" });
+    expect(classifySeed("org:Jane Doe")).toMatchObject({ ok: false, code: "person_name" });
+    expect(classifySeed("organization: Anna Müller")).toMatchObject({ ok: false, code: "person_name" });
+    const refused = classifySeed("org:Jane Doe");
+    expect(refused.ok === false && refused.message).toMatch(/legal suffix/);
+    expect(classifySeed("org:Jane Doe LLC")).toMatchObject({ ok: true, seedType: "organization" });
+    expect(classifySeed("org:Wei OU")).toMatchObject({ ok: true, seedType: "organization" });
+    expect(classifySeed("org:Acme")).toMatchObject({ ok: true, seedType: "organization" });
+    expect(classifySeed("org:Acme Systems")).toMatchObject({ ok: true, seedType: "organization" });
+    expect(classifySeed("org:The Linux Foundation")).toMatchObject({ ok: true, seedType: "organization" });
+    expect(classifySeed("org:Acme & Sons, Inc.")).toMatchObject({ ok: true, seedType: "organization" });
+  });
+
+  // @fix N1 | author: fixer-01
+  it.each([
+    "org:Samantha Power", "org:Danielle Steel", "org:Emily Post", "org:Anna Packard", "org:Tom Cable", "org:Kate Water",
+    "org:Sam Gas", "org:Ed Rail", "org:Joe Oil", "org:Ann Works", "org:Anna Hat", "org:Jane Power Smith",
+  ])("surname-prone words no longer let %j through as an organization", (input) => {
+    expect(classifySeed(input)).toMatchObject({ ok: false, code: "person_name" });
+  });
+
+  // @fix N1 | author: fixer-01
+  it.each([
+    "org:Red Hat", "org:red  hat", "org:Hewlett Packard", "org:Hewlett-Packard", "org:Deutsche Telekom", "org:Deutsche Post",
+    "org:Palo Alto Networks", "Procter & Gamble Co", "org:Bank of America",
+  ])("known company name %j still passes", (input) => {
+    expect(classifySeed(input), input).toMatchObject({ ok: true, seedType: "organization" });
+  });
+
+  // @fix F1-6 | author: fixer-01
+  it("accepts well-known two-word company names after org: and a title-case Co after an ampersand pair", () => {
+    for (const input of ["org:Deutsche Telekom", "org:Red Hat", "org:Hewlett Packard", "Procter & Gamble Co", "Johnson & Johnson Co"]) {
+      expect(classifySeed(input), input).toMatchObject({ ok: true, seedType: "organization" });
+    }
+    expect(classifySeed("Procter & Gamble")).toMatchObject({ ok: false });
+    expect(classifySeed("Smith & Co")).toMatchObject({ ok: false });
+  });
+
+  // @fix Q1-8 | author: fixer-01
+  it.each(["org:../../etc/passwd", "org:..", "org:/etc/passwd", "org:Acme//Corp", "org:Acme/../Corp", "org:Acme/"])(
+    "refuses path-like organization name %j",
+    (input) => {
+      expect(classifySeed(input)).toMatchObject({ ok: false, code: "invalid" });
+    },
+  );
+
+  it("still accepts a slash inside a legal form such as S/A", () => {
+    expect(classifySeed("org:Petrobras S/A")).toMatchObject({ ok: true, seedType: "organization" });
   });
 
   it("person_name message is soft and actionable", () => {
@@ -312,6 +360,26 @@ describe("classifySeed: organization suffix ambiguity", () => {
     expect(r.ok === false && r.message).toMatch(/org:/);
     expect(r.ok === false && r.message).toMatch(/legal suffix/);
   });
+});
+
+// @fix N3 | author: fixer-01
+describe("classifySeed: bare public suffixes are not domains", () => {
+  it.each([
+    "co.uk", "org.uk", "com.pl", "com.ua", "org.il", "gov.br", "co.id", "com.es", "github.io", "amazonaws.com", "vercel.app",
+    "herokuapp.com", "pages.dev", "cloudfront.net", "CO.UK", "*.github.io", "https://vercel.app/", "com.pl.",
+  ])("refuses %j with a clear message", (input) => {
+    const r = classifySeed(input);
+    expect(r.ok).toBe(false);
+    expect(r.ok === false && r.code).toBe("invalid");
+    expect(r.ok === false && r.message).toMatch(/public suffix/);
+  });
+
+  it.each(["example.co.uk", "company.com.pl", "acme.github.io", "x.vercel.app", "example.com", "bucket.s3.amazonaws.com"])(
+    "still accepts a name under a suffix: %j",
+    (input) => {
+      expect(classifySeed(input)).toMatchObject({ ok: true, seedType: "domain" });
+    },
+  );
 });
 
 describe("hasOrgSuffix (shared rule)", () => {

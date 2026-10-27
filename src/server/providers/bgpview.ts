@@ -1,4 +1,4 @@
-// @part W03 Providers B: BGPView | author: writer-03
+// @part W03 Providers B: BGPView | author: writer-03 | integrated: I1
 import { z } from "zod";
 import { HttpError } from "../core/http";
 import type { EntityRef, ProviderOutput } from "../core/types";
@@ -10,12 +10,17 @@ import {
   cleanName,
   getJson,
   parseAsn,
-  publicAddressPolicy,
+  strictAddressPolicy,
   unwrapEnvelope,
-} from "./ripestat";
-import type { AddressPolicy, JsonRequest } from "./ripestat";
+} from "./shared";
+import type { JsonRequest, PrefixAddressPolicy } from "./shared";
 
 /*
+ * @fix Q1-11 | author: fixer-01
+ * DEPRECATED / OFF BY DEFAULT: api.bgpview.io no longer resolves in a live run (DNS failure on every lookup, then an open
+ * circuit), so leaving it on only produced failures. It is "disabled" in the registry unless ENABLE_BGPVIEW=1; RIPEstat
+ * carries ASN attribution (ip -> netblock -> asn -> organization) on its own.
+ *
  * BGPView (api.bgpview.io) provider. An independent corroborating source for the same graph shape
  * as RIPEstat (ip -> netblock -> asn -> organization), so merged confidence rises when both agree.
  * BGPView is known to be flaky: every call has a hard deadline and fails with a typed, retryable
@@ -145,15 +150,23 @@ export interface BgpviewOptions {
   /** Hard per-request deadline in ms (overridable for tests). */
   deadlineMs?: number;
   /** Which addresses may be sent to BGPView. Defaults to public space only (see core/ssrf). */
-  policy?: AddressPolicy;
+  policy?: PrefixAddressPolicy;
+  /** @fix Q1-11 | author: fixer-01 Whether the provider is switched on; defaults to ENABLE_BGPVIEW=1. */
+  enabled?: () => boolean;
 }
+
+/** @fix Q1-11 | author: fixer-01 A provider that the registry can report as "disabled". */
+export type BgpviewProvider = Provider & { isAvailable(): Promise<boolean> };
+
+const ENABLED_VALUES: ReadonlySet<string> = new Set(["1", "true", "yes", "on"]);
+const enabledByEnv = (): boolean => ENABLED_VALUES.has((process.env.ENABLE_BGPVIEW ?? "").trim().toLowerCase());
 
 const asnRef = (asn: string): EntityRef => ({ type: "asn", value: asn });
 const orgRef = (name: string): EntityRef => ({ type: "organization", value: name });
 const netblockRef = (cidr: string): EntityRef => ({ type: "netblock", value: cidr });
 
-export function createBgpviewProvider(options: BgpviewOptions = {}): Provider {
-  const policy = options.policy ?? publicAddressPolicy;
+export function createBgpviewProvider(options: BgpviewOptions = {}): BgpviewProvider {
+  const policy = options.policy ?? strictAddressPolicy;
   const req: JsonRequest = {
     provider: ID,
     deadlineMs: options.deadlineMs ?? DEFAULT_DEADLINE_MS,
@@ -307,6 +320,7 @@ export function createBgpviewProvider(options: BgpviewOptions = {}): Provider {
     allowedHosts: ["api.bgpview.io"],
     rateLimit: { requests: 1, perMs: 1000, burst: 3 },
     ttlMs: 6 * 3_600_000,
+    isAvailable: async () => (options.enabled ?? enabledByEnv)(),
     supports: (type) => type === "ip" || type === "asn",
     async *run(entity, ctx) {
       if (entity.type === "ip") {
@@ -328,4 +342,4 @@ export function createBgpviewProvider(options: BgpviewOptions = {}): Provider {
   };
 }
 
-export const bgpviewProvider: Provider = createBgpviewProvider();
+export const bgpviewProvider: BgpviewProvider = createBgpviewProvider();

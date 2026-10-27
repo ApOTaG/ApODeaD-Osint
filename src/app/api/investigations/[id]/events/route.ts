@@ -3,7 +3,8 @@ import { z } from "zod";
 import { AppError } from "@/server/core/errors";
 import type { InvestigationEvent } from "@/server/core/types";
 import { getService } from "@/server/engine/service";
-import { errorResponse, IdSchema, parseWith } from "../../../_lib/request";
+import { getStreamLimiter } from "@/server/security/streamLimit";
+import { clientFromRequest, errorResponse, IdSchema, parseWith } from "../../../_lib/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +54,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     if (!(await service.getRecord(id))) throw new AppError("not_found", "Investigation not found.", 404);
     if (request.signal.aborted) return new Response(null, { status: 499 });
 
+    // @fix Q1-4 | author: fixer-01 Cap concurrent streams per client and per process.
+    const release = getStreamLimiter().acquire(clientFromRequest(request).id);
+    if (!release) throw new AppError("too_many_streams", "Too many open event streams. Close one and retry.", 429);
+
     const encoder = new TextEncoder();
     const stop = new AbortController();
     // Client disconnects abort the request signal; that releases the service listener and the timer.
@@ -60,6 +65,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     let drained: (() => void) | null = null;
     let stallTimer: ReturnType<typeof setTimeout> | undefined;
+    let stalled = false; // @fix Q1-4 | author: fixer-01
 
     const stream = new ReadableStream<Uint8Array>(
       {
@@ -70,8 +76,10 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
             clearTimeout(stallTimer);
             drained?.();
             drained = null;
+            release();
           };
           stop.signal.addEventListener("abort", cleanup, { once: true });
+          if (stop.signal.aborted) cleanup();
           const enqueue = (chunk: string): boolean => {
             try {
               controller.enqueue(encoder.encode(chunk));
@@ -89,7 +97,17 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
                 drained = resolve;
                 // The client stopped reading: free the connection and the replay page held for it. It can
                 // reconnect with Last-Event-ID and continue from the database.
-                stallTimer = setTimeout(() => stop.abort(), STALL_TIMEOUT_MS);
+                // @fix Q1-4 | author: fixer-01 close() would only end the logical stream and keep the socket until the
+                // unread bytes flush; error() makes the server drop the connection and discard the queue.
+                stallTimer = setTimeout(() => {
+                  stalled = true;
+                  try {
+                    controller.error(new Error("SSE client stalled"));
+                  } catch {
+                    // already closed
+                  }
+                  stop.abort();
+                }, STALL_TIMEOUT_MS);
                 stallTimer.unref?.();
               });
               clearTimeout(stallTimer);
@@ -107,6 +125,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
             .catch(() => undefined)
             .finally(() => {
               cleanup();
+              if (stalled) return;
               try {
                 controller.close();
               } catch {

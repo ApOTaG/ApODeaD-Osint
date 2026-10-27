@@ -1,4 +1,4 @@
-// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09
+// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09 | integrated: I2
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -25,6 +25,7 @@ import {
   absoluteTime, attrRows, buildLinks, edgeTypeLabel, incidentEdges, neighborNodes, relativeTime,
 } from "./format";
 import { useNow } from "./ticker";
+import { useNodeEvidence } from "./useNodeEvidence";
 
 const EMPTY_EVIDENCE: readonly EvidenceRecord[] = [];
 const NEIGHBOR_PREVIEW = 30;
@@ -194,6 +195,7 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
 }) {
   const now = useNow();
   const evidence = useGraphStore((s) => s.evidence[node.id]) ?? EMPTY_EVIDENCE;
+  const { status: evidenceStatus, retry: retryEvidence } = useNodeEvidence(node.id, node.evidenceCount);
   const pinned = useGraphStore((s) => s.pinnedIds.includes(node.id));
   const hidden = useGraphStore((s) => s.hiddenIds.includes(node.id));
   const expandNode = useGraphStore((s) => s.expandNode);
@@ -236,7 +238,7 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
           <h2
             ref={headingRef}
             tabIndex={-1}
-            className="break-all text-base font-semibold leading-snug text-fg outline-none focus-visible:underline"
+            className="break-all text-base font-semibold leading-snug text-fg focus-own focus-visible:underline"
           >
             {node.label}
           </h2>
@@ -348,8 +350,24 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
 
         <AttributesTable attrs={node.attrs} />
 
-        <Section title={`Evidence (${evidence.length})`}>
-          <Evidence records={evidence} />
+        <Section title={evidenceStatus === "loading" && evidence.length === 0 ? "Evidence" : `Evidence (${evidence.length})`}>
+          {evidenceStatus === "loading" && evidence.length === 0 ? (
+            <p role="status" className="text-xs text-muted">Loading evidence...</p>
+          ) : (
+            <Evidence records={evidence} />
+          )}
+          {evidenceStatus === "error" ? (
+            <p role="alert" className="mt-2 flex flex-wrap items-center gap-2 text-xs text-danger">
+              Evidence could not be loaded.
+              <button
+                type="button"
+                onClick={retryEvidence}
+                className="min-h-8 rounded px-2 font-medium text-fg underline underline-offset-2 hover:bg-surface-3"
+              >
+                Retry
+              </button>
+            </p>
+          ) : null}
         </Section>
 
         <Section title="Connected nodes">

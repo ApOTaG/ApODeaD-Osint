@@ -1,4 +1,4 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import type { HttpClient } from "../core/http";
 import { AppError } from "../core/errors";
 import type { SeedClassification } from "../core/seed";
@@ -9,6 +9,7 @@ import {
   InvestigationStatusSchema,
   SeedTypeSchema,
   type CreateInvestigationInput,
+  type EvidenceRecord,
   type GraphNode,
   type GraphSnapshot,
   type InvestigationConfig,
@@ -47,6 +48,11 @@ export interface InvestigationService {
   create(input: CreateInvestigationInput | Readonly<Record<string, unknown>>, client: ClientIdentity): Promise<InvestigationRecord>;
   get(id: string): Promise<{ investigation: InvestigationRecord; snapshot: GraphSnapshot } | null>;
   getRecord(id: string): Promise<InvestigationRecord | null>;
+  /**
+   * Evidence attached to one node id or edge id of an investigation, without shipping the whole snapshot.
+   * Throws AppError 404 when the investigation or the node/edge is unknown.
+   */
+  evidenceFor(id: string, nodeOrEdgeId: string): Promise<EvidenceRecord[]>;
   list(limit?: number): Promise<InvestigationRecord[]>;
   /**
    * Replays the stored events after `afterSeq` (all of them, across every run of the investigation), then
@@ -107,11 +113,40 @@ export const DEFAULT_SUBSCRIBE_QUEUE_LIMIT = 5_000;
 /** Never hit one provider with more simultaneous requests than this, whatever its rate limit says. */
 export const MAX_PROVIDER_CONCURRENCY = 4;
 const REPLAY_PAGE = 500;
+/** Rebuilt graphs of finished investigations kept for evidence reads (keyed by id + last event seq). */
+const EVIDENCE_CACHE_ENTRIES = 3;
 const MAX_DEFERRED_RETRIES = 12;
+/** @fix Q1-16 | author: fixer-01 Expansions allowed per investigation over its lifetime (each is audited and logged). */
+export const MAX_EXPANDS_PER_INVESTIGATION = 50;
+/** @fix Q1-16 | author: fixer-01 A repeated expand of the same node inside this window is coalesced into the first. */
+export const EXPAND_COALESCE_MS = 30_000;
+const MAX_TRACKED_EXPANDS = 1_000;
 const DEFAULT_LIST_LIMIT = 50;
 const MAX_LIST_LIMIT = 200;
 const MAX_SEED_AUDIT_LENGTH = 253;
 const MIN_STATEMENT_LENGTH = 10;
+/** @fix Q1-7 | author: fixer-01 The statement must contain real words, not just 10 characters of anything. */
+const MIN_STATEMENT_ALNUM = 5;
+
+/**
+ * @fix Q1-7 | author: fixer-01
+ * Canonical form of the scope statement used for the length/content check and stored in the audit log: NFC,
+ * invisible and format characters (zero-width, bidi, soft hyphen, BOM: \p{Cf}) and control characters removed, every
+ * Unicode space (\p{Z}, including NBSP) and whitespace run folded to one ASCII space.
+ */
+export function normalizeScopeStatement(raw: string): string {
+  return raw
+    .normalize("NFC")
+    .replace(/[\t\n\r\u0085\u2028\u2029]/gu, " ")
+    .replace(/[\p{Cf}\p{Cc}]/gu, "")
+    .replace(/[\p{Z}\s]+/gu, " ")
+    .trim();
+}
+
+/** True when a normalized statement is long enough and contains at least five letters or digits. */
+export function isMeaningfulStatement(statement: string): boolean {
+  return statement.length >= MIN_STATEMENT_LENGTH && (statement.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= MIN_STATEMENT_ALNUM;
+}
 
 interface Runtime {
   id: string;
@@ -129,6 +164,8 @@ interface Runtime {
 interface PreparedCommand {
   launch(): void;
   discard(): void;
+  /** @fix Q1-16 | author: fixer-01 Nothing will run (coalesced duplicate): no audit row is written either. */
+  silent?: boolean;
 }
 
 interface Resolved {
@@ -137,6 +174,7 @@ interface Resolved {
 }
 
 const notFound = () => new AppError("not_found", "Investigation not found.", 404);
+const targetNotFound = () => new AppError("not_found", "Node or edge not found.", 404);
 const busy = () => new AppError("busy", "The investigation is still running.", 409);
 
 function describeIssues(error: { issues: readonly { path: PropertyKey[]; message: string }[] }): string {
@@ -162,8 +200,11 @@ class DefaultInvestigationService implements InvestigationService {
   private reserved = 0;
   /** Retries requested while a run was active: investigation id -> provider id -> requesting client. */
   private readonly deferredRetries = new Map<string, Map<string, ClientIdentity>>();
+  /** @fix Q1-16 | author: fixer-01 `<investigation>:<node>` -> time of the last accepted expand (insertion ordered, bounded). */
+  private readonly recentExpands = new Map<string, number>();
   private readonly maxActive: number;
   private readonly rejections: RejectionThrottle;
+  private readonly evidenceGraphs = new Map<string, GraphPort>();
 
   constructor(private readonly deps: ServiceDeps) {
     this.maxActive = deps.maxActive ?? DEFAULT_MAX_ACTIVE;
@@ -191,12 +232,18 @@ class DefaultInvestigationService implements InvestigationService {
         ? new AppError("scope_required", "A valid scope confirmation (basis, statement and explicit authorization) is required.", 400)
         : new AppError("invalid_request", describeIssues(parsed.error), 400);
     }
-    const { seed, scope, config: requested } = parsed.data;
+    const { seed, scope: rawScope, config: requested } = parsed.data;
+    // @fix Q1-7 | author: fixer-01 Invisible characters never count toward the length and never reach the audit log.
+    const scope = { ...rawScope, statement: normalizeScopeStatement(rawScope.statement) };
     const scopeAudit = { scopeBasis: scope.basis, scopeStatement: scope.statement };
 
-    if (scope.statement.trim().length < MIN_STATEMENT_LENGTH) {
+    if (!isMeaningfulStatement(scope.statement)) {
       this.auditRejected({ client, seed, detail: "scope statement too short", ...scopeAudit });
-      throw new AppError("scope_required", "Describe the authorization in the scope statement (at least 10 characters).", 400);
+      throw new AppError(
+        "scope_required",
+        "Describe the authorization in the scope statement (at least 10 characters, including at least 5 letters or digits).",
+        400,
+      );
     }
 
     const config = InvestigationConfigSchema.parse({
@@ -213,7 +260,7 @@ class DefaultInvestigationService implements InvestigationService {
 
     const unknown = (config.providers ?? []).filter((id) => !this.deps.registry.get(id));
     if (unknown.length > 0) {
-      this.audit({ action: "rejected", client, seed, normalizedSeed: classified.normalized, detail: "unknown provider", ...scopeAudit });
+      this.auditRejected({ client, seed, normalizedSeed: classified.normalized, detail: "unknown provider", ...scopeAudit });
       throw new AppError("unknown_provider", `Unknown provider: ${unknown.slice(0, 3).join(", ")}`, 400);
     }
 
@@ -222,7 +269,8 @@ class DefaultInvestigationService implements InvestigationService {
     try {
       release = this.reserveSlot();
     } catch (error) {
-      this.audit({ action: "rejected", client, seed, normalizedSeed: classified.normalized, detail: "too many active investigations", ...scopeAudit });
+      // @fix Q1-16 | author: fixer-01 Throttled like every other rejection: a flood of refused creates cannot grow the table.
+      this.auditRejected({ client, seed, normalizedSeed: classified.normalized, detail: "too many active investigations", ...scopeAudit });
       throw error;
     }
 
@@ -269,17 +317,60 @@ class DefaultInvestigationService implements InvestigationService {
 
   async expand(id: string, nodeId: string, client: ClientIdentity): Promise<void> {
     const prepared = await this.guarded("expand", id, client, nodeId, async () => {
+      // @fix Q1-16 | author: fixer-01 Per-investigation cap, and duplicates of a recent expand are coalesced.
+      if (this.seedKnown(id) && this.expandCount(id) >= MAX_EXPANDS_PER_INVESTIGATION) {
+        throw new AppError(
+          "expand_limit",
+          `This investigation reached its limit of ${MAX_EXPANDS_PER_INVESTIGATION} expansions. Start a new investigation instead.`,
+          429,
+        );
+      }
+      const expandKey = `${id}:${nodeId}`;
+      const previous = this.recentExpands.get(expandKey);
+      if (previous !== undefined && this.deps.now().getTime() - previous < EXPAND_COALESCE_MS) {
+        return { launch: () => {}, discard: () => {}, silent: true };
+      }
       const runtime = await this.reopen(id);
       if (!runtime.graph.getNode(nodeId)) {
         this.runtimes.delete(id);
         throw new AppError("node_not_found", "Node not found in this investigation.", 404);
       }
+      this.noteExpand(expandKey);
       return {
-        launch: () => this.start(runtime, () => runtime.engine.expandNode(nodeId, runtime.abort.signal)),
-        discard: () => void this.runtimes.delete(id),
+        // @fix F1-11 | author: fixer-01 Only a run that is still going or that delivered something keeps the coalescing
+        // entry; a failed, cancelled or errored attempt must not turn the user's retry into a silent no-op.
+        launch: () =>
+          this.start(runtime, async () => {
+            try {
+              const summary = await runtime.engine.expandNode(nodeId, runtime.abort.signal);
+              if (summary.status !== "finished" || summary.allLookupsFailed) this.recentExpands.delete(expandKey);
+              return summary;
+            } catch (error) {
+              this.recentExpands.delete(expandKey);
+              throw error;
+            }
+          }),
+        discard: () => {
+          this.recentExpands.delete(expandKey);
+          this.runtimes.delete(id);
+        },
       };
     });
     prepared.launch();
+  }
+
+  /** @fix Q1-16 | author: fixer-01 Audited expansions of one investigation (survives restarts, bounded by the cap). */
+  private expandCount(id: string): number {
+    return this.deps.audit.forInvestigation(id).filter((row) => row.action === "expand").length;
+  }
+
+  private noteExpand(key: string): void {
+    this.recentExpands.delete(key);
+    this.recentExpands.set(key, this.deps.now().getTime());
+    for (const oldest of this.recentExpands.keys()) {
+      if (this.recentExpands.size <= MAX_TRACKED_EXPANDS) break;
+      this.recentExpands.delete(oldest);
+    }
   }
 
   async retryProvider(id: string, providerId: string, client: ClientIdentity): Promise<void> {
@@ -315,6 +406,15 @@ class DefaultInvestigationService implements InvestigationService {
       investigation: this.toRecord(row, runtime),
       snapshot: runtime ? runtime.graph.snapshot() : this.loadSnapshot(id),
     };
+  }
+
+  async evidenceFor(id: string, nodeOrEdgeId: string): Promise<EvidenceRecord[]> {
+    const row = this.deps.repos.investigations.get(id);
+    if (!row) throw notFound();
+    const runtime = this.runtimes.get(id);
+    const graph = runtime ? runtime.graph : this.evidenceGraph(id, row.lastSeq);
+    if (!graph.getNode(nodeOrEdgeId) && !graph.getEdge(nodeOrEdgeId)) throw targetNotFound();
+    return graph.evidenceFor(nodeOrEdgeId);
   }
 
   async getRecord(id: string): Promise<InvestigationRecord | null> {
@@ -467,6 +567,7 @@ class DefaultInvestigationService implements InvestigationService {
       }
       throw error;
     }
+    if (prepared.silent) return prepared;
     try {
       this.audit({ action, client, seed: seed(), investigationId: id, detail: detail.slice(0, 64) });
     } catch (error) {
@@ -763,6 +864,23 @@ class DefaultInvestigationService implements InvestigationService {
       });
       log.close();
     }
+  }
+
+  /** Graph of a finished investigation, rebuilt from its stored snapshot and kept briefly (most recently used first). */
+  private evidenceGraph(id: string, lastSeq: number): GraphPort {
+    const key = `${id}:${lastSeq}`;
+    const cached = this.evidenceGraphs.get(key);
+    if (cached) {
+      this.evidenceGraphs.delete(key);
+      this.evidenceGraphs.set(key, cached);
+      return cached;
+    }
+    const graph = this.deps.graphFromSnapshot(this.loadSnapshot(id));
+    this.evidenceGraphs.set(key, graph);
+    for (const stale of [...this.evidenceGraphs.keys()].slice(0, Math.max(0, this.evidenceGraphs.size - EVIDENCE_CACHE_ENTRIES))) {
+      this.evidenceGraphs.delete(stale);
+    }
+    return graph;
   }
 
   private loadSnapshot(id: string): GraphSnapshot {

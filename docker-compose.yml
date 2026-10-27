@@ -1,7 +1,11 @@
 services:
   app:
     build: .
-    ports: ["3000:3000"]
+    # @fix Q1-6 | author: fixer-01
+    # Published on the loopback interface only. To reach the app from other machines, put a reverse proxy in front
+    # (preferred) or set APP_BIND=0.0.0.0 and ALLOWED_HOSTS to the names clients use. Never combine TRUSTED_PROXY=1 with a
+    # directly reachable port: the app then trusts a client-controlled X-Forwarded-For / Host.
+    ports: ["${APP_BIND:-127.0.0.1}:${APP_PORT:-3000}:3000"]
     environment:
       DEMO_MODE: ${DEMO_MODE:-0}
       REDIS_URL: redis://redis:6379
@@ -12,16 +16,28 @@ services:
       HSTS_INCLUDE_SUBDOMAINS: ${HSTS_INCLUDE_SUBDOMAINS:-0}
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
       APP_URL: ${APP_URL:-}
+      SESSION_SECRET: ${SESSION_SECRET:-}
+      ENABLE_BGPVIEW: ${ENABLE_BGPVIEW:-0}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
       OTX_API_KEY: ${OTX_API_KEY:-}
       CERTSPOTTER_API_KEY: ${CERTSPOTTER_API_KEY:-}
     volumes: ["apodead-data:/data"]
-    depends_on: [redis]
+    depends_on:
+      redis:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
     restart: unless-stopped
   redis:
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 volumes:
   apodead-data:

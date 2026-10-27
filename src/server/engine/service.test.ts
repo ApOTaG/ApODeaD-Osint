@@ -14,7 +14,7 @@ import { ProviderRegistry, getRegistry } from "../providers/registry";
 import type { Provider, ProviderContext } from "../providers/types";
 import { DiskFixtureStore, MemoryFixtureStore } from "./fixtures";
 import { InProcessQueue } from "./queue/inprocess";
-import { createInvestigationService, type InvestigationService, type ServiceDeps } from "./service";
+import { EXPAND_COALESCE_MS, MAX_EXPANDS_PER_INVESTIGATION, createInvestigationService, isMeaningfulStatement, normalizeScopeStatement, type InvestigationService, type ServiceDeps } from "./service";
 
 const CLIENT = { id: "client-1", ip: "203.0.113.5" };
 const SCOPE = { basis: "own_asset", statement: "I operate example.org and own its infrastructure", confirmed: true } as const;
@@ -282,7 +282,10 @@ describe("InvestigationService", () => {
 
       await expect(service.expand(id, "ghost", CLIENT)).rejects.toMatchObject({ status: 404 });
       await service.expand(id, www?.id ?? "", CLIENT);
-      await expect(service.expand(id, www?.id ?? "", CLIENT)).rejects.toMatchObject({ status: 409, code: "busy" });
+      // @fix Q1-16 | author: fixer-01 A repeat of the same expand is coalesced (accepted, not run twice, not audited).
+      await service.expand(id, www?.id ?? "", CLIENT);
+      const other = before?.snapshot.nodes.find((n) => n.value === "example.org");
+      await expect(service.expand(id, other?.id ?? "", CLIENT)).rejects.toMatchObject({ status: 409, code: "busy" });
       await nextFinish(service, id);
       const after = await service.get(id);
       expect(after?.snapshot.nodes.map((n) => n.value)).toContain("203.0.113.9");
@@ -291,7 +294,7 @@ describe("InvestigationService", () => {
       const seqs = events.map((e) => e.seq);
       expect(seqs).toEqual(seqs.map((_, i) => i + 1));
       expect(events.filter((e) => e.type === "investigation.finished")).toHaveLength(2);
-      // The duplicate expand above was refused (409 busy) and audited as a rejection.
+      // The ghost node and the busy expand of ANOTHER node were refused and audited as rejections; the repeat was coalesced.
       expect(createAuditLog(handle).forInvestigation(id).map((r) => r.action)).toEqual(["created", "rejected", "expand", "rejected"]);
     });
 
@@ -428,6 +431,74 @@ describe("InvestigationService", () => {
       await nextFinish(blocker.service, done.id);
     });
 
+    // @fix Q1-16 | author: fixer-01
+    it("throttles the audit rows of refused creates instead of writing one per attempt", async () => {
+      const { service } = setup({ providers: [hanging()], maxActive: 1 });
+      const first = await service.create(input("example.org"), CLIENT);
+      const attempts = await Promise.allSettled(Array.from({ length: 60 }, (_, i) => service.create(input(`site${i}.example.net`), CLIENT)));
+      expect(attempts.every((a) => a.status === "rejected")).toBe(true);
+      const rejected = createAuditLog(handle).recent(500).filter((r) => r.action === "rejected");
+      expect(rejected.length).toBeGreaterThan(0);
+      expect(rejected.length).toBeLessThan(30);
+      await service.cancel(first.id, CLIENT);
+    });
+
+    // @fix Q1-16 | author: fixer-01
+    it("caps expansions per investigation (counted from the audit log) with a 429", async () => {
+      const { service } = setup({ maxActive: 5 });
+      const done = await service.create(input("example.org", { config: { maxDepth: 1 } }), CLIENT);
+      await finished(service, done.id);
+      const www = (await service.get(done.id))?.snapshot.nodes.find((n) => n.value === "www.example.org");
+      const audit = createAuditLog(handle);
+      for (let i = 0; i < MAX_EXPANDS_PER_INVESTIGATION; i += 1) {
+        audit.record({ action: "expand", clientId: CLIENT.id, clientIp: CLIENT.ip, seed: "example.org", investigationId: done.id, detail: `n${i}` });
+      }
+      await expect(service.expand(done.id, www?.id ?? "", CLIENT)).rejects.toMatchObject({ status: 429, code: "expand_limit" });
+      expect(audit.forInvestigation(done.id).filter((r) => r.action === "expand")).toHaveLength(MAX_EXPANDS_PER_INVESTIGATION);
+    });
+
+    // @fix Q1-16 | author: fixer-01
+    it("coalesces a repeated expand of one node inside the window, and allows it again afterwards", async () => {
+      const { service, clock } = setup({ maxActive: 5 });
+      const done = await service.create(input("example.org", { config: { maxDepth: 1 } }), CLIENT);
+      await finished(service, done.id);
+      const www = (await service.get(done.id))?.snapshot.nodes.find((n) => n.value === "www.example.org");
+      await service.expand(done.id, www?.id ?? "", CLIENT);
+      await nextFinish(service, done.id);
+      const count = () => createAuditLog(handle).forInvestigation(done.id).filter((r) => r.action === "expand").length;
+      expect(count()).toBe(1);
+      await service.expand(done.id, www?.id ?? "", CLIENT); // inside the window: accepted, not run, not audited
+      expect(count()).toBe(1);
+      clock.now = new Date(clock.now.getTime() + EXPAND_COALESCE_MS + 1_000);
+      await service.expand(done.id, www?.id ?? "", CLIENT);
+      expect(count()).toBe(2);
+      await nextFinish(service, done.id);
+    });
+
+    // @fix F1-11 | author: fixer-01
+    it("does not coalesce a repeat expand after the first attempt failed (every lookup failed)", async () => {
+      let healthy = false;
+      const flaky = scripted("flaky", ["subdomain"], (target) => {
+        if (!healthy) throw new HttpError("temporarily unavailable", "timeout");
+        return [{ entities: [entity("ip", target.value === "www.example.org" ? "203.0.113.9" : "203.0.113.10")] }];
+      });
+      const { service } = setup({ providers: [scripted("subs", ["domain"], subdomains), flaky], maxActive: 5 });
+      const done = await service.create(input("example.org", { config: { maxDepth: 1 } }), CLIENT);
+      await finished(service, done.id);
+      const www = (await service.get(done.id))?.snapshot.nodes.find((n) => n.value === "www.example.org");
+      const count = () => createAuditLog(handle).forInvestigation(done.id).filter((r) => r.action === "expand").length;
+
+      await service.expand(done.id, www?.id ?? "", CLIENT);
+      await nextFinish(service, done.id);
+      expect(count()).toBe(1);
+
+      healthy = true;
+      await service.expand(done.id, www?.id ?? "", CLIENT); // immediately: not a silent no-op, it really runs
+      expect(count()).toBe(2);
+      await nextFinish(service, done.id);
+      expect((await service.get(done.id))?.snapshot.nodes.map((n) => n.value)).toContain("203.0.113.9");
+    });
+
     it("releases the reserved slot when creation fails", async () => {
       const { service, deps } = setup({ maxActive: 1 });
       vi.spyOn(deps.repos.investigations, "insert").mockImplementationOnce(() => {
@@ -448,6 +519,23 @@ describe("InvestigationService", () => {
       const dup = await service.create(input("example.org", { config: { providers: ["subs", "subs", "subs"] } }), CLIENT);
       expect(dup.config.providers).toEqual(["subs"]);
       await finished(service, dup.id);
+    });
+
+    // @fix Q1-7 | author: fixer-01
+    it("does not count invisible characters toward the scope statement and never stores them", async () => {
+      const { service } = setup();
+      for (const statement of ["\u00a0\u200b".repeat(10), "\u200b\u200d\ufeff".repeat(8), "..........", "a\u200bb\u200bc\u200bd\u200b", "\u2028\u3000\u2003 ".repeat(6)]) {
+        const bad = { ...input(), scope: { ...SCOPE, statement } };
+        await expect(service.create(bad, CLIENT)).rejects.toMatchObject({ status: 400, code: "scope_required" });
+      }
+      // Rejections are throttled, so only the first reaches the log; whatever is stored carries no invisible characters.
+      const rows = createAuditLog(handle).recent(10).filter((r) => r.detail === "scope statement too short");
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) expect(row.scopeStatement ?? "").not.toMatch(/[\u200b\u00a0\ufeff\u200d]/);
+      const padded = { ...input(), scope: { ...SCOPE, statement: "I\u00a0own\u200b  example.org\u200d\tfully" } };
+      const created = await service.create(padded, CLIENT);
+      expect(createAuditLog(handle).forInvestigation(created.id)[0]?.scopeStatement).toBe("I own example.org fully");
+      await finished(service, created.id);
     });
 
     it("audits refused commands and requires a client identity", async () => {
@@ -699,5 +787,22 @@ describe("InvestigationService", () => {
       expect(new Set(result?.snapshot.nodes.map((n) => n.type)).size).toBeGreaterThan(5);
       expect(deps.repos.events.maxSeq(id)).toBeGreaterThan(100);
     }, 30_000);
+  });
+});
+
+// @fix Q1-7 | author: fixer-01
+describe("normalizeScopeStatement", () => {
+  it("strips format and control characters and folds Unicode spaces", () => {
+    expect(normalizeScopeStatement("a\u200bb\u00a0c\u3000d\u0000e\r\nf\u2028g")).toBe("ab c de f g");
+    expect(normalizeScopeStatement("  \ufeffticket\u00ad SEC-1  ")).toBe("ticket SEC-1");
+  });
+
+  it("requires 10 characters of which at least 5 are letters or digits", () => {
+    expect(isMeaningfulStatement(normalizeScopeStatement("\u00a0\u200b".repeat(10)))).toBe(false);
+    expect(isMeaningfulStatement("----------")).toBe(false);
+    expect(isMeaningfulStatement("ab-cd-ef--")).toBe(true);
+    expect(isMeaningfulStatement("Jira SEC-1423")).toBe(true);
+    expect(isMeaningfulStatement("short")).toBe(false);
+    expect(isMeaningfulStatement("собственность")).toBe(true);
   });
 });

@@ -2,8 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { getEnv, resetEnvForTests } from "@/server/core/env";
 import {
-  canonicalClientIp, classifyRequest, createApiRateLimiter, forwardedClient, GLOBAL_MULTIPLIER, headerFingerprint,
-  identifyClient, isApiPath, isValidClientId, newClientId, normalizePath, parseFlag, parseHops, parseLimit,
+  ANON_MULTIPLIER, CREATE_ATTEMPT_LIMIT_PER_MIN, canonicalClientIp, classifyRequest, createApiRateLimiter, forwardedClient, headerFingerprint,
+  identifyClient, ISSUE_MULTIPLIER, isApiPath, isValidClientId, newClientId, normalizePath, parseFlag, parseHops, parseLimit,
   SlidingWindowLimiter,
 } from "./clientRateLimit";
 
@@ -139,14 +139,15 @@ describe("identifyClient", () => {
     const h = hdrs({ "x-forwarded-for": "9.9.9.9, 198.51.100.7" });
     expect(identifyClient(h, undefined, { TRUSTED_PROXY: "true" })).toEqual({ tier: "verified", key: "ip:198.51.100.7" });
     expect(identifyClient(h, undefined, { TRUSTED_PROXY: "1", TRUSTED_PROXY_HOPS: "2" }).key).toBe("ip:9.9.9.9");
-    expect(identifyClient(h, undefined, {}).tier).toBe("unverified");
-    expect(identifyClient(hdrs({ "x-forwarded-for": "a" }), undefined, { TRUSTED_PROXY: "1" }).tier).toBe("unverified");
+    expect(identifyClient(h, undefined, {}).tier).toBe("anonymous");
+    expect(identifyClient(hdrs({ "x-forwarded-for": "a" }), undefined, { TRUSTED_PROXY: "1" }).tier).toBe("anonymous");
   });
-  it("unverified clients use their cookie, else a header fingerprint", () => {
+  it("cookie holders use their (verified) id, everyone else the one anonymous identity", () => {
     const id = newClientId();
     expect(isValidClientId(id)).toBe(true);
-    expect(identifyClient(hdrs({}), id, {}).key).toBe(`cid:${id}`);
-    expect(identifyClient(hdrs({}), "bad cookie!", {}).key).toMatch(/^fp:/);
+    expect(identifyClient(hdrs({}), id, {})).toEqual({ tier: "unverified", key: `cid:${id}` });
+    expect(identifyClient(hdrs({ "user-agent": "A" }), "bad cookie!", {})).toEqual({ tier: "anonymous", key: "anon" });
+    expect(identifyClient(hdrs({ "user-agent": "B" }), undefined, {})).toEqual({ tier: "anonymous", key: "anon" });
     const a = headerFingerprint(hdrs({ "user-agent": "A" }));
     expect(a).toBe(headerFingerprint(hdrs({ "user-agent": "A" })));
     expect(a).not.toBe(headerFingerprint(hdrs({ "user-agent": "B" })));
@@ -193,13 +194,14 @@ describe("createApiRateLimiter", () => {
     method, pathname, headers: hdrs({ "x-forwarded-for": `203.0.113.250, ${ip}` }),
   });
 
-  it("limits POST /api/investigations to 5 per minute per client regardless of the general limit", () => {
+  // @fix F1-3 | author: fixer-01
+  it("limits POST /api/investigations ATTEMPTS to 30 per minute per client regardless of the general limit", () => {
     const rl = createApiRateLimiter(() => 0);
     const big = { RATE_LIMIT_PER_MIN: "1000", TRUSTED_PROXY: "1" };
-    for (let i = 0; i < 5; i += 1) expect(rl.check(viaProxy("POST", "/api/investigations", "1.1.1.1"), big).limited).toBe(false);
+    for (let i = 0; i < CREATE_ATTEMPT_LIMIT_PER_MIN; i += 1) expect(rl.check(viaProxy("POST", "/api/investigations", "1.1.1.1"), big).limited).toBe(false);
     const d = rl.check(viaProxy("POST", "/api/investigations", "1.1.1.1"), big);
     expect(d.limited).toBe(true);
-    expect(d.limit).toBe(5);
+    expect(d.limit).toBe(CREATE_ATTEMPT_LIMIT_PER_MIN);
     expect(d.retryAfterSec).toBeGreaterThan(0);
     expect(rl.check(viaProxy("POST", "/api/investigations", "2.2.2.2"), big).limited).toBe(false);
   });
@@ -246,25 +248,52 @@ describe("createApiRateLimiter", () => {
     expect(rl.check(b, env).limited).toBe(false);
   });
 
-  it("cookie-less clients are bucketed by header fingerprint instead of one shared bucket", () => {
+  // @fix Q1-3 | author: fixer-01
+  it("cookie-less callers share ONE anonymous bucket, so rotating headers earns nothing", () => {
     const rl = createApiRateLimiter(() => 0);
     const env = { RATE_LIMIT_PER_MIN: "4" };
     const ua = (name: string) => ({ method: "GET", pathname: "/api/providers", headers: hdrs({ "user-agent": name }) });
-    for (let i = 0; i < 4; i += 1) rl.check(ua("curl/8"), env);
-    expect(rl.check(ua("curl/8"), env).limited).toBe(true);
-    expect(rl.check(ua("Firefox"), env).limited).toBe(false);
+    const shared = 4 * ANON_MULTIPLIER;
+    let allowed = 0;
+    for (let i = 0; i < shared + 20; i += 1) if (!rl.check(ua(`agent-${i}`), env).limited) allowed += 1;
+    expect(allowed).toBe(shared);
   });
 
-  it("unverified clients share a generous global ceiling that bounds identity rotation", () => {
+  // @fix Q1-3 | author: fixer-01
+  it("a flood of anonymous requests cannot starve a client that holds a verified cookie", () => {
+    const rl = createApiRateLimiter(() => 0);
+    const env = { RATE_LIMIT_PER_MIN: "4" };
+    for (let i = 0; i < 500; i += 1) rl.check({ method: "GET", pathname: "/api/providers", headers: hdrs({ "user-agent": `bot-${i}` }) }, env);
+    const holder = { method: "GET", pathname: "/api/providers", headers: hdrs({}), cookie: newClientId() };
+    for (let i = 0; i < 4; i += 1) expect(rl.check(holder, env).limited).toBe(false);
+    expect(rl.check(holder, env).limited).toBe(true); // its own limit still applies
+  });
+
+  // @fix Q1-3 | author: fixer-01
+  it("anonymous create attempts share one attempt budget (30/min in total)", () => {
+    const rl = createApiRateLimiter(() => 0);
+    const env = { RATE_LIMIT_PER_MIN: "1000" };
+    const create = (i: number) => ({ method: "POST", pathname: "/api/investigations", headers: hdrs({ "user-agent": `bot-${i}` }) });
+    for (let i = 0; i < CREATE_ATTEMPT_LIMIT_PER_MIN; i += 1) expect(rl.check(create(i), env).limited).toBe(false);
+    expect(rl.check(create(99), env).limited).toBe(true);
+  });
+
+  // @fix Q1-3 | author: fixer-01
+  it("cookie issuance is itself rate limited for the whole process", () => {
     const rl = createApiRateLimiter(() => 0);
     const env = { RATE_LIMIT_PER_MIN: "2" };
-    const ceiling = 2 * GLOBAL_MULTIPLIER;
-    let allowed = 0;
-    for (let i = 0; i < ceiling + 20; i += 1) {
-      const r = rl.check({ method: "GET", pathname: "/api/providers", headers: hdrs({}), cookie: newClientId() }, env);
-      if (!r.limited) allowed += 1;
+    const budget = 2 * ISSUE_MULTIPLIER;
+    let issued = 0;
+    for (let i = 0; i < budget + 15; i += 1) if (rl.allowCookieIssue(env)) issued += 1;
+    expect(issued).toBe(budget);
+  });
+
+  it("distinct verified cookies each keep their own bucket (they cannot be forged, so there is no shared ceiling)", () => {
+    const rl = createApiRateLimiter(() => 0);
+    const env = { RATE_LIMIT_PER_MIN: "2" };
+    for (let i = 0; i < 100; i += 1) {
+      expect(rl.check({ method: "GET", pathname: "/api/providers", headers: hdrs({}), cookie: newClientId() }, env).limited).toBe(false);
     }
-    expect(allowed).toBe(ceiling);
   });
 
   it("a flood of distinct identities cannot reset a victim's counter", () => {

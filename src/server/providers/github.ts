@@ -1,4 +1,4 @@
-// @part W04 Providers C: GitHub | author: writer-04
+// @part W04 Providers C: GitHub | author: writer-04 | integrated: I1
 import { z } from "zod";
 import { HttpError, type HttpResponse } from "../core/http";
 import {
@@ -11,6 +11,7 @@ import {
   type ProviderEdge,
   type ProviderOutput,
 } from "../core/types";
+import { cleanHost, cleanText, isoOrNull } from "./shared";
 import type { Provider, ProviderContext } from "./types";
 
 /**
@@ -28,24 +29,11 @@ const MAX_ENTITIES = 500;
 const REPOS_PER_PAGE = 30;
 const MAX_ORGS = 2;
 
-const HOST_RE = /^(?=.{1,253}$)(?:[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/;
 const LOGIN_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/;
 const FULL_NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9_.-]{1,100}$/;
 const ORG_SUFFIXES = new Set([
   "inc", "llc", "ltd", "gmbh", "corp", "corporation", "co", "company", "sa", "ag", "plc", "limited", "bv", "nv", "oy", "ab", "srl", "spa", "pty", "llp", "lp",
 ]);
-
-function cleanHost(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const host = normalizeValue("subdomain", raw);
-  return HOST_RE.test(host) ? host : null;
-}
-
-function cleanText(raw: string | null | undefined, max: number): string | null {
-  if (!raw) return null;
-  const text = raw.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
-  return text ? text.slice(0, max) : null;
-}
 
 /** Removes e-mail addresses and @handles from third-party free text before it is stored. */
 export function scrubPersonalText(raw: string | null | undefined): string | null {
@@ -105,12 +93,6 @@ const ItemsEnvelopeSchema = z.object({ items: z.array(z.unknown()) });
 // ---- parsing ----
 export type RepoMode = { kind: "domain" } | { kind: "org"; login: string };
 export interface GithubMeta { observedAt: string; apiUrl: string }
-
-function isoOrNull(raw: string | null | undefined): string | null {
-  if (!raw) return null;
-  const ms = Date.parse(raw);
-  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
-}
 
 /**
  * Turns a repository search response into `repository` nodes + `references` edges from `seed`.

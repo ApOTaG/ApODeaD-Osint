@@ -1,4 +1,4 @@
-// @part W07 Design system, landing, scope gate, shell | author: writer-07
+// @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
 "use client";
 import * as React from "react";
 import { useRouter } from "next/navigation";
@@ -31,6 +31,11 @@ export interface ScopeDialogProps {
   seedType: SeedType | null;
   /** Run against bundled fixtures (the server is in demo mode). */
   demo: boolean;
+  /**
+   * Where focus goes when the dialog closes. Radix returns it to a Trigger, and this dialog is opened from state
+   * (Enter in the command field), so without this it would be dropped on <body>.
+   */
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 export const PASSIVE_NOTICE = "Only public third-party datasets are queried. The target is never contacted.";
@@ -48,7 +53,7 @@ function useCountdown(blockedUntil: number | null): number {
   return blockedUntil === null ? 0 : remainingSeconds(blockedUntil, now);
 }
 
-function ScopeForm({ seed, seedType, demo, onCancel, busyRef }: Omit<ScopeDialogProps, "open" | "onOpenChange"> & {
+function ScopeForm({ seed, seedType, demo, onCancel, busyRef }: Omit<ScopeDialogProps, "open" | "onOpenChange" | "returnFocusRef"> & {
   onCancel: () => void;
   busyRef: React.RefObject<boolean>;
 }) {
@@ -99,7 +104,7 @@ function ScopeForm({ seed, seedType, demo, onCancel, busyRef }: Omit<ScopeDialog
       }}
     >
       <DialogHeader>
-        <DialogTitle data-autofocus tabIndex={-1} className="outline-none">
+        <DialogTitle data-autofocus tabIndex={-1} className="focus-own">
           Confirm scope
         </DialogTitle>
         <DialogDescription>
@@ -231,7 +236,7 @@ function ScopeForm({ seed, seedType, demo, onCancel, busyRef }: Omit<ScopeDialog
 }
 
 /** Scope gate: nothing runs until a basis, a written reference and the explicit confirmation are provided. */
-export function ScopeDialog({ open, onOpenChange, seed, seedType, demo }: ScopeDialogProps) {
+export function ScopeDialog({ open, onOpenChange, seed, seedType, demo, returnFocusRef }: ScopeDialogProps) {
   const busyRef = React.useRef(false);
   const contentRef = React.useRef<HTMLDivElement>(null);
   return (
@@ -247,6 +252,10 @@ export function ScopeDialog({ open, onOpenChange, seed, seedType, demo }: ScopeD
           // Start at the heading so the dialog is announced from its title instead of dropping onto the first radio.
           event.preventDefault();
           contentRef.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          returnFocusRef?.current?.focus({ preventScroll: true });
         }}
         onEscapeKeyDown={(event) => {
           if (busyRef.current) event.preventDefault();

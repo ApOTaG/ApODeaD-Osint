@@ -1,11 +1,11 @@
-// @part W03 Providers B: local binaries | author: writer-03
+// @part W03 Providers B: local binaries | author: writer-03 | integrated: I1
 // eslint-disable-next-line no-restricted-imports -- passive local binary wrapper, argv only
 import { execFile } from "node:child_process";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { getEnv } from "../core/env";
 import type { EntityRef, ProviderOutput } from "../core/types";
 import type { Provider, ProviderContext } from "./types";
-import { OutputBuilder } from "./ripestat";
+import { OutputBuilder } from "./shared";
 
 /*
  * Local passive subdomain enumeration via the operator's own `subfinder` and `amass` binaries.

@@ -55,6 +55,7 @@ describe("buildSecurityHeaders", () => {
     expect(h["Permissions-Policy"]).toBe("camera=(), microphone=(), geolocation=(), interest-cohort=()");
     expect(h["Cross-Origin-Opener-Policy"]).toBe("same-origin");
     expect(h["Cross-Origin-Resource-Policy"]).toBe("same-origin");
+    expect(h["X-Robots-Tag"]).toBe("noindex, nofollow"); // @fix Q1-10 | author: fixer-01
   });
   it("HSTS includeSubDomains is opt-in", () => {
     expect(h["Strict-Transport-Security"]).toBe("max-age=63072000");

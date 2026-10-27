@@ -1,4 +1,4 @@
-// @part W03 Providers B: RIPEstat | author: writer-03
+// @part W03 Providers B: RIPEstat | author: writer-03 | integrated: I1
 import { describe, expect, it, vi } from "vitest";
 import { HttpError } from "../core/http";
 import type { HttpClient, HttpResponse } from "../core/http";
@@ -12,24 +12,26 @@ import asOverview from "./__fixtures__/ripestat/as-overview.json";
 import announcedPrefixes from "./__fixtures__/ripestat/announced-prefixes.json";
 import errorBody from "./__fixtures__/ripestat/error.json";
 import {
+  createRipestatProvider,
+  parseAnnouncedPrefixes,
+  parseAsOverview,
+  parseGeolocCountries,
+  parseNetworkInfo,
+  parsePrefixOverview,
+  ripestatProvider,
+} from "./ripestat";
+import {
   OutputBuilder,
   canonicalIp,
   canonicalPrefix,
-  createRipestatProvider,
   getJson,
   isCidr,
   isIpAddress,
   organizationFromHolder,
-  parseAnnouncedPrefixes,
-  parseCidr,
-  parseAsOverview,
   parseAsn,
-  parseGeolocCountries,
-  parseNetworkInfo,
-  parsePrefixOverview,
-  publicAddressPolicy,
-  ripestatProvider,
-} from "./ripestat";
+  parseCidr,
+  strictAddressPolicy,
+} from "./shared";
 
 type Route = { match: string; reply: unknown | (() => Promise<HttpResponse>) };
 
@@ -405,11 +407,11 @@ describe("address policy (no private or reserved queries)", () => {
   });
 
   it("allows public addresses and networks", () => {
-    expect(publicAddressPolicy.isBlockedIp("8.8.8.8")).toBe(false);
-    expect(publicAddressPolicy.isBlockedIp("2606:4700:4700::1111")).toBe(false);
-    expect(publicAddressPolicy.isBlockedPrefix("8.8.8.0/24")).toBe(false);
-    expect(publicAddressPolicy.isBlockedPrefix("2606:4700::/32")).toBe(false);
-    expect(publicAddressPolicy.isBlockedPrefix("not-a-cidr")).toBe(true);
+    expect(strictAddressPolicy.isBlockedIp("8.8.8.8")).toBe(false);
+    expect(strictAddressPolicy.isBlockedIp("2606:4700:4700::1111")).toBe(false);
+    expect(strictAddressPolicy.isBlockedPrefix("8.8.8.0/24")).toBe(false);
+    expect(strictAddressPolicy.isBlockedPrefix("2606:4700::/32")).toBe(false);
+    expect(strictAddressPolicy.isBlockedPrefix("not-a-cidr")).toBe(true);
   });
 
   it("queries a public IP with the default provider", async () => {

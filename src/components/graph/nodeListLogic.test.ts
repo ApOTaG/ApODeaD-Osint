@@ -1,7 +1,7 @@
 // @part W08 Graph view | author: writer-08
 import { describe, expect, it } from "vitest";
 import type { GraphNode, NodeType } from "@/server/core/types";
-import { listNodes } from "./nodeListLogic";
+import { describeNodeList, listNodes } from "./nodeListLogic";
 
 const TS = "2026-01-01T00:00:00.000Z";
 const node = (id: string, type: NodeType, label: string, value = label): GraphNode => ({
@@ -56,5 +56,16 @@ describe("listNodes", () => {
     expect(r.rows).toHaveLength(2);
     expect(r.matched).toBe(3);
     expect(r.total).toBe(4);
+  });
+});
+
+describe("describeNodeList", () => {
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => node(`n${i}`, "domain", `h${i}.example`));
+  it("describes the empty, partial and capped cases", () => {
+    expect(describeNodeList({ rows: [], matched: 0, total: 5 })).toBe("No nodes match this search.");
+    expect(describeNodeList({ rows: rows(3), matched: 3, total: 3 })).toBe("Showing 3 nodes.");
+    expect(describeNodeList({ rows: rows(3), matched: 3, total: 9 })).toBe("Showing 3 matching of 9 nodes.");
+    expect(describeNodeList({ rows: rows(2), matched: 5, total: 5 })).toContain("Showing the first 2 of 5.");
+    expect(describeNodeList({ rows: rows(2), matched: 5, total: 8 })).toContain("of 5 matching (8 in total)");
   });
 });

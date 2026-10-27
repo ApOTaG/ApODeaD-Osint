@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import type { GraphNode } from "@/server/core/types";
 
 export interface NodeListResult {
@@ -32,4 +32,13 @@ export function listNodes(
     (a, b) => a.type.localeCompare(b.type) || a.label.localeCompare(b.label) || (a.id < b.id ? -1 : 1),
   );
   return { rows: sorted.slice(0, limit), matched: matching.length, total: all.length };
+}
+
+/** One-line summary of what the table shows (visible text; announced to screen readers once the query settles). */
+export function describeNodeList({ rows, matched, total }: NodeListResult): string {
+  if (matched === 0) return "No nodes match this search.";
+  if (matched > rows.length) {
+    return `Showing the first ${rows.length} of ${matched}${matched < total ? ` matching (${total} in total)` : ""}. Narrow the search or use the Export menu for the full data.`;
+  }
+  return `Showing ${rows.length}${matched < total ? ` matching of ${total}` : ""} nodes.`;
 }

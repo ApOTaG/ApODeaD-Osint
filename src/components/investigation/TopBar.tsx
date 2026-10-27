@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2, I3
 "use client";
 import Link from "next/link";
 import { ArrowLeft, GitCompare, PanelLeft, Search } from "lucide-react";
@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExportMenu } from "@/components/export/ExportMenu";
+import { useModifierLabel } from "@/components/palette/useModifierLabel";
 import { useGraphStore } from "@/lib/stores/graph-store";
 import type { GraphStoreState } from "@/lib/stores/graph-store.types";
 import type { InvestigationStatus } from "@/server/core/types";
@@ -41,6 +42,7 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
   const connection = useGraphStore((s) => s.connection);
   const wave = useGraphStore((s) => s.wave);
   const setPaletteOpen = useGraphStore((s) => s.setPaletteOpen);
+  const modifier = useModifierLabel();
   const status = investigation ? STATUS_PRESENTATION[investigation.status] : null;
   const conn = CONNECTION_PRESENTATION[connection];
 
@@ -108,12 +110,13 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          aria-label="Open command palette"
+          title="Open command palette"
           className="inline-flex h-9 items-center gap-2 rounded-md border border-border-strong bg-surface-2 px-3 text-xs text-muted transition-colors hover:border-primary-hover hover:text-fg"
         >
           <Search className="size-4" aria-hidden />
-          <span className="hidden sm:inline">Search</span>
-          <Kbd className="hidden sm:inline-flex">Ctrl K</Kbd>
+          {/* Visible text is the accessible name (WCAG 2.5.3): on phones only the icon shows, so the word stays for screen readers. */}
+          <span className="sr-only sm:not-sr-only">Search</span>
+          <Kbd className="hidden sm:inline-flex">{modifier} K</Kbd>
         </button>
       </div>
     </header>

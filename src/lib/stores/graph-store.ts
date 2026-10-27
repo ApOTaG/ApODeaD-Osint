@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import { create } from "zustand";
 import {
   type EvidenceRecord,
@@ -10,6 +10,7 @@ import {
 import {
   expandNode as apiExpandNode,
   getInvestigation,
+  getNodeEvidence,
   retryProvider as apiRetryProvider,
   type InvestigationDetail,
 } from "@/lib/api-client";
@@ -30,7 +31,9 @@ const nodeSeq = new Map<string, number>();
 const edgeSeq = new Map<string, number>();
 let pending: InvestigationEvent[] = [];
 let flushHandle: { cancel: () => void } | null = null;
-let evidenceTimer: ReturnType<typeof setTimeout> | null = null;
+/** nodeId -> evidenceCount the node had when its evidence was last fetched (lazy per-node evidence, see ensureNodeEvidence). */
+const evidenceFetched = new Map<string, number>();
+const evidenceInflight = new Map<string, Promise<boolean>>();
 let sse: SseClient | null = null;
 let generation = 0;
 let activeId: string | null = null;
@@ -38,7 +41,6 @@ let lastEventSeq = -1;
 /** `lastSeq` of the snapshot that seeded the session: events at or below it are already reflected in it. */
 let snapshotSeq = -1;
 let lastFlushAt = 0;
-let lastEvidenceAt = 0;
 let retireStream: (() => void) | null = null;
 let derivedHandle: { cancel: () => void } | null = null;
 /** Cached record sizes, so a flush does not walk 5k+ keys just to count them. */
@@ -46,7 +48,6 @@ const sizes = { nodesRef: null as object | null, nodes: 0, edgesRef: null as obj
 
 const FLUSH_INTERVAL_LARGE_MS = 100;
 const LARGE_GRAPH_NODES = 1500;
-const EVIDENCE_MIN_INTERVAL_MS = 20000;
 
 const nowMs = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
@@ -56,6 +57,11 @@ export const getNodeSeq = (id: string): number => nodeSeq.get(id) ?? 0;
 export const getEdgeSeq = (id: string): number => edgeSeq.get(id) ?? 0;
 /** `lastSeq` of the loaded snapshot; events above it are new activity. -1 when no snapshot was loaded. */
 export const getSnapshotSeq = (): number => snapshotSeq;
+
+/** Number of nodes in the record. O(1) for records the store itself produced (their size is cached), so it is a safe selector. */
+export function nodeCountOf(nodes: object): number {
+  return sizeOf(nodes, "nodes");
+}
 
 function sizeOf(record: object, kind: "nodes" | "edges"): number {
   if (kind === "nodes") {
@@ -94,7 +100,15 @@ export function reduceProviders(
     }
     case "provider.progress": {
       const prev = providers[e.provider] ?? emptyProvider(e.provider);
-      const status = prev.status === "queued" ? "running" : prev.status;
+      // The engine emits started -> finished -> progress, so the final "all lookups done" count arrives AFTER the last
+      // provider.finished (which still sees done < total and keeps "running"). Settling here is what flips the card to Done.
+      const complete = e.total > 0 && e.done >= e.total;
+      const status =
+        prev.status === "queued" || (prev.status === "done" && !complete)
+          ? "running"
+          : prev.status === "running" && complete
+            ? "done"
+            : prev.status;
       return {
         ...providers,
         [e.provider]: { ...prev, status, done: e.done, total: e.total, found: Math.max(prev.found, e.found) },
@@ -322,23 +336,44 @@ export function flushReplayDerived(): void {
   useGraphStore.setState({ providers, wave });
 }
 
-function scheduleEvidenceRefresh(urgent: boolean): void {
-  if (activeId === null || evidenceTimer !== null) return;
+/** True when the store holds fewer evidence records for the node than it reports and none were fetched for that count yet. */
+export function needsNodeEvidence(nodeId: string): boolean {
+  const state = useGraphStore.getState();
+  const node = state.nodes[nodeId];
+  if (activeId === null || !node || node.evidenceCount === 0) return false;
+  return (state.evidence[nodeId]?.length ?? 0) < node.evidenceCount && evidenceFetched.get(nodeId) !== node.evidenceCount;
+}
+
+/**
+ * Makes sure the evidence of one node is in `evidence`. Waves add evidence to nodes the store already holds,
+ * but the event stream carries only the nodes, so the drawer asks for the evidence of the node it shows
+ * (a few KB) instead of the store re-downloading the whole snapshot (several MB at 5k nodes) after every wave.
+ * A node is fetched again only when its `evidenceCount` has grown since the last fetch. Resolves to true when
+ * the evidence is up to date and false when the request failed (the caller may offer a retry).
+ */
+export function ensureNodeEvidence(nodeId: string): Promise<boolean> {
   const id = activeId;
+  if (id === null || !needsNodeEvidence(nodeId)) return Promise.resolve(true);
+  const want = useGraphStore.getState().nodes[nodeId]?.evidenceCount ?? 0;
+
+  const key = `${nodeId}:${want}`;
+  const running = evidenceInflight.get(key);
+  if (running) return running;
+
   const gen = generation;
-  const delay = urgent ? 1200 : Math.max(1200, lastEvidenceAt + EVIDENCE_MIN_INTERVAL_MS - nowMs());
-  evidenceTimer = setTimeout(() => {
-    evidenceTimer = null;
-    lastEvidenceAt = nowMs();
-    getInvestigation(id)
-      .then((res) => {
-        if (gen !== generation) return;
-        useGraphStore.setState({ evidence: indexEvidence(res.snapshot) });
-      })
-      .catch(() => {
-        // Evidence refresh is best effort: the graph itself is already live from the event stream.
-      });
-  }, delay);
+  const request = getNodeEvidence(id, nodeId)
+    .then((items) => {
+      if (gen !== generation) return true; // another investigation was loaded meanwhile
+      evidenceFetched.set(nodeId, want);
+      useGraphStore.setState((s) => ({ evidence: { ...s.evidence, [nodeId]: items } }));
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      evidenceInflight.delete(key);
+    });
+  evidenceInflight.set(key, request);
+  return request;
 }
 
 function stopSession(): void {
@@ -352,8 +387,8 @@ function stopSession(): void {
   if (flushHandle) flushHandle.cancel();
   flushHandle = null;
   pending = [];
-  if (evidenceTimer !== null) clearTimeout(evidenceTimer);
-  evidenceTimer = null;
+  evidenceFetched.clear();
+  evidenceInflight.clear();
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -421,8 +456,6 @@ export const useGraphStore = create<GraphStoreState>()((set, get) => {
       onEvent: (e) => {
         pending.push(e);
         scheduleFlush();
-        if (e.type === "wave.finished") scheduleEvidenceRefresh(false);
-        else if (e.type === "investigation.finished") scheduleEvidenceRefresh(true);
       },
       onStatus: (status) => {
         if (gen !== generation || retired) return;
@@ -457,7 +490,6 @@ export const useGraphStore = create<GraphStoreState>()((set, get) => {
       lastEventSeq = -1;
       snapshotSeq = -1;
       lastFlushAt = 0;
-      lastEvidenceAt = 0;
       sizes.nodesRef = null;
       sizes.edgesRef = null;
       activeId = investigationId;
@@ -559,7 +591,6 @@ export function resetGraphStore(): void {
   lastEventSeq = -1;
   snapshotSeq = -1;
   lastFlushAt = 0;
-  lastEvidenceAt = 0;
   sizes.nodesRef = null;
   sizes.edgesRef = null;
   sseOverrides = {};

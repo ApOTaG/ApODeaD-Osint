@@ -1,10 +1,11 @@
-// @part W10 export/report/diff/security headers | author: writer-10
+// @part W10 export/report/diff/security headers | author: writer-10 | integrated: I1
 import { z } from "zod";
 import { getService } from "@/server/engine/service";
 import { buildNodeLabels, diffToMarkdown, selectComparableRuns } from "@/server/export/diffReport";
 import {
   apiError,
   describeIssues,
+  errorToResponse,
   downloadResponse,
   InvestigationIdSchema,
   jsonResponse,
@@ -62,7 +63,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
       return downloadResponse(markdown, "text/markdown; charset=utf-8", safeFilename(`${current.investigation.seed}-diff`, "md", new Date()));
     }
     return jsonResponse(diff);
-  } catch {
-    return apiError(500, "internal_error", "Diff failed.");
+  } catch (error) {
+    return errorToResponse(error);
   }
 }

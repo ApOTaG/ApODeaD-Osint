@@ -1,4 +1,4 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import { setMaxListeners } from "node:events";
 import { HttpError } from "../core/http";
 import {
@@ -7,6 +7,7 @@ import {
   normalizeValue,
   ProviderOutputSchema,
   type EntityRef,
+  type EvidenceRecord,
   type GraphEdge,
   type GraphNode,
   type GraphSnapshot,
@@ -17,6 +18,7 @@ import {
   type ProviderStatus,
   type SeedType,
 } from "../core/types";
+import { isPlatformHost, isPublicSuffix, registrableDomain } from "../providers/shared";
 import type { Provider, ProviderContext } from "../providers/types";
 import { lookupKey, type EventLog } from "./events";
 import { isAbortError, type Queue } from "./queue/types";
@@ -24,12 +26,16 @@ import { isAbortError, type Queue } from "./queue/types";
 export const LOOKUP_JOB = "provider.lookup";
 export const SHARED_INFRA_TAG = "shared-infra";
 export const WILDCARD_TAG = "wildcard";
+/** @fix F1-7 | author: fixer-01 A looked-up IP no provider could attribute to an ASN: "unknown", not "shared". */
+export const ASN_UNKNOWN_TAG = "asn-unknown";
 /** Found only through nodes that turned out to be shared infrastructure (e.g. other tenants of a CDN IP). */
 export const VIA_SHARED_TAG = "via-shared";
 /** A `via-shared` node that a lookup from a non-shared node confirmed later: it may be expanded again. */
 export const VIA_SHARED_CONFIRMED_TAG = "via-shared-confirmed";
 /** Nodes carrying one of these tags are never expanded automatically. */
-const NO_EXPAND_TAGS: readonly string[] = [SHARED_INFRA_TAG, WILDCARD_TAG];
+const NO_EXPAND_TAGS: readonly string[] = [SHARED_INFRA_TAG, WILDCARD_TAG, ASN_UNKNOWN_TAG];
+/** @fix F1-7 | author: fixer-01 Only hosts can be "tenants" of a shared address; technologies, ASNs and the like describe the address. */
+const TENANT_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(["domain", "subdomain", "nameserver", "mailserver"]);
 export const DEFAULT_LOOKUP_TIMEOUT_MS = 120_000;
 const MIN_WILDCARD_GROUP = 3;
 const MAX_ERROR_LENGTH = 500;
@@ -47,6 +53,9 @@ export interface IngestResult {
 export interface GraphPort {
   ingest(output: ProviderOutput, meta: { provider: string; parent: EntityRef | null; depth: number }): IngestResult;
   getNode(id: string): GraphNode | undefined;
+  getEdge(id: string): GraphEdge | undefined;
+  /** Evidence attached to a node id or edge id (empty for unknown ids). */
+  evidenceFor(nodeOrEdgeId: string): EvidenceRecord[];
   getNodeByKey(key: string): GraphNode | undefined;
   addTag(id: string, tag: string): GraphNode | undefined;
   nodes(): GraphNode[];
@@ -108,6 +117,8 @@ export interface RunSummary {
   reason?: string;
   nodes: number;
   edges: number;
+  /** @fix F1-11 | author: fixer-01 Lookups were attempted and none succeeded (the run itself may still be "finished"). */
+  allLookupsFailed?: boolean;
 }
 
 export interface RunSeed {
@@ -134,6 +145,12 @@ export function describeFailure(error: unknown, redact: (input: unknown) => stri
     return { message, retryable: error.retryable || transient || serverSide, status: "failed" };
   }
   return { message, retryable: false, status: "failed" };
+}
+
+/** @fix Q1-1 | author: fixer-01 True when a node carries an `asn` attribute that looks like an AS number. */
+function hasAsnAttr(node: GraphNode | undefined): boolean {
+  const asn = node?.attrs["asn"];
+  return (typeof asn === "number" && asn > 0) || (typeof asn === "string" && /^(?:as)?\d{1,10}$/i.test(asn.trim()));
 }
 
 interface Planned {
@@ -175,6 +192,14 @@ export class ExpansionEngine {
   private readonly explicitRootHosts = new Set<string>();
   /** Normalised host name -> the node type it already has ("domain" or "subdomain"); filled lazily. */
   private hostTypes: Map<string, NodeType> | null = null;
+  /** @fix Q1-1 | author: fixer-01 Registrable domains of the explicit root hosts: the "own domain tree" of this run. */
+  private readonly explicitRootDomains = new Set<string>();
+  /** @fix F1-1 | author: fixer-01 Explicit root hosts that are real names (not public suffixes): their own subtree. */
+  private readonly ownRootHosts = new Set<string>();
+  /** @fix Q1-1 | author: fixer-01 Reverse-lookup hostnames dropped because they lie outside the target's domain tree. */
+  private droppedOutOfScope = 0;
+  /** @fix Q1-1 | author: fixer-01 IP node keys that were a lookup target in a finished wave (ASN attribution was attempted). */
+  private readonly probedIps = new Set<string>();
 
   constructor(
     private readonly deps: EngineDeps,
@@ -204,6 +229,7 @@ export class ExpansionEngine {
       if (!seedNode) throw new Error("Seed node was not created");
       this.explicitRoots.add(seedNode.id);
       this.explicitRootHosts.add(seedNode.value);
+      this.noteRootDomain(seedNode); // @fix Q1-1 | author: fixer-01
 
       let depth = 1;
       for (; depth <= this.config.maxDepth && !this.shouldStop(); depth++) {
@@ -227,6 +253,7 @@ export class ExpansionEngine {
       if (!node) throw new Error(`Unknown node ${nodeId}`);
       this.explicitRoots.add(node.id);
       this.explicitRootHosts.add(node.value);
+      this.noteRootDomain(node); // @fix Q1-1 | author: fixer-01
       if (this.nodeCount < this.config.maxNodes) await this.runWave(1, this.plan([node]));
       return this.summarize("extra");
     } finally {
@@ -359,6 +386,7 @@ export class ExpansionEngine {
     this.attempts = 0;
     this.successes = 0;
     this.skippedByBudget = 0;
+    this.droppedOutOfScope = 0; // @fix Q1-1 | author: fixer-01
     this.externalSignal = signal;
     this.nodeCount = this.deps.graph.nodeCount();
     this.edgeCount = this.deps.graph.edgeCount();
@@ -450,6 +478,7 @@ export class ExpansionEngine {
     for (const providerId of touched) this.emitProgress(providerId);
 
     const results = await Promise.all(batch.map((item) => this.submit(item, wave)));
+    for (const { entity } of batch) if (entity.type === "ip") this.probedIps.add(nodeKey(entity)); // @fix Q1-1 | author: fixer-01
     for (const result of results) {
       if (result.outcome === "aborted") continue;
       this.attempts += 1;
@@ -494,7 +523,9 @@ export class ExpansionEngine {
       this.deps.logger?.(`${provider.id} produced a malformed chunk; dropped`);
       return;
     }
-    const output = this.limitToCapacity(this.canonicalizeHosts(parsed.data));
+    // @fix Q1-1, Q1-9 | author: fixer-01
+    const scoped = this.dropOutOfScopeReverse(this.redactOutput(this.canonicalizeHosts(parsed.data)), provider);
+    const output = scoped && this.limitToCapacity(scoped);
     if (!output) return;
     const result = this.deps.graph.ingest(output, { provider: provider.id, parent, depth });
     this.nodeCount += result.addedNodes.length;
@@ -538,6 +569,82 @@ export class ExpansionEngine {
         .join("|");
     const evidence = (output.evidence ?? []).map((item) => ({ ...item, about: item.about.map(rename) }));
     return { entities, edges, evidence };
+  }
+
+  /**
+   * @fix Q1-9 | author: fixer-01
+   * Defence in depth: whatever a provider (or a fixture) puts into evidence snippets, API URLs or labels is passed
+   * through redact() before it is emitted over SSE, exported or persisted. Node identity (type/value) is untouched.
+   */
+  private redactOutput(output: ProviderOutput): ProviderOutput {
+    const { redact } = this.deps;
+    const clean = (text: string): string => redact(text);
+    const evidence = (output.evidence ?? []).map((item) => {
+      const snippet = clean(item.snippet);
+      const apiUrl = item.apiUrl === undefined ? undefined : clean(item.apiUrl);
+      return snippet === item.snippet && apiUrl === item.apiUrl ? item : { ...item, snippet, ...(apiUrl === undefined ? {} : { apiUrl }) };
+    });
+    const entities = (output.entities ?? []).map((entity) => {
+      const label = entity.label === undefined ? undefined : clean(entity.label);
+      return label === entity.label ? entity : { ...entity, label };
+    });
+    return { ...output, entities, evidence };
+  }
+
+  /**
+   * @fix Q1-1, F1-1 | author: fixer-01
+   * Remembers what an explicitly chosen host node owns: always its own host (and everything below it), and its whole
+   * registrable domain only when that is a real registrable domain, i.e. neither a public suffix ("com.pl") nor a name
+   * on a multi-tenant platform suffix ("acme.github.io", "x.vercel.app", "b.s3.amazonaws.com").
+   */
+  private noteRootDomain(node: GraphNode): void {
+    if (node.type !== "domain" && node.type !== "subdomain") return;
+    if (isPublicSuffix(node.value)) return;
+    this.ownRootHosts.add(node.value);
+    if (!isPlatformHost(node.value)) this.explicitRootDomains.add(registrableDomain(node.value));
+  }
+
+  /** @fix F1-1 | author: fixer-01 At or below an owned root host, or inside an owned registrable domain. */
+  private inOwnTree(host: string): boolean {
+    for (const root of this.ownRootHosts) if (host === root || host.endsWith(`.${root}`)) return true;
+    return this.explicitRootDomains.has(registrableDomain(host)) && !isPublicSuffix(host);
+  }
+
+  /**
+   * @fix Q1-1 | author: fixer-01
+   * Reverse-lookup answers ("domains seen on this IP", flagged `viaReverse` by the providers) describe the other
+   * tenants of an address, not the investigated organization. They are admitted only when the host lies inside the
+   * registrable-domain tree of an explicitly chosen host, or the graph already holds it (forward evidence such as DNS
+   * or a certificate put it there). Everything else is dropped here - no node, edge or evidence is ever created, so
+   * nothing about an unrelated third party is stored, expanded, exported or counted as an asset of the target.
+   */
+  private dropOutOfScopeReverse(output: ProviderOutput, provider: Provider): ProviderOutput | null {
+    const entities = output.entities ?? [];
+    const isReverseHost = (e: { type: NodeType; attrs?: Record<string, unknown> }): boolean =>
+      (e.type === "domain" || e.type === "subdomain") && e.attrs?.["viaReverse"] === true;
+    if (!entities.some(isReverseHost)) return output;
+    const { graph } = this.deps;
+    const dropped = new Set<string>();
+    const keptEntities = entities.filter((entity) => {
+      if (!isReverseHost(entity)) return true;
+      const host = normalizeValue(entity.type, entity.value);
+      const confirmed = graph.getNodeByKey(`domain:${host}`) !== undefined || graph.getNodeByKey(`subdomain:${host}`) !== undefined;
+      if (confirmed || this.inOwnTree(host)) return true;
+      dropped.add(nodeKey(entity));
+      return false;
+    });
+    if (dropped.size === 0) return output;
+    this.droppedOutOfScope += dropped.size;
+    this.deps.logger?.(`${provider.id}: dropped ${dropped.size} reverse-lookup host(s) outside the target's domain tree`);
+    const droppedKeys = new Set(dropped);
+    const keptEdges = (output.edges ?? []).filter((edge) => {
+      const keep = !dropped.has(nodeKey(edge.from)) && !dropped.has(nodeKey(edge.to));
+      if (!keep) droppedKeys.add(edgeKey(edge.type, edge.from, edge.to));
+      return keep;
+    });
+    const keptEvidence = (output.evidence ?? []).filter((item) => !item.about.every((key) => droppedKeys.has(key)));
+    if (keptEntities.length === 0 && keptEdges.length === 0) return null;
+    return { entities: keptEntities, edges: keptEdges, evidence: keptEvidence };
   }
 
   /** Trims an output so the graph never exceeds maxNodes; returns null if nothing is left to ingest. */
@@ -665,6 +772,16 @@ export class ExpansionEngine {
       }
     }
 
+    // @fix Q1-1 | author: fixer-01
+    // Fail closed: an IP that was looked up but still has no ASN attribution (ASN providers failed or timed out)
+    // cannot be shown to be the organization's own address, so it is treated as shared.
+    // @fix F1-7 | author: fixer-01 Labelled "asn-unknown" (could not be attributed), not as a known shared network.
+    for (const id of this.unattributedProbedIps(nodes, edges)) {
+      if (shared.has(id)) continue;
+      this.tagAndAnnounce(id, [ASN_UNKNOWN_TAG]);
+      shared.add(id);
+    }
+
     // Tenants: nodes whose every discoverer is shared (or itself a tenant). Exempt: explicit roots, hosts under
     // an explicit root's name, and nodes already confirmed by a lookup from a non-shared node.
     const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -677,6 +794,7 @@ export class ExpansionEngine {
       grew = false;
       for (const [child, parents] of this.discoverers) {
         if (tainted.has(child) || exempt(child)) continue;
+        if (!TENANT_TYPES.has(byId.get(child)?.type ?? "url")) continue; // @fix F1-7 | author: fixer-01
         if ([...parents].every((parent) => tainted.has(parent))) {
           tainted.add(child);
           grew = true;
@@ -691,6 +809,23 @@ export class ExpansionEngine {
       if (!node.tags.includes(VIA_SHARED_TAG) || node.tags.includes(VIA_SHARED_CONFIRMED_TAG) || tainted.has(node.id)) continue;
       this.tagAndAnnounce(node.id, [VIA_SHARED_CONFIRMED_TAG]);
     }
+  }
+
+  /** @fix Q1-1 | author: fixer-01 Ids of probed IP nodes with no ASN (own attrs, or netblock -> announced_by -> asn). */
+  private unattributedProbedIps(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): string[] {
+    const probed = nodes.filter((n) => n.type === "ip" && this.probedIps.has(n.key));
+    if (probed.length === 0) return [];
+    const byId = new Map(nodes.map((n) => [n.id, n]));
+    const asnOfNetblock = new Set<string>();
+    for (const edge of edges) {
+      if (edge.type === "announced_by" && byId.get(edge.target)?.type === "asn") asnOfNetblock.add(edge.source);
+    }
+    const attributed = new Set<string>();
+    for (const edge of edges) {
+      if (edge.type === "within_netblock" && (asnOfNetblock.has(edge.target) || hasAsnAttr(byId.get(edge.target)))) attributed.add(edge.source);
+      else if (byId.get(edge.target)?.type === "asn" && byId.has(edge.source)) attributed.add(edge.source);
+    }
+    return probed.filter((n) => !hasAsnAttr(n) && !attributed.has(n.id)).map((n) => n.id);
   }
 
   /** Marks subdomains that all resolve to the single address of a wildcard record so they are not expanded. */
@@ -731,6 +866,11 @@ export class ExpansionEngine {
   }
 
   private summarize(kind: "run" | "extra", note?: string): RunSummary {
+    const summary = this.summarizeCore(kind, note);
+    return this.attempts > 0 && this.successes === 0 ? { ...summary, allLookupsFailed: true } : summary;
+  }
+
+  private summarizeCore(kind: "run" | "extra", note?: string): RunSummary {
     const base = { nodes: this.nodeCount, edges: this.edgeCount };
     if (this.externalSignal?.aborted) return { ...base, status: "cancelled", reason: "Cancelled by the user" };
     if (kind === "run" && this.attempts > 0 && this.successes === 0) {
@@ -742,6 +882,10 @@ export class ExpansionEngine {
     if (this.skippedByBudget > 0) {
       return { ...base, status: "finished", reason: `Per-wave budget skipped ${this.skippedByBudget} lookups` };
     }
-    return { ...base, status: "finished", ...(note ? { reason: note } : {}) };
+    // @fix Q1-1 | author: fixer-01 Tell the user that reverse-lookup tenants were not imported.
+    const dropNote =
+      this.droppedOutOfScope > 0 ? `Ignored ${this.droppedOutOfScope} reverse-lookup host(s) outside the target's domain tree` : undefined;
+    const reason = note ?? dropNote;
+    return { ...base, status: "finished", ...(reason ? { reason } : {}) };
   }
 }

@@ -86,5 +86,7 @@ export function buildSecurityHeaders({ hstsIncludeSubdomains = false }: Security
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), interest-cohort=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
+    // @fix Q1-10 | author: fixer-01 A private tool: never indexed or followed, even if an instance is published.
+    "X-Robots-Tag": "noindex, nofollow",
   };
 }

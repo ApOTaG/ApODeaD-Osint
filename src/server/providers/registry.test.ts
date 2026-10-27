@@ -1,4 +1,4 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import { describe, expect, it } from "vitest";
 import { ProviderRegistry, getProvider, getProviders, getRegistry } from "./registry";
 import type { Provider } from "./types";
@@ -39,6 +39,35 @@ describe("default registry", () => {
     const keyed = info.filter((i) => i.keyConfigured);
     expect(keyed.length).toBeGreaterThan(0);
     expect(keyed.every((i) => getProvider(i.id)?.keyEnv)).toBe(true);
+  });
+});
+
+describe("default registry key handling", () => {
+  const KEYED = { certspotter: "CERTSPOTTER_API_KEY", github: "GITHUB_TOKEN", otx: "OTX_API_KEY", urlscan: "URLSCAN_API_KEY" } as const;
+
+  it("exactly the four optional-key providers declare a key; none requires one", () => {
+    const declared = Object.fromEntries(getProviders().filter((p) => p.keyEnv).map((p) => [p.id, p.keyEnv]));
+    expect(declared).toEqual(KEYED);
+    expect(getProviders().filter((p) => p.keyRequired)).toEqual([]);
+  });
+
+  it("without keys every keyless-capable provider is available and reports keyConfigured=false (localbin needs a binary, bgpview is deprecated)", async () => {
+    const info = await getRegistry().describe({ ctx: { getApiKey: () => undefined } });
+    expect(info.filter((i) => i.keyConfigured)).toEqual([]);
+    expect(info.filter((i) => i.status === "needs_key")).toEqual([]);
+    // @fix Q1-11 | author: fixer-01 bgpview is off unless ENABLE_BGPVIEW=1; ripestat carries ASN attribution.
+    for (const i of info) if (i.id !== "localbin" && i.id !== "bgpview") expect(i.status, i.id).toBe("available");
+    expect(info.find((i) => i.id === "bgpview")?.status).toBe("disabled");
+    expect(info.find((i) => i.id === "ripestat")?.status).toBe("available");
+  });
+
+  it("with keys the four keyed providers report keyConfigured and the listing never carries the values", async () => {
+    const secrets = new Map<string, string>(Object.values(KEYED).map((name, i) => [name, `SECRET-VALUE-${i}-xyz`]));
+    const info = await getRegistry().describe({ ctx: { getApiKey: (name) => secrets.get(name) } });
+    expect(info.filter((i) => i.keyConfigured).map((i) => i.id).sort()).toEqual(Object.keys(KEYED).sort());
+    const text = JSON.stringify(info);
+    for (const value of secrets.values()) expect(text).not.toContain(value);
+    for (const i of info) expect(Object.keys(i).sort()).toEqual(["attribution", "id", "keyConfigured", "label", "rateLimit", "status", "ttlMs"]);
   });
 });
 

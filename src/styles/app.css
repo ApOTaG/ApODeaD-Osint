@@ -1,4 +1,4 @@
-/* @part W07 Design system, landing, scope gate, shell | author: writer-07 */
+/* @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2 */
 /* App-level styling layered on top of tokens.css / globals.css (both frozen). No inline styles are used anywhere
    so the strict CSP (no style-src-attr) never blocks a rule. Animations are compositor-only (transform/opacity). */
 
@@ -24,6 +24,12 @@
    or sit on elements that carry no utilities. */
 /* The shell itself shows focus (border + glow), so the inner field drops the global outline. */
 .cmd-input:focus-visible { outline: none; }
+/* Elements that are only focused programmatically (main after the skip link, the dialog title, the drawer heading) or that
+   draw their own indicator (the graph host's inset ring) opt out of the global outline here. A class in
+   `@layer components` could not do this: any unlayered rule, including globals.css `:focus-visible`, out-ranks every layer,
+   and a Tailwind `outline-none` utility is in a layer too, so it never applied. Two selectors (class + pseudo-class) out-rank
+   the single pseudo-class of the global rule whatever the source order. */
+.focus-own:focus-visible { outline: none; }
 
 /* Scroll lock for modal dialogs. react-remove-scroll sets data-scroll-locked and injects its own <style>; that element
    is nonce-stamped through __webpack_nonce__ (see providers.tsx), and this static rule keeps the page from scrolling

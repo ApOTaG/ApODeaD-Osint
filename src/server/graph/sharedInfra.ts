@@ -108,6 +108,32 @@ const HOST_RULES: readonly SuffixRule[] = [
 /** Amazon Route 53 name servers are sharded: ns-123.awsdns-45.com / .net / .org / .co.uk. */
 const AWSDNS_RE = /(^|\.)awsdns-\d+\.(com|net|org|co\.uk)$/;
 
+/**
+ * Tags a provider can attach to an IP that say "many tenants share this address". InternetDB reports `cdn` and `cloud`
+ * in `attrs.tags`; node tags set by an earlier sweep use the same words.
+ */
+const IP_TAG_KINDS: ReadonlyMap<string, SharedInfraKind> = new Map<string, SharedInfraKind>([
+  ["cdn", "cdn"],
+  ["cloud", "cloud"],
+]);
+
+function tagStrings(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string").map((v) => v.trim().toLowerCase()) : [];
+}
+
+/**
+ * @fix Q1-1 | author: fixer-01
+ * Provider-reported tags (InternetDB `attrs.tags`) or tags already on the node (`cdn`, `cloud`) mark an IP as shared
+ * infrastructure on their own, without needing a second ASN provider to agree.
+ */
+function classifyIpByTags(node: GraphNode): SharedInfraVerdict | undefined {
+  for (const tag of [...tagStrings(node.attrs["tags"]), ...node.tags.map((t) => t.toLowerCase())]) {
+    const kind = IP_TAG_KINDS.get(tag);
+    if (kind) return verdict({ provider: kind === "cdn" ? "CDN (provider tag)" : "Cloud hosting (provider tag)", kind }, `tag "${tag}" reported for ${node.value}`);
+  }
+  return undefined;
+}
+
 const HOSTLIKE: ReadonlySet<GraphNode["type"]> = new Set(["domain", "subdomain", "nameserver", "mailserver"]);
 
 function parseAsn(v: unknown): number | undefined {
@@ -144,6 +170,10 @@ export function classifySharedInfra(node: GraphNode): SharedInfraVerdict {
   const byAsn = classifySharedAsn(node.type === "asn" ? node.value : node.attrs["asn"]);
   if (byAsn.shared) return byAsn;
   if (node.type === "ip" || node.type === "netblock" || node.type === "asn") {
+    if (node.type === "ip") {
+      const byTag = classifyIpByTags(node); // @fix Q1-1 | author: fixer-01
+      if (byTag) return byTag;
+    }
     // Only the registered holder of an ASN or netblock is trusted; free-form org/isp strings on IPs are not.
     if (node.type !== "ip") {
       for (const key of ["holder", "asnName"]) {

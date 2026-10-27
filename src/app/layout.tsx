@@ -20,6 +20,7 @@ export const metadata: Metadata = {
   description: "Passive infrastructure mapping. Live dependency graphs from public datasets.",
   applicationName: "ApODeaD Osint",
   icons: { icon: `data:image/svg+xml,${encodeURIComponent(ICON_SVG)}` },
+  robots: { index: false, follow: false }, // @fix Q1-10 | author: fixer-01
 };
 // The per-request CSP nonce (middleware) only reaches scripts of dynamically rendered pages.
 export const dynamic = "force-dynamic";

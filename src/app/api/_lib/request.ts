@@ -1,13 +1,13 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getEnv } from "@/server/core/env";
 import { AppError, toApiError } from "@/server/core/errors";
-import { CLIENT_ID_COOKIE, getClientIp, headerFingerprint, isValidClientId, parseHops } from "@/server/security/clientRateLimit";
+import { ANONYMOUS_KEY, CLIENT_ID_HEADER, getClientIp, isValidClientId, parseHops } from "@/server/security/clientRateLimit";
 import { checkCrossSite, isJsonContentType } from "@/server/security/csrf";
 
-/** Opaque ids only; anything else is rejected before it reaches the service. */
-export const IdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, "Invalid id");
+/** Opaque ids only; anything else is rejected before it reaches the service. One pattern for every route. */
+export { IdSchema } from "@/server/core/ids";
 
 export const MAX_BODY_BYTES = 64 * 1024;
 
@@ -109,27 +109,18 @@ export async function readJson<S extends z.ZodType>(request: Request, schema: S)
   return parseWith(schema, payload);
 }
 
-function cookieValue(request: Request, name: string): string | undefined {
-  const header = request.headers.get("cookie");
-  if (!header) return undefined;
-  for (const part of header.split(";")) {
-    const index = part.indexOf("=");
-    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
-  }
-  return undefined;
-}
-
 /**
  * Identity recorded in the audit log, derived with the same rules as the rate limiter (W10): the address is
  * only known behind a trusted proxy (the Nth `x-forwarded-for` entry from the right, strictly parsed); without
  * one it is recorded as "unknown" because the header is client-controlled. The id is a digest of the
- * limiter's client key (verified address, else the first-party cookie, else a header fingerprint), so raw
- * user agents or cookies are never stored.
+ * limiter's client key: the verified address, else the client id the MIDDLEWARE verified (signed cookie) and forwarded
+ * in an internal header it strips from incoming requests, else the shared anonymous identity. The raw cookie is never
+ * trusted here, so the stream cap, the create budget and the audit "who" cannot be chosen by the caller (@fix F1-2).
  */
 export function clientFromRequest(request: Request): RouteClient {
   const env = getEnv();
   const ip = getClientIp(request.headers, { trustedProxy: env.trustedProxy, hops: parseHops(process.env.TRUSTED_PROXY_HOPS) });
-  const cookie = cookieValue(request, CLIENT_ID_COOKIE);
-  const key = ip !== "unknown" ? `ip:${ip}` : isValidClientId(cookie) ? `cid:${cookie}` : `fp:${headerFingerprint(request.headers)}`;
+  const verified = request.headers.get(CLIENT_ID_HEADER) ?? undefined;
+  const key = ip !== "unknown" ? `ip:${ip}` : isValidClientId(verified) ? `cid:${verified}` : ANONYMOUS_KEY;
   return { id: createHash("sha256").update(key).digest("hex").slice(0, 16), ip };
 }

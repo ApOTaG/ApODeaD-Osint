@@ -1,8 +1,9 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import { describe, expect, it, vi } from "vitest";
 import {
   backoffDelay,
   buildEventsUrl,
+  classifyHttpStatus,
   createSseClient,
   type EventSourceLike,
   type SseStatus,
@@ -15,6 +16,8 @@ class FakeEventSource implements EventSourceLike {
   onmessage: ((ev: MessageEvent<string>) => void) | null = null;
   onerror: ((ev: Event) => void) | null = null;
   onactivity: (() => void) | null = null;
+  status = 0;
+  retryAfterMs: number | undefined = undefined;
   closed = false;
   constructor(readonly url: string) {
     FakeEventSource.instances.push(this);
@@ -248,6 +251,93 @@ describe("createSseClient", () => {
     expect(t.statuses.at(-1)).toBe("error");
     expect(t.timers).toHaveLength(0);
     expect(FakeEventSource.instances).toHaveLength(2);
+  });
+
+  describe("HTTP status handling", () => {
+    it("classifies statuses", () => {
+      expect([404, 403, 401, 410, 400].map((s) => classifyHttpStatus(s))).toEqual(Array(5).fill("fatal"));
+      expect([408, 425, 429, 500, 502, 503].map((s) => classifyHttpStatus(s))).toEqual(Array(6).fill("retry"));
+      expect([undefined, 0, 200].map((s) => classifyHttpStatus(s))).toEqual(Array(3).fill("unknown"));
+    });
+
+    it.each([404, 403, 401, 410])("%i on the first connect fails fast after ONE request", (status) => {
+      const t = setup();
+      t.es().readyState = 2;
+      t.es().status = status;
+      t.es().fail();
+      expect(t.statuses.at(-1)).toBe("error");
+      expect(t.timers).toHaveLength(0);
+      expect(FakeEventSource.instances).toHaveLength(1);
+    });
+
+    it("also fails fast on a 404 after the stream had been open (the investigation is gone)", () => {
+      const t = setup();
+      t.es().open();
+      t.es().send(wave(1));
+      t.es().fail(); // server closed, readyState still not an HTTP error
+      t.timers.shift()?.fn();
+      t.es().readyState = 2;
+      t.es().status = 404;
+      t.es().fail();
+      expect(t.statuses.at(-1)).toBe("error");
+      expect(FakeEventSource.instances).toHaveLength(2);
+    });
+
+    it.each([429, 503, 408, 502])(
+      "%i on the first connect retries with backoff and is not permanent after maxClosedBeforeOpen tries",
+      (status) => {
+        const t = setup({ maxClosedBeforeOpen: 3 });
+        for (let i = 0; i < 6; i++) {
+          t.es().readyState = 2;
+          t.es().status = status;
+          t.es().fail();
+          expect(t.statuses.at(-1)).toBe("connecting");
+          t.timers.shift()?.fn();
+        }
+        expect(FakeEventSource.instances).toHaveLength(7);
+        t.es().open();
+        t.es().send(wave(1));
+        expect(t.statuses.at(-1)).toBe("live");
+        expect(t.events).toEqual([1]);
+      },
+    );
+
+    it("honours Retry-After as the minimum reconnect delay", () => {
+      const t = setup();
+      t.es().readyState = 2;
+      t.es().status = 429;
+      t.es().retryAfterMs = 12000;
+      t.es().fail();
+      expect(t.timers).toHaveLength(1);
+      expect(t.timers[0]?.ms).toBe(12000);
+    });
+
+    it("still ends in error once maxAttempts consecutive transient failures are used up", () => {
+      const t = setup({ backoff: { maxAttempts: 3 } });
+      for (let i = 0; i < 3; i++) {
+        t.es().readyState = 2;
+        t.es().status = 503;
+        t.es().fail();
+        t.timers.shift()?.fn();
+      }
+      t.es().readyState = 2;
+      t.es().status = 503;
+      t.es().fail();
+      expect(t.statuses.at(-1)).toBe("error");
+    });
+
+    it("retries a 200 that was not an event stream (CONNECTING, status 200) up to maxAttempts", () => {
+      const t = setup({ backoff: { maxAttempts: 2 }, maxClosedBeforeOpen: 1 });
+      for (let i = 0; i < 2; i++) {
+        t.es().status = 200;
+        t.es().fail();
+        expect(t.statuses.at(-1)).toBe("connecting");
+        t.timers.shift()?.fn();
+      }
+      t.es().status = 200;
+      t.es().fail();
+      expect(t.statuses.at(-1)).toBe("error");
+    });
   });
 
   it("does not treat a CLOSED error after the stream opened as fatal", () => {

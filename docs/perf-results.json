@@ -1,0 +1,217 @@
+{
+  "measuredOn": "Windows 11, Chromium 156 (Playwright), production build, DEMO_MODE=1, 1440x900",
+  "landing": {
+    "runs": [
+      {
+        "cls": 0.003140432098765432,
+        "lcp": 344,
+        "fcp": 300,
+        "longTaskMs": 0,
+        "ttfb": 15.300000000745058
+      },
+      {
+        "cls": 0.003140432098765432,
+        "lcp": 360,
+        "fcp": 160,
+        "longTaskMs": 54,
+        "ttfb": 15.5
+      },
+      {
+        "cls": 0.003140432098765432,
+        "lcp": 336,
+        "fcp": 156,
+        "longTaskMs": 0,
+        "ttfb": 14.5
+      }
+    ],
+    "fcpMs": 160,
+    "lcpMs": 344,
+    "cls": 0.0031,
+    "longTaskMs": 0,
+    "ttfbMs": 15
+  },
+  "graph5k_swiftshader": {
+    "mode": "headless (SwiftShader)",
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "loadToFirstRenderMs": 1177,
+    "arrangingAtLoad": true,
+    "layoutSettled": true,
+    "layoutSettleWaitMs": 10,
+    "whileArranging": {
+      "idle": {
+        "name": "arranging idle",
+        "frames": 45,
+        "avgFps": 22.9,
+        "medianFrameMs": 16.7,
+        "p95FrameMs": 200,
+        "maxFrameMs": 383.3,
+        "over33ms": 12
+      },
+      "hover": {
+        "name": "arranging hover sweep",
+        "frames": 261,
+        "avgFps": 3.4,
+        "medianFrameMs": 283.3,
+        "p95FrameMs": 566.6,
+        "maxFrameMs": 866.6,
+        "over33ms": 261
+      },
+      "pan": {
+        "name": "arranging pan (drag)",
+        "frames": 443,
+        "avgFps": 4.7,
+        "medianFrameMs": 183.4,
+        "p95FrameMs": 350,
+        "maxFrameMs": 2666.5,
+        "over33ms": 443
+      },
+      "zoom": {
+        "name": "arranging zoom (wheel)",
+        "frames": 86,
+        "avgFps": 3.3,
+        "medianFrameMs": 233.3,
+        "p95FrameMs": 866.7,
+        "maxFrameMs": 1233.3,
+        "over33ms": 68
+      }
+    },
+    "afterSettle": {
+      "idle": {
+        "name": "settled idle",
+        "frames": 97,
+        "avgFps": 24.5,
+        "medianFrameMs": 16.7,
+        "p95FrameMs": 150,
+        "maxFrameMs": 216.7,
+        "over33ms": 25
+      },
+      "hover": {
+        "name": "settled hover sweep",
+        "frames": 123,
+        "avgFps": 59.5,
+        "medianFrameMs": 16.7,
+        "p95FrameMs": 16.8,
+        "maxFrameMs": 33.4,
+        "over33ms": 0
+      },
+      "pan": {
+        "name": "settled pan (drag)",
+        "frames": 275,
+        "avgFps": 9.2,
+        "medianFrameMs": 116.6,
+        "p95FrameMs": 200,
+        "maxFrameMs": 1366.7,
+        "over33ms": 218
+      },
+      "zoom": {
+        "name": "settled zoom (wheel)",
+        "frames": 87,
+        "avgFps": 5.2,
+        "medianFrameMs": 183.4,
+        "p95FrameMs": 383.3,
+        "maxFrameMs": 816.6,
+        "over33ms": 70
+      }
+    },
+    "glWarnings": [
+      "GL_INVALID_OPERATION: glDrawArraysInstanced: Active draw buffers with missing fragment shader outputs.",
+      "GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels",
+      "GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)"
+    ],
+    "longTasks": 420,
+    "maxLongTaskMs": 2719,
+    "cls": 0.0034,
+    "heapMb": 117
+  },
+  "graph5k_gpu": {
+    "mode": "headed (GPU)",
+    "renderer": "ANGLE (AMD, AMD Radeon(TM) Graphics (0x00001638) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "loadToFirstRenderMs": 4183,
+    "arrangingAtLoad": true,
+    "layoutSettled": true,
+    "layoutSettleWaitMs": 22490,
+    "whileArranging": {
+      "idle": {
+        "name": "arranging idle",
+        "frames": 166,
+        "avgFps": 82.4,
+        "medianFrameMs": 7,
+        "p95FrameMs": 34.8,
+        "maxFrameMs": 90.3,
+        "over33ms": 16
+      },
+      "hover": {
+        "name": "arranging hover sweep",
+        "frames": 239,
+        "avgFps": 48,
+        "medianFrameMs": 7,
+        "p95FrameMs": 69.4,
+        "maxFrameMs": 270.8,
+        "over33ms": 38
+      },
+      "pan": {
+        "name": "arranging pan (drag)",
+        "frames": 331,
+        "avgFps": 50.6,
+        "medianFrameMs": 7,
+        "p95FrameMs": 62.6,
+        "maxFrameMs": 243.1,
+        "over33ms": 55
+      },
+      "zoom": {
+        "name": "arranging zoom (wheel)",
+        "frames": 220,
+        "avgFps": 25.6,
+        "medianFrameMs": 27.8,
+        "p95FrameMs": 125,
+        "maxFrameMs": 194.5,
+        "over33ms": 104
+      }
+    },
+    "afterSettle": {
+      "idle": {
+        "name": "settled idle",
+        "frames": 289,
+        "avgFps": 144,
+        "medianFrameMs": 6.9,
+        "p95FrameMs": 7,
+        "maxFrameMs": 7.1,
+        "over33ms": 0
+      },
+      "hover": {
+        "name": "settled hover sweep",
+        "frames": 160,
+        "avgFps": 144,
+        "medianFrameMs": 6.9,
+        "p95FrameMs": 7,
+        "maxFrameMs": 8.5,
+        "over33ms": 0
+      },
+      "pan": {
+        "name": "settled pan (drag)",
+        "frames": 253,
+        "avgFps": 76.2,
+        "medianFrameMs": 7,
+        "p95FrameMs": 76.3,
+        "maxFrameMs": 187.5,
+        "over33ms": 15
+      },
+      "zoom": {
+        "name": "settled zoom (wheel)",
+        "frames": 346,
+        "avgFps": 76.9,
+        "medianFrameMs": 7,
+        "p95FrameMs": 69.4,
+        "maxFrameMs": 145.8,
+        "over33ms": 29
+      }
+    },
+    "glWarnings": [
+      "GL_INVALID_OPERATION: glDrawArraysInstanced: Active draw buffers with missing fragment shader outputs."
+    ],
+    "longTasks": 175,
+    "maxLongTaskMs": 2993,
+    "cls": 0.0034,
+    "heapMb": 137
+  }
+}

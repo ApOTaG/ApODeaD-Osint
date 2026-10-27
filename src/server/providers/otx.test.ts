@@ -1,4 +1,4 @@
-// @part W04 Providers C: AlienVault OTX | author: writer-04
+// @part W04 Providers C: AlienVault OTX | author: writer-04 | integrated: I1
 import { describe, expect, it } from "vitest";
 import type { HttpClient, HttpResponse } from "../core/http";
 import { edgeKey, nodeKey, type ProviderOutput } from "../core/types";
@@ -7,7 +7,8 @@ import passiveDns from "./__fixtures__/otx/passive_dns.json";
 import urlList from "./__fixtures__/otx/url_list.json";
 import ipPassiveDns from "./__fixtures__/otx/ip_passive_dns.json";
 import { isBlockedIp } from "../core/ssrf";
-import { buildOtxEndpoints, createOtxProvider, hostType, otxProvider, type AddressPolicy, parseOtxPassiveDns, parseOtxUrlList } from "./otx";
+import { buildOtxEndpoints, createOtxProvider, otxProvider, parseOtxPassiveDns, parseOtxUrlList } from "./otx";
+import { classifyHost as hostType, type AddressPolicy } from "./shared";
 
 /** Fixtures use reserved documentation addresses, which the strict policy blocks: tests lift exactly those ranges. */
 const DOC_RANGES = [/^192\.0\.2\./, /^198\.51\.100\./, /^203\.0\.113\./, /^2001:db8:/];

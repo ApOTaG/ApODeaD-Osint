@@ -1,9 +1,9 @@
-// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02
+// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02 | integrated: I1
 import { z } from "zod";
 import { HttpError } from "../core/http";
 import type { EntityRef, ProviderOutput } from "../core/types";
-import { normalizeHostname } from "./doh";
-import { buildCertificateOutput, sanitizeIssuer, toIsoUtc, type CertRecord } from "./crtsh";
+import { buildCertificateOutput, sanitizeIssuer, toIsoUtc, type CertRecord } from "./ctBuilder";
+import { normalizeHostname } from "./shared";
 import type { Provider, ProviderContext } from "./types";
 
 const PAGE_SIZE = 100;

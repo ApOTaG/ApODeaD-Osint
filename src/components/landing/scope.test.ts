@@ -25,6 +25,13 @@ describe("statement validation", () => {
     expect(isStatementValid("123456789")).toBe(false);
     expect(isStatementValid("1234567890")).toBe(true);
   });
+  // @fix Q1-7 | author: fixer-01
+  it("ignores invisible characters and needs five letters or digits", () => {
+    expect(isStatementValid("\u00a0\u200b".repeat(10))).toBe(false);
+    expect(isStatementValid("..........")).toBe(false);
+    expect(isStatementValid("ab\u200bcd\u200b")).toBe(false);
+    expect(isStatementValid("Ticket\u00a0SEC-1")).toBe(true);
+  });
   it("caps at 1000 characters", () => {
     expect(isStatementValid("a".repeat(1000))).toBe(true);
     expect(isStatementValid("a".repeat(1001))).toBe(false);

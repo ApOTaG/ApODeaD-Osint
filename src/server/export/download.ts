@@ -1,9 +1,11 @@
-// @part W10 export/report/diff/security headers | author: writer-10
+// @part W10 export/report/diff/security headers | author: writer-10 | integrated: I1
 import { z } from "zod";
+import { toApiError } from "@/server/core/errors";
+import { IdSchema } from "@/server/core/ids";
 import type { ApiError } from "@/server/core/types";
 
-/** Investigation ids are opaque slugs; reject anything else before it reaches the service. */
-export const InvestigationIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/, "Invalid investigation id");
+/** Investigation ids are opaque slugs (same pattern as every other route); reject anything else before the service. */
+export const InvestigationIdSchema = IdSchema;
 
 const NO_SNIFF_HEADERS = {
   "X-Content-Type-Options": "nosniff",
@@ -16,6 +18,12 @@ export function apiError(status: number, code: string, message: string, extra?: 
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", ...NO_SNIFF_HEADERS, ...extra },
   });
+}
+
+/** Every thrown value leaves through the shared mapping (AppError/HttpError keep their status, the rest is a generic 500). */
+export function errorToResponse(error: unknown): Response {
+  const { status, body } = toApiError(error);
+  return apiError(status, body.error.code, body.error.message);
 }
 
 export function jsonResponse(payload: unknown): Response {

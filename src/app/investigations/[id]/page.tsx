@@ -1,9 +1,8 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvestigationView } from "@/components/investigation/InvestigationView";
-
-const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+import { ID_PATTERN } from "@/server/core/ids";
 
 type PageProps = { params: Promise<{ id: string }> };
 

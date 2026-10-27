@@ -5,6 +5,7 @@ import {
   ApiClientError,
   cancelInvestigation,
   combineSignals,
+  createRequestSignal,
   REQUEST_TIMEOUT_MS,
   SNAPSHOT_TIMEOUT_MS,
   createInvestigation,
@@ -266,5 +267,47 @@ describe("timeout budgets and the AbortSignal fallback", () => {
     const already = new AbortController();
     already.abort();
     expect(combineSignals(already.signal, 60_000, false).aborted).toBe(true);
+  });
+});
+
+describe("fallback timer hygiene (no AbortSignal.timeout)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("createRequestSignal.dispose clears the pending timer and the listeners on the caller signal", () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const removed = vi.spyOn(controller.signal, "removeEventListener");
+    const request = createRequestSignal(controller.signal, 15_000, false);
+    expect(vi.getTimerCount()).toBe(1);
+    request.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(removed).toHaveBeenCalled();
+    controller.abort();
+    expect(request.signal.aborted).toBe(false); // detached after disposal
+  });
+
+  it("a finished request leaves no timer behind when the platform has no AbortSignal.timeout", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("AbortSignal", Object.assign(function () {}, { timeout: undefined, any: undefined }));
+    mockFetch(() => json({ items: [] }));
+    // AbortController is untouched; only the static helpers are missing, like on an old browser.
+    await listInvestigations();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("a failed request (HTTP error or network error) also releases the timer", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("AbortSignal", Object.assign(function () {}, { timeout: undefined, any: undefined }));
+    mockFetch(() => json({ error: { code: "not_found", message: "nope" } }, 404));
+    await expect(listInvestigations()).rejects.toMatchObject({ status: 404 });
+    expect(vi.getTimerCount()).toBe(0);
+    mockFetch(() => {
+      throw new TypeError("offline");
+    });
+    await expect(listInvestigations()).rejects.toMatchObject({ code: "network_error" });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

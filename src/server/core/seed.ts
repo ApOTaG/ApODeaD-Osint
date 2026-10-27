@@ -1,9 +1,11 @@
-// @part W01 Security core + HTTP resilience | author: writer-01
+// @part W01 Security core + HTTP resilience | author: writer-01 | integrated: I1
 /**
  * Seed classification and refusal policy. The product assesses organizations and network infrastructure only:
  * personal email addresses and person-like names are refused, and so is anything that points at private,
  * loopback, link-local, reserved or otherwise non-public space. Server-authoritative (the client has a hint only).
  */
+import { isKnownOrgName, ORG_WORDS } from "./orgWords";
+import { isPublicSuffix } from "./publicSuffix";
 import { domainToASCII } from "node:url";
 import { normalizeValue, type EntityRef, type SeedType } from "./types";
 import {
@@ -51,6 +53,7 @@ const INTERNAL_TLDS: ReadonlySet<string> = new Set([
 const ORG_SUFFIXES: ReadonlySet<string> = new Set([
   "inc", "incorporated", "llc", "ltd", "limited", "gmbh", "corp", "corporation", "company", "plc", "llp",
   "srl", "spa", "pty", "oyj", "sarl", "aps", "asa", "ltda", "pvt", "ohg", "bhd", "jsc", "pjsc", "ooo", "kft",
+  "mbh", "zrt", "sro", "ehf", "vof", "gbr",
 ]);
 
 /**
@@ -59,6 +62,7 @@ const ORG_SUFFIXES: ReadonlySet<string> = new Set([
  */
 const AMBIGUOUS_ORG_SUFFIXES: ReadonlySet<string> = new Set([
   "ag", "co", "sa", "sas", "bv", "nv", "lp", "oy", "ab", "kk", "ug", "kg", "sl", "ou", "se",
+  "cv", "eg", "ev", "doo",
 ]);
 
 /** TLDs no passive source can resolve. */
@@ -77,6 +81,14 @@ const PERSON_MESSAGE =
   "This looks like a personal name (or an organization written without a legal suffix). ApODeaD Osint maps " +
   "organization and network infrastructure only. For an organization, add its legal suffix (for example Inc, LLC, Ltd) " +
   "or prefix it with org:";
+// @fix Q1-8 | author: fixer-01
+const PERSON_MESSAGE_EXPLICIT =
+  "This looks like a personal name; the org: prefix does not change that. ApODeaD Osint maps organization and " +
+  "network infrastructure only. If it is a company, write its legal suffix (for example org:Name Ltd).";
+// @fix N3 | author: fixer-01
+const PUBLIC_SUFFIX_MESSAGE =
+  "This is a public suffix shared by many unrelated owners (such as co.uk or github.io), not one organization's domain. " +
+  "Enter a name under it, for example example.co.uk.";
 const DOCUMENTATION_MESSAGE =
   "Documentation ranges (TEST-NET, 2001:db8::/32, documentation ASNs) have no public data. Enable demo mode to explore them.";
 const NOT_PUBLIC_ADDRESS_MESSAGE =
@@ -187,6 +199,8 @@ function classifyDomain(host: string): SeedClassification {
   if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(tld)) {
     return refuse("invalid", "The domain must end in a valid top-level domain.");
   }
+  // @fix N3 | author: fixer-01 A bare public suffix (co.uk, com.pl, github.io, amazonaws.com) belongs to nobody in particular.
+  if (isPublicSuffix(ascii)) return refuse("invalid", PUBLIC_SUFFIX_MESSAGE);
   return accept("domain", "domain", ascii);
 }
 
@@ -217,12 +231,23 @@ function classifyOrganization(name: string, explicit: boolean): SeedClassificati
   if (!/^[\p{L}\p{N}\p{M} .,&'’()\-/+]+$/u.test(value)) {
     return refuse("invalid", "Organization names contain unsupported characters.");
   }
-  if (!explicit) {
-    const tokens = value.split(" ");
-    const orgLike = tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "");
-    if (!orgLike) {
-      const personLike = tokens.length >= 2 && tokens.length <= 4 && tokens.every((t) => /^\p{L}[\p{L}'’-]*$/u.test(t));
-      if (personLike) return refuse("person_name", PERSON_MESSAGE);
+  // @fix Q1-8 | author: fixer-01 Path-like names ("../../etc/passwd") are never organizations.
+  if (value.includes("..") || /\/{2,}|^\/|\/$|[./]\/|\/[.]/.test(value)) {
+    return refuse("invalid", "Organization names contain unsupported characters.");
+  }
+  const tokens = value.split(" ");
+  // @fix F1-6 | author: fixer-01 "Procter & Gamble Co": a title-case "Co" closes a two-party "X & Y" company name.
+  const ampersandCo = tokens.length >= 4 && tokens.includes("&") && (tokens[tokens.length - 1] ?? "").toLowerCase() === "co";
+  const orgLike = (tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "")) || ampersandCo;
+  // @fix Q1-8 | author: fixer-01 The person-name guard also applies after the `org:` prefix; a legal suffix is the confirmation.
+  const allWords = tokens.every((t) => /^\p{L}[\p{L}'’-]*$/u.test(t));
+  // After `org:` a name that contains a business word ("Acme Systems", "The Linux Foundation") is taken as written;
+  // any other 2-4 word all-letter name reads as a person and needs a legal suffix.
+  const businessWord = explicit && (tokens.some((t) => ORG_WORDS.has(t.toLowerCase())) || isKnownOrgName(value));
+  const personLike = allWords && tokens.length >= 2 && tokens.length <= 4 && !businessWord;
+  if (!orgLike) {
+    if (personLike) return refuse("person_name", explicit ? PERSON_MESSAGE_EXPLICIT : PERSON_MESSAGE);
+    if (!explicit) {
       return refuse(
         "invalid",
         "Could not recognize this as a domain, IP, CIDR, ASN or organization. Organizations need a legal suffix (Inc, LLC, Ltd, GmbH...) or the org: prefix.",
@@ -266,7 +291,8 @@ export interface ClassifySeedOptions {
 
 /**
  * Server-authoritative seed classification. The person/organization guard is advisory (a heuristic on names), not an
- * identity check: `org:` and corporate suffixes are taken at face value.
+ * identity check: corporate suffixes are taken at face value, and `org:` only waives the suffix for single words and
+ * names with a business word (a 2-4 word personal-looking name stays refused).
  */
 export function classifySeed(input: string, opts: ClassifySeedOptions = {}): SeedClassification {
   const mode: Mode = { docs: opts.allowDocumentation === true };

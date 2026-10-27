@@ -1,4 +1,4 @@
-// @part W10 export/report/diff/security headers | author: writer-10
+// @part W10 export/report/diff/security headers | author: writer-10 | integrated: I2
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 // Needs per-request rendering anyway: the CSP nonce from middleware only applies to dynamically rendered pages.
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = { title: "Compare runs - ApODeaD Osint", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Compare runs", robots: { index: false, follow: false } };
 
 export default async function DiffPage({ params }: { params: Promise<{ id: string }> }) {
   const parsed = InvestigationIdSchema.safeParse((await params).id);
@@ -21,7 +21,7 @@ export default async function DiffPage({ params }: { params: Promise<{ id: strin
   const { investigation } = found;
 
   return (
-    <main id="main" className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl px-4 py-8 focus-own sm:px-6">
       <Link
         href={`/investigations/${encodeURIComponent(investigation.id)}`}
         className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-md text-sm text-muted hover:text-fg focus-visible:ring-2 focus-visible:ring-primary-hover"

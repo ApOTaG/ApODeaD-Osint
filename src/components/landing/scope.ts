@@ -43,8 +43,10 @@ export const SCOPE_OPTIONS: readonly ScopeOption[] = [
 ];
 
 export function isStatementValid(statement: string): boolean {
-  const n = statement.trim().length;
-  return n >= MIN_STATEMENT_LENGTH && n <= MAX_STATEMENT_LENGTH;
+  // @fix Q1-7 | author: fixer-01 Same rule as the server: invisible characters do not count, 5 letters or digits are needed.
+  const visible = statement.replace(/[\p{Cf}\p{Cc}]/gu, "").replace(/[\p{Z}\s]+/gu, " ").trim();
+  const n = visible.length;
+  return n >= MIN_STATEMENT_LENGTH && statement.length <= MAX_STATEMENT_LENGTH && (visible.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 5;
 }
 
 export function isScopeComplete(basis: ScopeBasis | null, statement: string, confirmed: boolean): boolean {

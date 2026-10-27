@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type {
   GraphEdge,
@@ -10,12 +10,15 @@ import type {
 import type { EventSourceLike } from "@/lib/sse/client";
 import {
   applyEventBatch,
+  ensureNodeEvidence,
   flushPendingEvents,
   flushReplayDerived,
   getEdgeSeq,
   getNodeSeq,
   getSnapshotSeq,
   indexEvidence,
+  needsNodeEvidence,
+  nodeCountOf,
   rebuildProviders,
   resetGraphStore,
   setSseOverridesForTests,
@@ -173,6 +176,24 @@ describe("event application", () => {
       retryable: true,
     });
     expect(useGraphStore.getState().wave).toBe(2);
+  });
+
+  it("settles a provider when the final progress count arrives after the last finished event (engine order)", () => {
+    const entity = { type: "domain" as const, value: "acme.example" };
+    const s = useGraphStore.getState();
+    s.applyEvent({ ...base(1), type: "provider.progress", provider: "crtsh", done: 0, total: 1, found: 0 });
+    s.applyEvent({ ...base(2), type: "provider.started", provider: "crtsh", wave: 1, entity });
+    s.applyEvent({ ...base(3), type: "provider.finished", provider: "crtsh", entity, found: 4, fromCache: false });
+    expect(useGraphStore.getState().providers.crtsh?.status).toBe("running");
+    s.applyEvent({ ...base(4), type: "provider.progress", provider: "crtsh", done: 1, total: 1, found: 4 });
+    expect(useGraphStore.getState().providers.crtsh).toMatchObject({ status: "done", done: 1, total: 1 });
+    // The next wave raises the total again: the card goes back to running until that work completes.
+    s.applyEvent({ ...base(5), type: "provider.progress", provider: "crtsh", done: 1, total: 2, found: 4 });
+    expect(useGraphStore.getState().providers.crtsh?.status).toBe("running");
+    // A failed provider is not resurrected by a progress event.
+    s.applyEvent({ ...base(6), type: "provider.failed", provider: "rdap", error: "x", retryable: true, status: "failed" });
+    s.applyEvent({ ...base(7), type: "provider.progress", provider: "rdap", done: 1, total: 1, found: 0 });
+    expect(useGraphStore.getState().providers.rdap?.status).toBe("failed");
   });
 
   it("counts found from finished events when no progress is reported", () => {
@@ -643,5 +664,120 @@ describe("flush cost", () => {
     flushReplayDerived();
     unsub();
     expect(listener).toHaveBeenCalledTimes(22); // derived state computed on demand, not per cursor change
+  });
+});
+
+describe("nodeCountOf", () => {
+  it("counts the records the store produces and follows additions", () => {
+    useGraphStore.setState({ nodes: { a: node("a"), b: node("b") } });
+    expect(nodeCountOf(useGraphStore.getState().nodes)).toBe(2);
+    applyEventBatch([nodeAdded(1, node("c"))]);
+    expect(nodeCountOf(useGraphStore.getState().nodes)).toBe(3);
+    applyEventBatch([{ ...base(2), type: "node.updated", node: node("c", { confidence: 0.1 }) }]);
+    expect(nodeCountOf(useGraphStore.getState().nodes)).toBe(3);
+  });
+});
+
+describe("lazy node evidence", () => {
+  const evidence = (id: string) => ({ id, about: ["domain:a"], source: "doh", observedAt: TS, snippet: id });
+
+  async function loadWith(nodes: GraphNode[], routes: (url: string) => Response | Promise<Response>) {
+    const fetchMock = vi.fn(async (url: string) => {
+      if (url === "/api/investigations/inv1") {
+        return jsonResponse({ investigation: record(), snapshot: { nodes, edges: [], evidence: [] } });
+      }
+      return routes(url);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    setSseOverridesForTests({ createEventSource: (url) => new FakeSource(url) });
+    await useGraphStore.getState().load("inv1");
+    return fetchMock;
+  }
+
+  it("does nothing without a loaded investigation or for unknown nodes and nodes without evidence", async () => {
+    expect(needsNodeEvidence("a")).toBe(false);
+    await expect(ensureNodeEvidence("a")).resolves.toBe(true);
+    const fetchMock = await loadWith([node("a"), node("b", { evidenceCount: 2 })], () => jsonResponse({ items: [] }));
+    expect(needsNodeEvidence("a")).toBe(false); // evidenceCount 0
+    expect(needsNodeEvidence("nope")).toBe(false);
+    await ensureNodeEvidence("a");
+    await ensureNodeEvidence("nope");
+    expect(fetchMock).toHaveBeenCalledTimes(1); // only the snapshot
+  });
+
+  it("fetches one node's evidence from the dedicated endpoint, stores it and does not ask again", async () => {
+    const fetchMock = await loadWith([node("a", { evidenceCount: 2 })], (url) =>
+      url === "/api/investigations/inv1/nodes/a/evidence" ? jsonResponse({ items: [evidence("e1"), evidence("e2")] }) : jsonResponse({}, 404),
+    );
+    expect(needsNodeEvidence("a")).toBe(true);
+    await expect(ensureNodeEvidence("a")).resolves.toBe(true);
+    expect(useGraphStore.getState().evidence.a?.map((e) => e.id)).toEqual(["e1", "e2"]);
+    expect(needsNodeEvidence("a")).toBe(false);
+    await ensureNodeEvidence("a");
+    expect(fetchMock).toHaveBeenCalledTimes(2); // snapshot + one evidence request
+  });
+
+  it("shares one request between concurrent callers", async () => {
+    const fetchMock = await loadWith([node("a", { evidenceCount: 1 })], () => jsonResponse({ items: [evidence("e1")] }));
+    await Promise.all([ensureNodeEvidence("a"), ensureNodeEvidence("a"), ensureNodeEvidence("a")]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("refetches when the node's evidenceCount grows, but not for a snapshot that already has everything", async () => {
+    let served = [evidence("e1")];
+    const fetchMock = await loadWith([node("a", { evidenceCount: 1 })], () => jsonResponse({ items: served }));
+    await ensureNodeEvidence("a");
+    served = [evidence("e1"), evidence("e2")];
+    applyEventBatch([{ ...base(1), type: "node.updated", node: node("a", { evidenceCount: 2 }) }]);
+    expect(needsNodeEvidence("a")).toBe(true);
+    await ensureNodeEvidence("a");
+    expect(useGraphStore.getState().evidence.a).toHaveLength(2);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+
+    useGraphStore.setState((s) => ({ evidence: { ...s.evidence, a: [evidence("e1"), evidence("e2"), evidence("e3")] } }));
+    applyEventBatch([{ ...base(2), type: "node.updated", node: node("a", { evidenceCount: 3 }) }]);
+    expect(needsNodeEvidence("a")).toBe(false); // already complete
+  });
+
+  it("does not retry a capped list forever: the server may hold fewer records than evidenceCount", async () => {
+    const fetchMock = await loadWith([node("a", { evidenceCount: 80 })], () => jsonResponse({ items: [evidence("e1")] }));
+    await ensureNodeEvidence("a");
+    expect(needsNodeEvidence("a")).toBe(false);
+    await ensureNodeEvidence("a");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("reports failure without caching it, so the next call retries", async () => {
+    let fail = true;
+    const fetchMock = await loadWith([node("a", { evidenceCount: 1 })], () =>
+      fail ? jsonResponse({ error: { code: "internal", message: "boom" } }, 500) : jsonResponse({ items: [evidence("e1")] }),
+    );
+    await expect(ensureNodeEvidence("a")).resolves.toBe(false);
+    expect(useGraphStore.getState().evidence.a).toBeUndefined();
+    expect(needsNodeEvidence("a")).toBe(true);
+    fail = false;
+    await expect(ensureNodeEvidence("a")).resolves.toBe(true);
+    expect(useGraphStore.getState().evidence.a).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("drops a response that arrives after another investigation was loaded", async () => {
+    let release: (r: Response) => void = () => undefined;
+    await loadWith([node("a", { evidenceCount: 1 })], () => new Promise<Response>((r) => (release = r)));
+    const pending = ensureNodeEvidence("a");
+    resetGraphStore();
+    release(jsonResponse({ items: [evidence("late")] }));
+    await pending;
+    expect(useGraphStore.getState().evidence).toEqual({});
+  });
+
+  it("no longer downloads the whole snapshot after waves or at the end of a run", async () => {
+    const fetchMock = await loadWith([node("a")], () => jsonResponse({}, 404));
+    FakeSource.last?.onopen?.(new Event("open"));
+    FakeSource.last?.emit({ ...base(1), type: "wave.finished", wave: 1, nodes: 1, edges: 0 });
+    FakeSource.last?.emit({ ...base(2), type: "investigation.finished", status: "finished", nodes: 1, edges: 0 });
+    flushPendingEvents();
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

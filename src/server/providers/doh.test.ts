@@ -1,4 +1,4 @@
-// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02
+// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02 | integrated: I1
 import { describe, expect, it } from "vitest";
 import { HttpError } from "../core/http";
 import type { EntityRef } from "../core/types";
@@ -29,18 +29,16 @@ import {
   type StubReply,
 } from "./__fixtures__/w02-testkit";
 import {
-  canonicalIp,
-  classifyHost,
   createDohProvider,
   decodeCaa,
   decodeTxt,
   dohProvider,
-  normalizeHostname,
   parseDohResponse,
   parseMx,
   parseSoa,
   parseSpf,
 } from "./doh";
+import { canonicalIpInfo, classifyHost, normalizeHostname } from "./shared";
 
 const cf = (name: string, type: string): string => `https://cloudflare-dns.com/dns-query?name=${name}&type=${type}`;
 const goog = (name: string, type: string): string => `https://dns.google/resolve?name=${name}&type=${type}`;
@@ -354,7 +352,7 @@ describe("DoH parsing helpers", () => {
     expect(parseMx("x mail.a.example")).toBeNull();
   });
 
-  it("normalizeHostname / classifyHost / canonicalIp", () => {
+  it("normalizeHostname / classifyHost / canonicalIpInfo", () => {
     expect(normalizeHostname("WWW.Example.COM.")).toBe("www.example.com");
     for (const bad of ["", "localhost", "*.a.example", "a b.example", "a@b.example", "192.0.2.1", "-a.example", `${"a".repeat(64)}.example`]) {
       expect(normalizeHostname(bad), bad).toBeNull();
@@ -363,8 +361,8 @@ describe("DoH parsing helpers", () => {
     expect(classifyHost("www.example.com")).toBe("subdomain");
     expect(classifyHost("example.co.uk")).toBe("domain");
     expect(classifyHost("www.example.co.uk")).toBe("subdomain");
-    expect(canonicalIp("2606:4700:0:0:0:0:0:1111")).toEqual({ ip: "2606:4700::1111", family: 6 });
-    expect(canonicalIp(" 8.8.8.8 ")).toEqual({ ip: "8.8.8.8", family: 4 });
-    for (const bad of ["nope", "1.2.3", "0177.0.0.1", "2130706433", "[::1]", "fe80::1%eth0", ""]) expect(canonicalIp(bad), bad).toBeNull();
+    expect(canonicalIpInfo("2606:4700:0:0:0:0:0:1111")).toEqual({ ip: "2606:4700::1111", family: 6 });
+    expect(canonicalIpInfo(" 8.8.8.8 ")).toEqual({ ip: "8.8.8.8", family: 4 });
+    for (const bad of ["nope", "1.2.3", "0177.0.0.1", "2130706433", "[::1]", "fe80::1%eth0", ""]) expect(canonicalIpInfo(bad), bad).toBeNull();
   });
 });

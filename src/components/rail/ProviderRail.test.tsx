@@ -1,0 +1,129 @@
+// @vitest-environment jsdom
+// @part I2 frontend integration | author: integrator-02
+import "@/test-utils/dom";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Profiler } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useGraphStore } from "@/lib/stores/graph-store";
+import { makeNode, provider, seedStore } from "@/test-utils/fixtures";
+import { ProviderRail } from "./ProviderRail";
+
+const card = (id: string) => document.querySelector<HTMLElement>(`[data-provider="${id}"]`) as HTMLElement;
+
+beforeEach(() => {
+  seedStore({
+    providers: [
+      provider("doh", { status: "done", done: 4, total: 4, found: 12 }),
+      provider("crtsh", { status: "running", done: 1, total: 4, found: 3 }),
+      provider("urlscan", { status: "rate_limited", found: 0, lastError: "429 from upstream", retryable: true }),
+      provider("github", { status: "failed", lastError: "boom", retryable: true }),
+      provider("otx", { status: "failed", lastError: "needs a key", retryable: false }),
+      provider("rdap"),
+    ],
+  });
+});
+
+describe("ProviderRail", () => {
+  it("shows skeletons and a waiting label before any provider reports", () => {
+    seedStore();
+    render(<ProviderRail />);
+    expect(screen.getByText("Waiting")).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Provider status" }).getAttribute("aria-busy")).toBe("true");
+    expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
+  });
+
+  it("renders one card per provider with its status chip and found count, sorted by id", () => {
+    render(<ProviderRail />);
+    const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(["crt.sh", "DNS over HTTPS", "GitHub", "AlienVault OTX", "RDAP", "urlscan.io"]);
+    expect(within(card("doh")).getByText("Done")).toBeTruthy();
+    expect(within(card("crtsh")).getByText("Running")).toBeTruthy();
+    expect(within(card("crtsh")).getByText("1 / 4 lookups")).toBeTruthy();
+    expect(within(card("urlscan")).getByText("Rate limited")).toBeTruthy();
+    expect(within(card("github")).getByText("Failed")).toBeTruthy();
+    expect(within(card("rdap")).getByText("Queued")).toBeTruthy();
+    expect(within(card("doh")).getByText("12")).toBeTruthy();
+    expect(within(card("urlscan")).getByText("429 from upstream")).toBeTruthy();
+    // doh done + github failed + otx failed = 3 settled of 6
+    expect(screen.getByText("3/6 settled")).toBeTruthy();
+  });
+
+  it("offers retry only for retryable failed or rate-limited providers", () => {
+    render(<ProviderRail />);
+    expect(within(card("github")).getByRole("button", { name: "Retry GitHub" })).toBeTruthy();
+    expect(within(card("urlscan")).getByRole("button", { name: "Retry urlscan.io" })).toBeTruthy();
+    expect(within(card("otx")).queryByRole("button")).toBeNull(); // retryable: false
+    expect(within(card("doh")).queryByRole("button")).toBeNull();
+    expect(within(card("crtsh")).queryByRole("button")).toBeNull();
+  });
+
+  it("the retry button calls the store action with the provider id and is disabled while the request runs", async () => {
+    let finish: () => void = () => undefined;
+    const retryProvider = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    useGraphStore.setState({ retryProvider });
+    const user = userEvent.setup();
+    render(<ProviderRail />);
+
+    const button = within(card("github")).getByRole("button", { name: "Retry GitHub" }) as HTMLButtonElement;
+    await user.click(button);
+    expect(retryProvider).toHaveBeenCalledExactlyOnceWith("github");
+    expect(button.disabled).toBe(true);
+    await act(async () => finish());
+    expect(button.disabled).toBe(false);
+  });
+
+  it("tells the user when the retry could not be started", async () => {
+    useGraphStore.setState({ retryProvider: vi.fn(() => Promise.reject(new Error("503"))) });
+    const user = userEvent.setup();
+    render(<ProviderRail />);
+    await user.click(within(card("urlscan")).getByRole("button", { name: "Retry urlscan.io" }));
+    expect((await within(card("urlscan")).findByRole("alert")).textContent).toBe("Retry could not be started.");
+  });
+
+  it("announces a real status transition once, and stays silent while a replay is shown", () => {
+    render(<ProviderRail />);
+    const status = () => screen.getAllByRole("status")[0] as HTMLElement;
+    expect(status().textContent).toBe("");
+
+    act(() => {
+      useGraphStore.setState((s) => ({ providers: { ...s.providers, rdap: provider("rdap", { status: "done", found: 2 }) } }));
+    });
+    expect(status().textContent).toContain("RDAP");
+
+    act(() => {
+      useGraphStore.setState((s) => ({
+        replayCursor: 3,
+        providers: { ...s.providers, rdap: provider("rdap", { status: "failed", lastError: "x", retryable: true }) },
+      }));
+    });
+    expect(status().textContent).not.toContain("failed");
+  });
+});
+
+describe("ProviderRail render isolation", () => {
+  it("does not re-render when nodes stream in, a node is hovered or selected, or filters change", () => {
+    let commits = 0;
+    render(
+      <Profiler id="rail" onRender={() => (commits += 1)}>
+        <ProviderRail />
+      </Profiler>,
+    );
+    const baseline = commits;
+
+    act(() => {
+      useGraphStore.setState((s) => ({ nodes: { ...s.nodes, a: makeNode("a") } }));
+      useGraphStore.setState((s) => ({ nodes: { ...s.nodes, b: makeNode("b") } }));
+      useGraphStore.getState().hover("a");
+      useGraphStore.getState().select("b");
+      useGraphStore.getState().setFilters({ minConfidence: 0.5 });
+      useGraphStore.setState((s) => ({ events: [...s.events] }));
+    });
+    expect(commits).toBe(baseline);
+
+    act(() => {
+      useGraphStore.setState((s) => ({ providers: { ...s.providers, crtsh: { ...s.providers.crtsh!, done: 2 } } }));
+    });
+    expect(commits).toBeGreaterThan(baseline);
+  });
+});

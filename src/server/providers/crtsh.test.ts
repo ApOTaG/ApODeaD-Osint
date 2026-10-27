@@ -1,9 +1,10 @@
-// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02
+// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02 | integrated: I1
 import { describe, expect, it } from "vitest";
 import type { EntityRef } from "../core/types";
 import acmeRows from "./__fixtures__/crtsh/acme-demo.json";
 import { assertOutputInvariants, collect, findEdges, findEntities, makeCtx, stubHttp } from "./__fixtures__/w02-testkit";
-import { crtshProvider, crtshRowsToCerts, parseCrtshBody, sanitizeIssuer, scopeCertName, toIsoUtc } from "./crtsh";
+import { sanitizeIssuer, scopeCertName, toIsoUtc } from "./ctBuilder";
+import { crtshProvider, crtshRowsToCerts, parseCrtshBody } from "./crtsh";
 
 const DOMAIN = "acme-demo.example";
 const URL_ = "https://crt.sh/?q=%25.acme-demo.example&output=json";

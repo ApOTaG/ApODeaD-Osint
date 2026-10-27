@@ -96,6 +96,15 @@ describe("classifySharedInfra", () => {
     expect(classifySharedInfra(node("netblock", "192.0.2.0/24", { name: "Cloudflare", org: "Fastly" })).shared).toBe(false);
   });
 
+  // @fix Q1-1 | author: fixer-01
+  it("treats InternetDB cdn/cloud tags on an IP as shared infrastructure without any ASN", () => {
+    expect(classifySharedInfra(node("ip", "104.18.26.120", { tags: ["cdn"] }))).toMatchObject({ shared: true, kind: "cdn" });
+    expect(classifySharedInfra(node("ip", "104.18.26.120", { tags: ["Cloud", "self-signed"] }))).toMatchObject({ shared: true, kind: "cloud" });
+    expect(classifySharedInfra({ ...node("ip", "104.18.26.121"), tags: ["cdn"] })).toMatchObject({ shared: true, kind: "cdn" });
+    expect(classifySharedInfra(node("ip", "192.0.2.1", { tags: ["self-signed", "eol-os"] })).shared).toBe(false);
+    expect(classifySharedInfra(node("ip", "192.0.2.1", { tags: "cdn" })).shared).toBe(false);
+  });
+
   it("knows the fictional Demo CDN stand-in (demo data only, private-use ASN 64502)", () => {
     const v = classifySharedInfra(node("asn", "AS64502"));
     expect(v).toMatchObject({ shared: true, kind: "cdn", provider: "Demo CDN (fictional stand-in)" });

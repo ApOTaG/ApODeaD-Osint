@@ -1,4 +1,4 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { TriangleAlert } from "lucide-react";
@@ -72,7 +72,7 @@ export function InvestigationView({ investigationId }: { investigationId: string
           <ProviderRail />
         </aside>
 
-        <main id="main" className="relative min-h-0 min-w-0 flex-1" aria-label="Graph workspace">
+        <main id="main" tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 focus-own" aria-label="Graph workspace">
           <SigmaCanvas />
           <NodeDrawer />
           {error ? (

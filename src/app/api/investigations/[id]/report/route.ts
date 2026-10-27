@@ -1,8 +1,10 @@
-// @part W10 export/report/diff/security headers | author: writer-10
+// @part W10 export/report/diff/security headers | author: writer-10 | integrated: I1 | integrated: I1
 import { z } from "zod";
+import { loadDemoReferenceDate } from "@/server/engine/fixtures";
 import { getService } from "@/server/engine/service";
-import { apiError, describeIssues, downloadResponse, InvestigationIdSchema, safeFilename } from "@/server/export/download";
+import { apiError, describeIssues, downloadResponse, errorToResponse, InvestigationIdSchema, safeFilename } from "@/server/export/download";
 import { buildReport } from "@/server/export/report";
+import { buildObservations } from "@/server/graph/observations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,12 +21,19 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
     const found = await getService().get(params.data.id);
     if (!found) return apiError(404, "not_found", "Investigation not found.");
     const now = new Date();
-    const report = buildReport(found.investigation, found.snapshot, now);
+    // Demo data is anchored to the manifest's reference date; observations must be judged at that instant.
+    const reference = found.investigation.config.demo ? await loadDemoReferenceDate() : null;
+    const report = buildReport(
+      found.investigation,
+      found.snapshot,
+      now,
+      reference ? { buildObservations: (snapshot) => buildObservations(snapshot, reference) } : {},
+    );
     const filename = (ext: string) => safeFilename(`${found.investigation.seed}-report`, ext, now);
     return query.data.format === "html"
       ? downloadResponse(report.html, "text/html; charset=utf-8", filename("html"))
       : downloadResponse(report.markdown, "text/markdown; charset=utf-8", filename("md"));
-  } catch {
-    return apiError(500, "internal_error", "Report generation failed.");
+  } catch (error) {
+    return errorToResponse(error);
   }
 }

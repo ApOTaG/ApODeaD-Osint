@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { AppError } from "@/server/core/errors";
 import { getService } from "@/server/engine/service";
+import { getCreateBudget } from "@/server/security/createBudget";
 import { clientFromRequest, errorResponse, json, parseWith, readJson } from "../_lib/request";
 
 export const runtime = "nodejs";
@@ -34,7 +35,17 @@ export async function POST(request: Request): Promise<Response> {
       if (error instanceof AppError && error.status !== 403) service.recordRejection(client, `create: ${error.code}`);
       throw error;
     }
-    return json(await service.create(body, client), 201);
+    // @fix F1-3 | author: fixer-01 Only accepted creations use the 5/min budget; refusals and typos never do.
+    const budget = getCreateBudget();
+    const allowance = budget.check(client.id);
+    if (!allowance.allowed) {
+      const response = errorResponse(new AppError("rate_limited", "Too many investigations started. Please retry later.", 429));
+      response.headers.set("Retry-After", String(allowance.retryAfterSec));
+      return response;
+    }
+    const record = await service.create(body, client);
+    budget.record(client.id);
+    return json(record, 201);
   } catch (error) {
     return errorResponse(error);
   }

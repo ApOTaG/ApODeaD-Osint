@@ -191,10 +191,33 @@ describe("detectSeed: organizations", () => {
   ])("accepts %s", (input, normalized) => {
     expect(detectSeed(input)).toEqual({ kind: "organization", normalized });
   });
-  it("accepts the explicit org: prefix, even for person-like names", () => {
+  // @fix N3 | author: fixer-01
+  it("flags a bare public suffix with its own reason and still detects names under it", () => {
+    for (const input of ["co.uk", "com.pl", "github.io", "amazonaws.com", "vercel.app", "*.github.io"]) {
+      expect(detectSeed(input), input).toEqual({ kind: "invalid", reason: "public_suffix" });
+    }
+    expect(detectSeed("example.co.uk")).toEqual({ kind: "domain", normalized: "example.co.uk" });
+    expect(detectSeed("acme.github.io")).toEqual({ kind: "domain", normalized: "acme.github.io" });
+  });
+
+  // @fix N1 | author: fixer-01
+  it("surname-prone words do not turn a person-like name into an organization after org:", () => {
+    for (const input of ["org:Samantha Power", "org:Danielle Steel", "org:Emily Post", "org:Anna Packard", "org:Tom Cable"]) {
+      expect(detectSeed(input), input).toEqual({ kind: "person" });
+    }
+    for (const input of ["org:Red Hat", "org:Hewlett Packard", "org:Deutsche Telekom"]) {
+      expect(detectSeed(input).kind, input).toBe("organization");
+    }
+  });
+
+  // @fix Q1-8 | author: fixer-01
+  it("accepts the explicit org: prefix for single words and business names, but not for person-like names", () => {
     expect(detectSeed("org:Cloudflare")).toEqual({ kind: "organization", normalized: "Cloudflare" });
-    expect(detectSeed("ORG: John Smith")).toEqual({ kind: "organization", normalized: "John Smith" });
     expect(detectSeed("organization: Acme")).toEqual({ kind: "organization", normalized: "Acme" });
+    expect(detectSeed("org:Acme Systems")).toEqual({ kind: "organization", normalized: "Acme Systems" });
+    expect(detectSeed("ORG: John Smith")).toEqual({ kind: "person" });
+    expect(detectSeed("org:John Smith LLC")).toEqual({ kind: "organization", normalized: "John Smith LLC" });
+    expect(detectSeed("org:../../etc/passwd").kind).toBe("invalid");
   });
   it("only counts a legal suffix at the end of a multi-word name", () => {
     expect(detectSeed("Corp Acme").kind).toBe("person");

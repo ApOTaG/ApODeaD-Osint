@@ -1,4 +1,4 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import {
   abortableSleep,
   createFixtureProvider,
   fixtureFileName,
+  loadDemoReferenceDate,
   offlineHttp,
   sanitizeFixtureValue,
   seededRandom,
@@ -139,5 +140,35 @@ describe("createFixtureProvider", () => {
 
   it("offlineHttp refuses every request", async () => {
     await expect(offlineHttp.get("https://dns.google/resolve?name=x")).rejects.toBeInstanceOf(HttpError);
+  });
+});
+
+describe("loadDemoReferenceDate", () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "apodead-ref-"));
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("reads referenceDate from the bundled demo manifest", async () => {
+    expect((await loadDemoReferenceDate())?.toISOString()).toBe("2026-06-01T12:00:00.000Z");
+  });
+
+  it("returns null for a missing or malformed manifest (callers fall back to now)", async () => {
+    expect(await loadDemoReferenceDate(join(root, "nope"))).toBeNull();
+    writeFileSync(join(root, "manifest.json"), "{not json");
+    expect(await loadDemoReferenceDate(root)).toBeNull();
+    const other = mkdtempSync(join(tmpdir(), "apodead-ref-"));
+    try {
+      writeFileSync(join(other, "manifest.json"), JSON.stringify({ referenceDate: "yesterday" }));
+      expect(await loadDemoReferenceDate(other)).toBeNull();
+    } finally {
+      rmSync(other, { recursive: true, force: true });
+    }
+  });
+
+  it("parses a valid manifest from any root", async () => {
+    writeFileSync(join(root, "manifest.json"), JSON.stringify({ referenceDate: "2030-01-02T03:04:05.000Z" }));
+    expect((await loadDemoReferenceDate(root))?.toISOString()).toBe("2030-01-02T03:04:05.000Z");
   });
 });

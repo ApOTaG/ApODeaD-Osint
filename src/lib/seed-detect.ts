@@ -11,6 +11,8 @@ import {
   parseIPv4,
   parseIPv6,
 } from "@/server/core/ssrf";
+import { isKnownOrgName, ORG_WORDS } from "@/server/core/orgWords";
+import { isPublicSuffix } from "@/server/core/publicSuffix";
 import { normalizeValue, SEED_TYPES, type SeedType } from "@/server/core/types";
 
 /**
@@ -26,6 +28,8 @@ export type SeedInvalidReason =
   /** Documentation/example ranges and ASNs: refused in live mode, usable in demo mode only. */
   | "documentation"
   | "single_word"
+  /** @fix N3 | author: fixer-01 co.uk, com.pl, github.io ...: a suffix many owners share, not a domain of one. */
+  | "public_suffix"
   | "too_long"
   | "multiline";
 
@@ -163,6 +167,7 @@ function classifyDomain(host: string): SeedDetection {
   if (INTERNAL_TLDS.has(tld)) return invalid("private_target");
   if (UNRESOLVABLE_TLDS.has(tld)) return invalid("unrecognized");
   if (!/^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/.test(tld)) return invalid("unrecognized");
+  if (isPublicSuffix(ascii)) return invalid("public_suffix"); // @fix N3 | author: fixer-01
   return accept("domain", normalizeValue("domain", ascii));
 }
 
@@ -207,14 +212,18 @@ function classifyOrganization(name: string, explicit: boolean): SeedDetection {
   if (value.length > MAX_ORG_LENGTH) return invalid("too_long");
   if (value.length < 2 || !/\p{L}/u.test(value)) return invalid("unrecognized");
   if (!/^[\p{L}\p{N}\p{M} .,&'’()\-/+]+$/u.test(value)) return invalid("unrecognized");
-  if (!explicit) {
-    const tokens = value.split(" ");
-    const orgLike = tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "");
-    if (!orgLike) {
-      const personLike = tokens.length >= 2 && tokens.length <= 4 && tokens.every((t) => /^\p{L}[\p{L}'’-]*$/u.test(t));
-      if (personLike) return { kind: "person" };
-      return invalid(tokens.length === 1 ? "single_word" : "unrecognized");
-    }
+  // @fix Q1-8 | author: fixer-01 Mirrors the server: path-like names are never organizations.
+  if (value.includes("..") || /\/{2,}|^\/|\/$|[./]\/|\/[.]/.test(value)) return invalid("unrecognized");
+  const tokens = value.split(" ");
+  // @fix F1-6 | author: fixer-01 Mirrors the server: a title-case "Co" closes a two-party "X & Y" company name.
+  const ampersandCo = tokens.length >= 4 && tokens.includes("&") && (tokens[tokens.length - 1] ?? "").toLowerCase() === "co";
+  const orgLike = (tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "")) || ampersandCo;
+  if (!orgLike) {
+    // The person-name guard also applies after `org:`, except for names with a business word ("Acme Systems").
+    const businessWord = explicit && (tokens.some((t) => ORG_WORDS.has(t.toLowerCase())) || isKnownOrgName(value));
+    const personLike = tokens.length >= 2 && tokens.length <= 4 && tokens.every((t) => /^\p{L}[\p{L}'’-]*$/u.test(t)) && !businessWord;
+    if (personLike) return { kind: "person" };
+    if (!explicit) return invalid(tokens.length === 1 ? "single_word" : "unrecognized");
   }
   return accept("organization", value);
 }

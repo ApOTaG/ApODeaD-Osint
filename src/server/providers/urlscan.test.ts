@@ -1,11 +1,12 @@
-// @part W04 Providers C: URLScan.io | author: writer-04
+// @part W04 Providers C: URLScan.io | author: writer-04 | integrated: I1
 import { describe, expect, it } from "vitest";
 import { HttpError, type HttpClient, type HttpResponse } from "../core/http";
 import { edgeKey, nodeKey, type ProviderOutput } from "../core/types";
 import type { ProviderContext } from "./types";
 import searchFixture from "./__fixtures__/urlscan/search.json";
 import { isBlockedIp } from "../core/ssrf";
-import { buildUrlscanQuery, createUrlscanProvider, parseUrlscanSearch, urlscanProvider, type AddressPolicy } from "./urlscan";
+import { buildUrlscanQuery, createUrlscanProvider, parseUrlscanSearch, urlscanProvider } from "./urlscan";
+import type { AddressPolicy } from "./shared";
 
 /** Fixtures use reserved documentation addresses, which the strict policy blocks: tests lift exactly those ranges. */
 const DOC_RANGES = [/^192\.0\.2\./, /^198\.51\.100\./, /^203\.0\.113\./, /^2001:db8:/];

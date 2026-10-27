@@ -1,9 +1,11 @@
-// @part W10 export/report/diff/security headers | author: writer-10
+// @part W10 export/report/diff/security headers | author: writer-10 | integrated: I1
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { config, middleware } from "./middleware";
+import { cookieSecret, signClientId } from "./server/security/clientCookie";
+import { newClientId } from "./server/security/clientRateLimit";
 
 const page = (path = "/", headers: Record<string, string> = {}) => new NextRequest(`http://localhost${path}`, { headers });
 const api = (path: string, init: { method?: string; ip?: string; headers?: Record<string, string> } = {}) =>
@@ -13,6 +15,10 @@ const api = (path: string, init: { method?: string; ip?: string; headers?: Recor
   });
 
 afterEach(() => vi.unstubAllEnvs());
+
+// @fix Q1-3 | author: fixer-01
+const SESSION_SECRET = "test-session-secret-0123456789";
+const signed = (id: string = newClientId()): string => `apo_cid=${signClientId(id, cookieSecret(SESSION_SECRET))}`;
 
 const read = (rel: string): string => readFileSync(resolve(import.meta.dirname, rel), "utf8");
 
@@ -30,9 +36,15 @@ describe("middleware: pages", () => {
     expect(res.headers.get("cross-origin-opener-policy")).toBe("same-origin");
   });
 
-  it("HSTS includeSubDomains only when HSTS_INCLUDE_SUBDOMAINS=1", () => {
-    vi.stubEnv("HSTS_INCLUDE_SUBDOMAINS", "1");
-    expect(middleware(page()).headers.get("strict-transport-security")).toBe("max-age=63072000; includeSubDomains");
+  it("HSTS includeSubDomains only when HSTS_INCLUDE_SUBDOMAINS is on (same flag syntax as every other boolean env)", () => {
+    for (const on of ["1", "true", "YES", " on "]) {
+      vi.stubEnv("HSTS_INCLUDE_SUBDOMAINS", on);
+      expect(middleware(page()).headers.get("strict-transport-security"), on).toBe("max-age=63072000; includeSubDomains");
+    }
+    for (const off of ["0", "false", "", "maybe"]) {
+      vi.stubEnv("HSTS_INCLUDE_SUBDOMAINS", off);
+      expect(middleware(page()).headers.get("strict-transport-security"), off).toBe("max-age=63072000");
+    }
   });
 
   it("forwards the CSP on the REQUEST headers (the only place Next reads the nonce from)", () => {
@@ -62,16 +74,20 @@ describe("middleware: pages", () => {
     expect(middleware(page()).headers.get("content-security-policy")).not.toContain("'unsafe-eval'");
   });
 
-  it("issues a random first-party client-id cookie once, and keeps an existing one", () => {
+  it("issues a signed first-party client-id cookie once, and keeps a valid existing one", () => {
+    vi.stubEnv("SESSION_SECRET", SESSION_SECRET);
     const first = middleware(page());
     const set = first.headers.get("set-cookie") ?? "";
-    expect(set).toMatch(/^apo_cid=[A-Za-z0-9_-]{22};/);
+    expect(set).toMatch(/^apo_cid=[A-Za-z0-9_-]{22}\.[A-Za-z0-9_-]{22};/);
     expect(set).toMatch(/HttpOnly/i);
     expect(set).toMatch(/SameSite=strict/i);
     expect(set).not.toMatch(/Secure/i); // http request
     expect(set).not.toMatch(/Max-Age|Expires/i); // session cookie
-    const again = middleware(page("/", { cookie: "apo_cid=AAAAAAAAAAAAAAAAAAAAAA" }));
+    const again = middleware(page("/", { cookie: signed() }));
     expect(again.headers.get("set-cookie")).toBeNull();
+    // A bare, forged or tampered value is not an identity: a fresh signed cookie replaces it.
+    expect(middleware(page("/", { cookie: "apo_cid=AAAAAAAAAAAAAAAAAAAAAA" })).headers.get("set-cookie")).toMatch(/^apo_cid=[A-Za-z0-9_-]{22}\./);
+    expect(middleware(page("/", { cookie: `${signed()}x` })).headers.get("set-cookie")).toMatch(/^apo_cid=/);
   });
 });
 
@@ -126,17 +142,19 @@ describe("middleware: api", () => {
     for (let i = 0; i < 20; i += 1) expect(middleware(api("/api/health", { ip: "198.51.100.60" })).status).toBe(200);
   });
 
-  it("stricter bucket: 6th POST /api/investigations is rejected", () => {
+  it("stricter bucket: the 31st POST /api/investigations ATTEMPT in a minute is rejected (valid creations are budgeted by the route)", () => {
     vi.stubEnv("TRUSTED_PROXY", "1");
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "1000");
     const ip = "198.51.100.70";
-    for (let i = 0; i < 5; i += 1) expect(middleware(api("/api/investigations", { method: "POST", ip })).status).toBe(200);
+    for (let i = 0; i < 30; i += 1) expect(middleware(api("/api/investigations", { method: "POST", ip })).status).toBe(200);
     expect(middleware(api("/api/investigations", { method: "POST", ip })).status).toBe(429);
   });
 
   it("encoded /api paths are limited and get the api CSP too", () => {
     vi.stubEnv("TRUSTED_PROXY", "1");
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "1000");
     const ip = "198.51.100.90";
-    for (let i = 0; i < 5; i += 1) middleware(api("/%61pi/investigations", { method: "POST", ip }));
+    for (let i = 0; i < 30; i += 1) middleware(api("/%61pi/investigations", { method: "POST", ip }));
     const res = middleware(api("/%61pi/investigations", { method: "POST", ip }));
     expect(res.status).toBe(429);
     expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
@@ -145,9 +163,10 @@ describe("middleware: api", () => {
   it("without a trusted proxy a spoofed x-forwarded-for neither helps nor hurts other clients", () => {
     vi.stubEnv("TRUSTED_PROXY", "");
     vi.stubEnv("RATE_LIMIT_PER_MIN", "2");
-    const client = (id: string, spoof: string) => api("/api/spoof", { ip: spoof, headers: { cookie: `apo_cid=${id}` } });
-    const a = "AAAAAAAAAAAAAAAAAAAAAA";
-    const b = "BBBBBBBBBBBBBBBBBBBBBB";
+    vi.stubEnv("SESSION_SECRET", SESSION_SECRET);
+    const client = (cookie: string, spoof: string) => api("/api/spoof", { ip: spoof, headers: { cookie } });
+    const a = signed();
+    const b = signed();
     expect(middleware(client(a, "10.0.0.1")).status).toBe(200);
     expect(middleware(client(a, "10.0.0.2")).status).toBe(200);
     expect(middleware(client(a, "10.0.0.3")).status).toBe(429); // same cookie: spoofing the header earns nothing
@@ -251,5 +270,91 @@ describe("matcher", () => {
     expect(pattern.test("/_next/static/chunks/a.js")).toBe(false);
     expect(pattern.test("/_next/image")).toBe(false);
     expect(pattern.test("/favicon.ico")).toBe(false);
+  });
+});
+
+// @fix Q1-10, Q1-14 | author: fixer-01
+describe("non-indexable app and static asset headers", () => {
+  it("sends X-Robots-Tag on pages, API responses, refusals and rate-limit answers", () => {
+    expect(middleware(page()).headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(middleware(api("/api/health", { ip: "198.51.100.150" })).headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(middleware(page("/", { host: "evil.example" })).headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    vi.stubEnv("TRUSTED_PROXY", "1");
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "1");
+    middleware(api("/api/providers", { ip: "198.51.100.151" }));
+    const limited = middleware(api("/api/providers", { ip: "198.51.100.151" }));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  // @fix F1-2 | author: fixer-01
+  it("forwards the VERIFIED client id (or anon) in an internal header and drops a client-supplied one", () => {
+    vi.stubEnv("SESSION_SECRET", SESSION_SECRET);
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "1000");
+    vi.stubEnv("TRUSTED_PROXY", "1"); // identify by address so these requests stay out of the shared anonymous bucket
+    const id = newClientId();
+    const cookie = `apo_cid=${signClientId(id, cookieSecret(SESSION_SECRET))}`;
+    const forwarded = (res: Response): string | null => res.headers.get("x-middleware-request-x-apo-client");
+    for (const make of [(h: Record<string, string>) => api("/api/providers", { ip: "198.51.100.160", headers: h }), (h: Record<string, string>) => page("/", h)]) {
+      expect(forwarded(middleware(make({ cookie })))).toBe(id);
+      expect(forwarded(middleware(make({ "x-apo-client": id })))).toBe("anon"); // spoofed header, no cookie
+      expect(forwarded(middleware(make({ cookie: "apo_cid=AAAAAAAAAAAAAAAAAAAAAA.BBBBBBBBBBBBBBBBBBBBBB", "x-apo-client": id })))).toBe("anon");
+      expect(forwarded(middleware(make({ cookie, "x-apo-client": "BBBBBBBBBBBBBBBBBBBBBB" })))).toBe(id);
+    }
+  });
+
+  // @fix F1-5 | author: fixer-01
+  it("marks the cookie Secure behind TLS: https URL, trusted x-forwarded-proto, or an https APP_URL", () => {
+    vi.stubEnv("SESSION_SECRET", SESSION_SECRET);
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "1000");
+    const setCookie = (req: NextRequest) => middleware(req).headers.get("set-cookie") ?? "";
+    expect(setCookie(page("/"))).not.toMatch(/Secure/i);
+    expect(setCookie(new NextRequest("https://localhost/"))).toMatch(/Secure/i);
+    expect(setCookie(page("/", { "x-forwarded-proto": "https" }))).not.toMatch(/Secure/i); // not trusted
+    vi.stubEnv("TRUSTED_PROXY", "1");
+    expect(setCookie(page("/", { "x-forwarded-proto": "https, http" }))).toMatch(/Secure/i);
+    expect(setCookie(page("/", { "x-forwarded-proto": "http" }))).not.toMatch(/Secure/i);
+    vi.stubEnv("TRUSTED_PROXY", "");
+    vi.stubEnv("APP_URL", "https://osint.example.org");
+    expect(setCookie(page("/"))).toMatch(/Secure/i);
+  });
+
+  it("ships a robots.txt that disallows everything", () => {
+    const robots = read("../public/robots.txt");
+    expect(robots).toMatch(/^User-agent: \*$/m);
+    expect(robots).toMatch(/^Disallow: \/$/m);
+  });
+
+  it("adds nosniff, CORP and noindex to /_next/static through next.config headers", async () => {
+    const { default: nextConfig } = await import("../next.config");
+    const rules = (await nextConfig.headers?.()) ?? [];
+    const rule = rules.find((r) => r.source === "/_next/static/:path*");
+    const byKey = Object.fromEntries((rule?.headers ?? []).map((h) => [h.key, h.value]));
+    expect(byKey["X-Content-Type-Options"]).toBe("nosniff");
+    expect(byKey["Cross-Origin-Resource-Policy"]).toBe("same-origin");
+    expect(byKey["X-Robots-Tag"]).toBe("noindex, nofollow");
+  });
+});
+
+// @fix Q1-3 | author: fixer-01
+describe("middleware: cookie rotation cannot lock other clients out", () => {
+  it("forged and rotated cookies fall into the shared anonymous bucket, a signed cookie keeps its own", () => {
+    vi.stubEnv("TRUSTED_PROXY", "");
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "2");
+    vi.stubEnv("SESSION_SECRET", SESSION_SECRET);
+    const attacker = (): NextRequest => api("/api/rotate", { ip: "10.9.9.9", headers: { cookie: `apo_cid=${newClientId()}` } });
+    let refused = 0;
+    for (let i = 0; i < 40; i += 1) if (middleware(attacker()).status === 429) refused += 1;
+    expect(refused).toBe(40 - 2 * 3); // ANON_MULTIPLIER x 2 per minute, shared by every unsigned caller
+    const victim = api("/api/rotate", { ip: "10.9.9.10", headers: { cookie: signed() } });
+    expect(middleware(victim).status).toBe(200);
+  });
+
+  it("stops handing out cookies once the process-wide issuance budget is spent", () => {
+    vi.stubEnv("RATE_LIMIT_PER_MIN", "1");
+    vi.stubEnv("SESSION_SECRET", SESSION_SECRET);
+    let issued = 0;
+    for (let i = 0; i < 30; i += 1) if (middleware(page("/")).headers.get("set-cookie")) issued += 1;
+    expect(issued).toBeLessThanOrEqual(5); // limiter state is shared with earlier tests in this file, so only the cap is asserted
   });
 });

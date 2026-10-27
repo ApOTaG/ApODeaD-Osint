@@ -1,4 +1,4 @@
-// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02
+// @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02 | integrated: I1
 import { z } from "zod";
 import { HttpError } from "../core/http";
 import {
@@ -12,66 +12,9 @@ import {
   type ProviderEdge,
   type ProviderOutput,
 } from "../core/types";
-import { formatIPv6, isBlockedIp, parseIPv4, parseIPv6 } from "../core/ssrf";
+import { canonicalIpInfo, classifyHost, isGlobalUnicastV6, normalizeHostname, strictAddressPolicy } from "./shared";
+import type { AddressPolicy } from "./shared";
 import type { Provider, ProviderContext } from "./types";
-
-// ---------------------------------------------------------------------------
-// Shared host / IP helpers (also used by crtsh, certspotter and rdap)
-// ---------------------------------------------------------------------------
-
-const LABEL = "[a-z0-9_](?:[a-z0-9_-]{0,61}[a-z0-9_])?";
-const HOSTNAME_RE = new RegExp(`^(?:${LABEL}\\.)+(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$`);
-
-/** Two-label public suffixes that must not be mistaken for a registrable domain. */
-const TWO_LABEL_SUFFIXES: ReadonlySet<string> = new Set([
-  "co.uk", "org.uk", "ac.uk", "gov.uk", "me.uk", "com.au", "net.au", "org.au", "co.nz", "co.jp",
-  "com.br", "co.in", "co.za", "com.cn", "com.mx", "com.tr", "com.sg", "co.kr",
-]);
-
-/**
- * Lower-cases, strips one trailing dot and validates an LDH-style hostname with at least two labels.
- * Returns null for anything else (wildcards, IPs, emails, single labels, over-long names).
- */
-export function normalizeHostname(raw: string): string | null {
-  const v = raw.trim().toLowerCase().replace(/\.$/, "");
-  if (v.length === 0 || v.length > 253) return null;
-  if (!HOSTNAME_RE.test(v)) return null;
-  if (/^\d+(?:\.\d+)*$/.test(v)) return null;
-  return v;
-}
-
-/** Heuristic node type for a bare hostname: registrable domain vs. host below one. */
-export function classifyHost(host: string): "domain" | "subdomain" {
-  const labels = host.split(".");
-  if (labels.length <= 2) return "domain";
-  const lastTwo = labels.slice(-2).join(".");
-  return TWO_LABEL_SUFFIXES.has(lastTwo) && labels.length === 3 ? "domain" : "subdomain";
-}
-
-/**
- * True for IPv6 inside the global unicast block 2000::/3, the only space that can hold an ordinary public host. This
- * rejects IPv4-mapped (`::ffff:8.8.8.8`), IPv4-compatible, ULA, link-local and multicast forms even when the embedded
- * IPv4 address would be public, so one host never appears twice (as IPv4 and as mapped IPv6).
- */
-export function isGlobalUnicastV6(ip: string): boolean {
-  const groups = parseIPv6(ip);
-  return groups !== null && ((groups[0] ?? 0) & 0xe000) === 0x2000;
-}
-
-/** What a provider may place in the graph: the real SSRF/public-space policy by default (see core/ssrf). */
-export interface AddressPolicy {
-  isBlockedIp(ip: string): boolean;
-}
-
-export const publicAddressPolicy: AddressPolicy = { isBlockedIp };
-
-/** Canonical text of a strict IPv4/IPv6 literal (RFC 5952 for v6), or null for anything else. */
-export function canonicalIp(raw: string): { ip: string; family: 4 | 6 } | null {
-  const text = raw.trim();
-  if (parseIPv4(text) !== null) return { ip: text, family: 4 };
-  const groups = parseIPv6(text);
-  return groups ? { ip: formatIPv6(groups), family: 6 } : null;
-}
 
 // ---------------------------------------------------------------------------
 // DoH response parsing (Cloudflare JSON format; Google's `resolve` API is identical)
@@ -333,7 +276,7 @@ function processResponse(
         if (qtype !== "A" && qtype !== "AAAA") break;
         if (a.type !== RR_TYPES[qtype] || !names.has(owner)) break;
         // Canonicalize first so alternative spellings (0:0:0:0:0:ffff:a00:1, ::a00:1, ...) cannot dodge the policy.
-        const addr = canonicalIp(a.data);
+        const addr = canonicalIpInfo(a.data);
         if (!addr || addr.family !== (qtype === "A" ? 4 : 6) || (addr.family === 6 && !isGlobalUnicastV6(addr.ip)) || policy.isBlockedIp(addr.ip)) break;
         const ip: EntityRef = { type: "ip", value: addr.ip };
         const from = hostRef(owner, entity);
@@ -507,7 +450,7 @@ export interface DohOptions {
 }
 
 export function createDohProvider(options: DohOptions = {}): Provider {
-  const policy = options.policy ?? publicAddressPolicy;
+  const policy = options.policy ?? strictAddressPolicy;
   return {
     id: "doh",
     label: "DNS over HTTPS",

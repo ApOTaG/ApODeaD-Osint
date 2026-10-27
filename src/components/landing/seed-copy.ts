@@ -18,6 +18,7 @@ export const INVALID_MESSAGE: Readonly<Record<SeedInvalidReason, string>> = {
   unrecognized: "Enter a domain, IP, CIDR, ASN or organization name, for example Acme Corp Ltd.",
   private_target: "Private, loopback and reserved addresses are out of scope. Only public infrastructure can be assessed.",
   documentation: "Documentation and example ranges have no public data. They can only be used in demo mode.",
+  public_suffix: "That is a public suffix shared by many owners (like co.uk or github.io). Enter a name under it, for example example.co.uk.",
   single_word: "Add a legal suffix (Inc, Ltd, GmbH, ...) or prefix the name with org: to search an organization.",
   too_long: "That is too long to be a valid target.",
   multiline: "Enter a single target on one line.",

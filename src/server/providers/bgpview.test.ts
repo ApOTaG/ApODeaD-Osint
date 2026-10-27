@@ -1,5 +1,5 @@
-// @part W03 Providers B: BGPView | author: writer-03
-import { describe, expect, it, vi } from "vitest";
+// @part W03 Providers B: BGPView | author: writer-03 | integrated: I1
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpError } from "../core/http";
 import type { HttpClient, HttpResponse } from "../core/http";
 import { EvidenceSchema, ProviderOutputSchema, edgeKey, nodeKey } from "../core/types";
@@ -17,7 +17,8 @@ import {
   parseAsnPrefixes,
   parseIpLookup,
 } from "./bgpview";
-import { createRipestatProvider, publicAddressPolicy } from "./ripestat";
+import { createRipestatProvider } from "./ripestat";
+import { strictAddressPolicy } from "./shared";
 import networkInfo from "./__fixtures__/ripestat/network-info.json";
 import asOverview from "./__fixtures__/ripestat/as-overview.json";
 
@@ -131,6 +132,27 @@ describe("bgpviewProvider metadata", () => {
     expect(bgpviewProvider.supports("domain")).toBe(false);
     expect(bgpviewProvider.supports("netblock")).toBe(false);
     expect(bgpviewProvider.keyRequired).toBeFalsy();
+  });
+});
+
+// @fix Q1-11 | author: fixer-01
+describe("bgpviewProvider availability (deprecated, off by default)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is unavailable unless ENABLE_BGPVIEW is set, so its failures never reach a live run", async () => {
+    vi.stubEnv("ENABLE_BGPVIEW", "");
+    expect(await bgpviewProvider.isAvailable()).toBe(false);
+    for (const on of ["1", "true", " YES ", "on"]) {
+      vi.stubEnv("ENABLE_BGPVIEW", on);
+      expect(await bgpviewProvider.isAvailable(), on).toBe(true);
+    }
+    vi.stubEnv("ENABLE_BGPVIEW", "0");
+    expect(await bgpviewProvider.isAvailable()).toBe(false);
+  });
+
+  it("honours an injected switch", async () => {
+    expect(await createBgpviewProvider({ enabled: () => true }).isAvailable()).toBe(true);
+    expect(await createBgpviewProvider({ enabled: () => false }).isAvailable()).toBe(false);
   });
 });
 
@@ -315,6 +337,6 @@ describe("canonical prefixes and address policy", () => {
       );
     }
     expect(urls).toHaveLength(0);
-    expect(publicAddressPolicy.isBlockedIp("8.8.8.8")).toBe(false);
+    expect(strictAddressPolicy.isBlockedIp("8.8.8.8")).toBe(false);
   });
 });

@@ -1,8 +1,8 @@
-// @part W10 export/report/diff/security headers | author: writer-10
+// @part W10 export/report/diff/security headers | author: writer-10 | integrated: I1
 import { z } from "zod";
 import { getService } from "@/server/engine/service";
 import { edgesToCsv, nodesToCsv } from "@/server/export/csv";
-import { apiError, describeIssues, downloadResponse, InvestigationIdSchema, safeFilename } from "@/server/export/download";
+import { apiError, describeIssues, downloadResponse, errorToResponse, InvestigationIdSchema, safeFilename } from "@/server/export/download";
 import { toGraphML } from "@/server/export/graphml";
 import { toJson } from "@/server/export/json";
 
@@ -43,7 +43,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
             ? edgesToCsv(snapshot)
             : toGraphML(snapshot);
     return downloadResponse(body, FORMATS[format].type, safeFilename(investigation.seed, FORMATS[format].ext, new Date()));
-  } catch {
-    return apiError(500, "internal_error", "Export failed.");
+  } catch (error) {
+    return errorToResponse(error);
   }
 }

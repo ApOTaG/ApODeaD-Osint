@@ -1,4 +1,4 @@
-// @part W07 Design system, landing, scope gate, shell | author: writer-07
+// @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
 import { FileCheck2, Network, ShieldCheck } from "lucide-react";
 import { Attribution } from "@/components/attribution/Attribution";
 import { Ambient } from "@/components/brand/Ambient";
@@ -25,7 +25,7 @@ export default function Home() {
         </Badge>
       </header>
 
-      <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-12 pb-14 pt-6 outline-none sm:gap-14 sm:pt-12">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-12 pb-14 pt-6 focus-own sm:gap-14 sm:pt-12">
         <section aria-labelledby="hero-title" className="flex flex-col gap-6">
           <div className="rise flex flex-col gap-4">
             <p className="font-mono text-xs font-semibold uppercase tracking-[0.28em] text-primary-hover">

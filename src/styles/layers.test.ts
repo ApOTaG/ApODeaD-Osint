@@ -1,4 +1,4 @@
-// @part W07 Design system, landing, scope gate, shell | author: writer-07
+// @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { compile } from "@tailwindcss/node";
@@ -24,7 +24,27 @@ function sourceFiles(dir: string): string[] {
 const FILES = [
   ...["components/ui", "components/brand", "components/landing", "components/attribution"].flatMap(sourceFiles),
   "app/page.tsx", "app/layout.tsx", "app/not-found.tsx", "app/error.tsx", "app/global-error.tsx",
+  "components/graph/SigmaCanvas.tsx", "components/drawer/NodeDrawer.tsx",
 ];
+
+/** The class tokens of the element a component renders, read from the string literals between two markers in its source. */
+function classTokensBetween(file: string, startMarker: string, endMarker: string): string[] {
+  const source = read(file);
+  const start = source.indexOf(startMarker);
+  const end = source.indexOf(endMarker, start);
+  expect(start, `${startMarker} in ${file}`).toBeGreaterThanOrEqual(0);
+  expect(end, `${endMarker} in ${file}`).toBeGreaterThan(start);
+  const tokens: string[] = [];
+  for (const m of source.slice(start, end).matchAll(/"([^"\n]*)"/g)) {
+    tokens.push(...(m[1] ?? "").split(/\s+/).filter(Boolean));
+  }
+  return tokens;
+}
+
+/** Specificity of a simple selector as classes + pseudo-classes (enough for the flat rules in app.css / globals.css). */
+function specificity(selector: string): number {
+  return (selector.match(/\.[\w-]+|(?<!:):[\w-]+/g) ?? []).length;
+}
 
 function candidates(): Set<string> {
   const out = new Set<string>();
@@ -94,7 +114,13 @@ describe("CSS cascade layers (components vs Tailwind utilities)", () => {
 
   it("only a short, reviewed allowlist of class rules is unlayered", () => {
     const unlayered = rules.filter((r) => r.layer === null && /\./.test(r.selector)).map((r) => r.selector);
-    const allowed = new Set([".cmd-input:focus-visible", ".skip-link", ".skip-link:focus", ".skip-link:focus-visible"]);
+    const allowed = new Set([
+      ".cmd-input:focus-visible",
+      ".focus-own:focus-visible",
+      ".skip-link",
+      ".skip-link:focus",
+      ".skip-link:focus-visible",
+    ]);
     expect(unlayered.filter((s) => !allowed.has(s))).toEqual([]);
   });
 
@@ -115,12 +141,39 @@ describe("CSS cascade layers (components vs Tailwind utilities)", () => {
   });
 
   it("the Radix dialog content element resolves to position: fixed", () => {
-    // Class list of DialogContent in ui/dialog.tsx (custom + utility classes that touch positioning).
-    const dialogSource = read("components/ui/dialog.tsx");
-    for (const cls of ["ui-dialog", "panel-top-glow", "fixed"]) expect(dialogSource).toContain(cls);
-    const classes = ["ui-dialog", "panel-top-glow", "fixed", "inset-0", "m-auto", "z-50", "flex", "h-fit"];
+    // The real class list of DialogContent, parsed from ui/dialog.tsx: a custom class added there is seen here too.
+    const classes = classTokensBetween("components/ui/dialog.tsx", "export function DialogContent", "{...props}");
+    expect(classes).toEqual(expect.arrayContaining(["ui-dialog", "panel-top-glow", "fixed", "inset-0", "m-auto"]));
     expect(winner(classes, "position")).toBe("fixed");
     expect(winner(classes, "display")).toBe("flex");
+    expect(winner(classes, "z-index")).toBe("50");
+    // No unlayered class rule may touch a property the dialog's own utilities set.
+    const unlayeredProps = new Set(
+      rules.filter((r) => r.layer === null && classes.some((c) => r.selector === `.${c}`)).flatMap((r) => [...r.decls.keys()]),
+    );
+    expect([...unlayeredProps]).toEqual([]);
+  });
+
+  it("focus-own beats the global :focus-visible outline wherever the component sources use it", () => {
+    const global = rules.find((r) => r.selector === ":focus-visible" && r.layer === null && r.decls.has("outline"));
+    const own = rules.find((r) => r.selector === ".focus-own:focus-visible");
+    expect(global, "globals.css :focus-visible").toBeDefined();
+    expect(own?.layer).toBeNull();
+    expect(own?.decls.get("outline")).toBe("none");
+    expect(specificity(".focus-own:focus-visible")).toBeGreaterThan(specificity(":focus-visible"));
+    // The elements that rely on it: the graph host (draws its own ring), main landmarks, dialog title, drawer heading.
+    for (const file of [
+      "components/graph/SigmaCanvas.tsx",
+      "app/page.tsx",
+      "app/not-found.tsx",
+      "app/error.tsx",
+      "components/landing/ScopeDialog.tsx",
+      "components/drawer/NodeDrawer.tsx",
+    ]) {
+      expect(read(file), file).toMatch(/className="[^"]*focus-own/);
+    }
+    // The Tailwind outline-none utility is layered, so it can never replace the opt-out class on these elements.
+    expect(read("components/graph/SigmaCanvas.tsx")).not.toContain("outline-none");
   });
 
   it("the ambient backdrop and overlay stay fixed", () => {

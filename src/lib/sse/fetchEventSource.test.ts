@@ -1,6 +1,6 @@
-// @part W08 Graph view | author: writer-08
+// @part W08 Graph view | author: writer-08 | integrated: I2
 import { describe, expect, it, vi } from "vitest";
-import { FetchEventSource, createSseParser, type SseFrame } from "./fetchEventSource";
+import { FetchEventSource, createSseParser, parseRetryAfter, type SseFrame } from "./fetchEventSource";
 
 function parse(chunks: string[]): SseFrame[] {
   const frames: SseFrame[] = [];
@@ -45,6 +45,56 @@ describe("createSseParser", () => {
   it("does not dispatch an incomplete trailing event", () => {
     expect(parse(["data: unfinished"])).toEqual([]);
   });
+
+  it("resets the event name after each dispatch and keeps the last id", () => {
+    const frames = parse(["id: 7\nevent: named\ndata: a\n\ndata: b\n\n"]);
+    expect(frames).toEqual([
+      { event: "named", data: "a", id: "7" },
+      { event: "message", data: "b", id: "7" },
+    ]);
+  });
+
+  it("caps an unterminated line: overflow is reported once and later input is ignored", () => {
+    const frames: SseFrame[] = [];
+    const onOverflow = vi.fn();
+    const parser = createSseParser((f) => frames.push(f), { maxBufferChars: 64, onOverflow });
+    parser.push("data: " + "x".repeat(40));
+    expect(onOverflow).not.toHaveBeenCalled();
+    parser.push("y".repeat(40));
+    expect(onOverflow).toHaveBeenCalledTimes(1);
+    parser.push("\n\ndata: ok\n\n");
+    expect(frames).toEqual([]);
+    expect(onOverflow).toHaveBeenCalledTimes(1);
+  });
+
+  it("caps the data of the event being assembled, not only the line buffer", () => {
+    const onOverflow = vi.fn();
+    const parser = createSseParser(() => undefined, { maxBufferChars: 100, onOverflow });
+    for (let i = 0; i < 10; i++) parser.push("data: " + "z".repeat(20) + "\n");
+    expect(onOverflow).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not trip on long streams made of many small events", () => {
+    const onOverflow = vi.fn();
+    const frames: SseFrame[] = [];
+    const parser = createSseParser((f) => frames.push(f), { maxBufferChars: 200, onOverflow });
+    for (let i = 0; i < 500; i++) parser.push("data: " + "q".repeat(50) + "\n\n");
+    expect(onOverflow).not.toHaveBeenCalled();
+    expect(frames).toHaveLength(500);
+  });
+});
+
+describe("parseRetryAfter", () => {
+  it("reads delta-seconds and HTTP dates, caps at 60 s and rejects junk", () => {
+    expect(parseRetryAfter("3")).toBe(3000);
+    expect(parseRetryAfter("9999")).toBe(60000);
+    expect(parseRetryAfter(null)).toBeUndefined();
+    expect(parseRetryAfter("soon")).toBeUndefined();
+    expect(parseRetryAfter("  ")).toBeUndefined();
+    const now = Date.parse("2026-01-01T00:00:00Z");
+    expect(parseRetryAfter("Thu, 01 Jan 2026 00:00:10 GMT", now)).toBe(10000);
+    expect(parseRetryAfter("Wed, 31 Dec 2025 23:00:00 GMT", now)).toBe(0);
+  });
 });
 
 function streamOf(chunks: string[], hold = false): ReadableStream<Uint8Array> {
@@ -58,12 +108,12 @@ function streamOf(chunks: string[], hold = false): ReadableStream<Uint8Array> {
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
+const sseResponse = (chunks: string[], hold = false) =>
+  new Response(streamOf(chunks, hold), { status: 200, headers: { "Content-Type": "text/event-stream" } });
 
 describe("FetchEventSource", () => {
   it("opens, reports activity for every chunk (heartbeats included), delivers frames, then reports the server close", async () => {
-    const fetchImpl = vi.fn(
-      async () => new Response(streamOf([": heartbeat\n\n", "id: 1\ndata: one\n\n"]), { status: 200 }),
-    );
+    const fetchImpl = vi.fn(async () => sseResponse([": heartbeat\n\n", "id: 1\ndata: one\n\n"]));
     const es = new FetchEventSource("/events?after=0", { fetchImpl: fetchImpl as unknown as typeof fetch });
     const log: string[] = [];
     es.onopen = () => log.push("open");
@@ -80,15 +130,80 @@ describe("FetchEventSource", () => {
     expect(es.readyState).toBe(0); // a server close is not an HTTP error
   });
 
-  it("flags HTTP errors as CLOSED with the status", async () => {
-    const fetchImpl = vi.fn(async () => new Response("nope", { status: 404 }));
+  it("flags HTTP errors as CLOSED with the status and the Retry-After pause", async () => {
+    const fetchImpl = vi.fn(async () => new Response("nope", { status: 429, headers: { "Retry-After": "7" } }));
     const es = new FetchEventSource("/events", { fetchImpl: fetchImpl as unknown as typeof fetch });
     const onerror = vi.fn();
     es.onerror = onerror;
     await flush();
     expect(onerror).toHaveBeenCalledTimes(1);
     expect(es.readyState).toBe(2);
-    expect(es.status).toBe(404);
+    expect(es.status).toBe(429);
+    expect(es.retryAfterMs).toBe(7000);
+  });
+
+  it("does not treat a 200 that is not an event stream as live (HTML login or proxy page)", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response("<html></html>", { status: 200, headers: { "Content-Type": "text/html" } }),
+    );
+    const es = new FetchEventSource("/events", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    const log: string[] = [];
+    es.onopen = () => log.push("open");
+    es.onmessage = () => log.push("message");
+    es.onerror = () => log.push("error");
+    await flush();
+    expect(log).toEqual(["error"]);
+    expect(es.readyState).toBe(0); // retryable, not an HTTP error
+    expect(es.status).toBe(200);
+  });
+
+  it("rejects a 200 without a Content-Type and accepts parameters and case differences", async () => {
+    const bare = vi.fn(async () => new Response(streamOf(["data: a\n\n"]), { status: 200 }));
+    const esBare = new FetchEventSource("/events", { fetchImpl: bare as unknown as typeof fetch });
+    const bareOpen = vi.fn();
+    esBare.onopen = bareOpen;
+    await flush();
+    expect(bareOpen).not.toHaveBeenCalled();
+
+    const ok = vi.fn(
+      async () =>
+        new Response(streamOf(["data: a\n\n"]), {
+          status: 200,
+          headers: { "Content-Type": "Text/Event-Stream; charset=utf-8" },
+        }),
+    );
+    const es = new FetchEventSource("/events", { fetchImpl: ok as unknown as typeof fetch });
+    const open = vi.fn();
+    es.onopen = open;
+    await flush();
+    expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it("delivers only unnamed events to onmessage", async () => {
+    const fetchImpl = vi.fn(async () => sseResponse(["event: ping\ndata: ignored\n\n", "id: 2\ndata: kept\n\n"]));
+    const es = new FetchEventSource("/events", { fetchImpl: fetchImpl as unknown as typeof fetch });
+    const seen: string[] = [];
+    es.onmessage = (e) => seen.push(e.data);
+    await flush();
+    await flush();
+    expect(seen).toEqual(["kept"]);
+  });
+
+  it("gives up on a stream that sends megabytes without a newline (retryable error, no message)", async () => {
+    const fetchImpl = vi.fn(async () => sseResponse(["data: " + "a".repeat(5000)], true));
+    const es = new FetchEventSource("/events", {
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+      maxBufferChars: 1000,
+    });
+    const onmessage = vi.fn();
+    const onerror = vi.fn();
+    es.onmessage = onmessage;
+    es.onerror = onerror;
+    await flush();
+    await flush();
+    expect(onmessage).not.toHaveBeenCalled();
+    expect(onerror).toHaveBeenCalledTimes(1);
+    expect(es.readyState).toBe(0);
   });
 
   it("treats a network failure as retryable (CONNECTING)", async () => {
@@ -107,7 +222,7 @@ describe("FetchEventSource", () => {
     let signal: AbortSignal | undefined;
     const fetchImpl = vi.fn(async (_url: string, init?: RequestInit) => {
       signal = init?.signal ?? undefined;
-      return new Response(streamOf(["data: a\n\n"], true), { status: 200 });
+      return sseResponse(["data: a\n\n"], true);
     });
     const es = new FetchEventSource("/events", { fetchImpl: fetchImpl as unknown as typeof fetch });
     const onerror = vi.fn();

@@ -1,4 +1,4 @@
-// @part W03 Providers B: Shodan InternetDB | author: writer-03
+// @part W03 Providers B: Shodan InternetDB | author: writer-03 | integrated: I1
 import { describe, expect, it, vi } from "vitest";
 import { HttpError } from "../core/http";
 import type { HttpClient, HttpResponse } from "../core/http";
@@ -10,11 +10,11 @@ import emptyFixture from "./__fixtures__/internetdb/ip-empty.json";
 import notFoundFixture from "./__fixtures__/internetdb/not-found.json";
 import {
   createInternetdbProvider,
-  hostNodeType,
   internetdbProvider,
   parseCpe,
   parseInternetDb,
 } from "./internetdb";
+import { classifyHost } from "./shared";
 
 /** Documentation ranges used by the fixtures are non-public, so run tests lift the address policy. */
 const provider = createInternetdbProvider({
@@ -258,11 +258,11 @@ describe("reverse hostnames are scope-limited", () => {
   });
 
   it("classifies hosts one label above a known two-label public suffix as domains", () => {
-    expect(hostNodeType("example.com")).toBe("domain");
-    expect(hostNodeType("www.example.com")).toBe("subdomain");
-    expect(hostNodeType("example.co.uk")).toBe("domain");
-    expect(hostNodeType("www.example.co.uk")).toBe("subdomain");
-    expect(hostNodeType("a.b.example.co.uk")).toBe("subdomain");
+    expect(classifyHost("example.com")).toBe("domain");
+    expect(classifyHost("www.example.com")).toBe("subdomain");
+    expect(classifyHost("example.co.uk")).toBe("domain");
+    expect(classifyHost("www.example.co.uk")).toBe("subdomain");
+    expect(classifyHost("a.b.example.co.uk")).toBe("subdomain");
   });
 });
 

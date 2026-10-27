@@ -1,4 +1,4 @@
-// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09
+// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09 | integrated: I3
 "use client";
 
 import { useMemo, useState } from "react";
@@ -65,6 +65,8 @@ export function ProviderRail() {
       </p>
       <ul
         aria-label="Provider status"
+        // The list scrolls; keyboard users need a stop on it when no card holds a focusable control (WCAG 2.1.1).
+        tabIndex={0}
         aria-busy={list.length === 0}
         className="m-0 flex min-h-0 flex-1 list-none flex-col gap-2 overflow-y-auto p-3"
       >

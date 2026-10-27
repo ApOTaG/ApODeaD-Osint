@@ -72,6 +72,8 @@ interface ReportModel {
   record: InvestigationRecord;
   counts: { nodes: number; edges: number; evidence: number };
   inventory: InventoryRow[];
+  /** @fix Q1-1 | author: fixer-01 Hosts found only through shared infrastructure: listed apart, never inventoried. */
+  coTenants: number;
   hosting: { rows: HostingRow[]; asnTotal: number; unattributedIps: number };
   observations: ObservationRow[];
   sources: SourceRow[];
@@ -84,6 +86,13 @@ const isoOrRaw = (v: string): string => {
 
 const nodeName = (n: GraphNode): string => clean(n.label || n.value);
 
+/**
+ * @fix Q1-1 | author: fixer-01
+ * A host reached only through a shared address (CDN / cloud edge) says nothing about the investigated organization.
+ * It stays in the graph for transparency but is not an asset of the target until a non-shared lookup confirms it.
+ */
+const isCoTenant = (n: GraphNode): boolean => n.tags.includes("via-shared") && !n.tags.includes("via-shared-confirmed");
+
 function buildInventory(snapshot: GraphSnapshot): InventoryRow[] {
   const degree = new Map<string, number>();
   for (const e of snapshot.edges) {
@@ -91,7 +100,7 @@ function buildInventory(snapshot: GraphSnapshot): InventoryRow[] {
     degree.set(e.target, (degree.get(e.target) ?? 0) + 1);
   }
   const byType = new Map<NodeType, GraphNode[]>();
-  for (const n of snapshot.nodes) byType.set(n.type, [...(byType.get(n.type) ?? []), n]);
+  for (const n of snapshot.nodes) if (!isCoTenant(n)) byType.set(n.type, [...(byType.get(n.type) ?? []), n]);
   const rows: InventoryRow[] = [];
   for (const type of NODE_TYPES) {
     const nodes = byType.get(type);
@@ -190,6 +199,7 @@ function buildModel(record: InvestigationRecord, snapshot: GraphSnapshot, now: D
     record,
     counts: { nodes: snapshot.nodes.length, edges: snapshot.edges.length, evidence: snapshot.evidence.length },
     inventory: buildInventory(snapshot),
+    coTenants: snapshot.nodes.filter(isCoTenant).length,
     hosting: buildHosting(snapshot, deps),
     observations: buildObservationRows(snapshot, now, deps),
     sources: buildSources(snapshot),
@@ -232,6 +242,9 @@ function renderMarkdown(m: ReportModel): string {
       out.push(`| ${row.type} | ${row.count} | ${row.top.map((t) => escapeMarkdown(t.label)).join("; ")} |`);
     }
     out.push("");
+  }
+  if (m.coTenants > 0) {
+    out.push(`${plural(m.coTenants, "host")} found only through shared infrastructure ${m.coTenants === 1 ? "is" : "are"} not counted as assets of the target.`, "");
   }
 
   out.push("## Hosting and ASN breakdown", "");
@@ -346,6 +359,9 @@ function renderHtml(m: ReportModel): string {
       h.push(`<tr><td>${e(row.type)}</td><td class="num">${row.count}</td><td>${row.top.map((t) => e(t.label)).join("; ")}</td></tr>`);
     }
     h.push("</tbody></table></div>");
+  }
+  if (m.coTenants > 0) {
+    h.push(`<p class="muted">${e(`${plural(m.coTenants, "host")} found only through shared infrastructure ${m.coTenants === 1 ? "is" : "are"} not counted as assets of the target.`)}</p>`);
   }
   h.push("</section>");
 

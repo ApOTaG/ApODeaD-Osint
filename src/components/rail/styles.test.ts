@@ -1,4 +1,4 @@
-// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09
+// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09 | integrated: I2
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { compile } from "@tailwindcss/node";
@@ -148,6 +148,9 @@ describe("Tailwind utilities generate CSS", () => {
   it("compiles every class used by the W09 components", async () => {
     let css = readFileSync(join(SRC, "app/globals.css"), "utf8");
     css = css.replace('@import "../styles/tokens.css";', tokensCss);
+    // app.css supplies the component classes (such as focus-own) that sit next to the utilities in these components.
+    css += `
+${readFileSync(join(SRC, "styles/app.css"), "utf8")}`;
     const compiler = await compile(css, { base: join(SRC, "app"), onDependency: () => undefined });
 
     const used = new Set<string>();

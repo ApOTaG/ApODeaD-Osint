@@ -1,4 +1,4 @@
-// @part W07 Design system, landing, scope gate, shell | author: writer-07
+// @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
 "use client";
 import Link from "next/link";
 import { RotateCw, TriangleAlert } from "lucide-react";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main id="main" tabIndex={-1} className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 outline-none">
+    <main id="main" tabIndex={-1} className="mx-auto grid min-h-dvh w-full max-w-xl place-items-center px-4 focus-own">
       <Ambient />
       <div role="alert" className="flex flex-col items-start gap-5">
         <TriangleAlert className="size-10 text-danger" aria-hidden="true" />

@@ -1,4 +1,4 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetEnvForTests } from "@/server/core/env";
@@ -16,6 +16,9 @@ import { GraphStore } from "@/server/graph/merge";
 import { classifySharedInfra, detectWildcard } from "@/server/graph/sharedInfra";
 import { ProviderRegistry } from "@/server/providers/registry";
 import type { Provider } from "@/server/providers/types";
+import { CLIENT_ID_HEADER } from "@/server/security/clientRateLimit";
+import { resetCreateBudgetForTests } from "@/server/security/createBudget";
+import { MAX_STREAMS_PER_CLIENT, resetStreamLimiterForTests } from "@/server/security/streamLimit";
 
 let service: InvestigationService;
 vi.mock("@/server/engine/service", async (importOriginal) => ({
@@ -31,6 +34,8 @@ const events = await import("./investigations/[id]/events/route");
 const expand = await import("./investigations/[id]/expand/route");
 const cancel = await import("./investigations/[id]/cancel/route");
 const retry = await import("./investigations/[id]/providers/[providerId]/retry/route");
+const evidence = await import("./investigations/[id]/nodes/[nodeId]/evidence/route");
+const catchAll = await import("./[...path]/route");
 
 const SCOPE = { basis: "own_asset", statement: "I operate example.org and own its infrastructure", confirmed: true };
 const subOutput: ProviderOutput = {
@@ -55,6 +60,17 @@ function provider(id: string, run: Provider["run"], extra: Partial<Provider> = {
 }
 const quick = provider("quick", async function* () {
   yield subOutput;
+});
+const withEvidence = provider("witness", async function* (entity, ctx) {
+  const www = { type: "subdomain" as const, value: `www.${entity.value}` };
+  yield {
+    entities: [{ ...www, confidence: 0.9 }],
+    edges: [{ type: "subdomain_of", from: www, to: entity, confidence: 0.9 }],
+    evidence: [
+      { about: ["subdomain:www.example.org"], source: "witness", observedAt: ctx.now().toISOString(), snippet: "www.example.org seen", apiUrl: "https://api.example.org/q" },
+      { about: ["subdomain_of|subdomain:www.example.org|domain:example.org"], source: "witness", observedAt: ctx.now().toISOString(), snippet: "www is under example.org" },
+    ],
+  };
 });
 const hang = provider("hang", async function* (_entity, ctx) {
   await new Promise<void>((resolve) => ctx.signal.addEventListener("abort", () => resolve()));
@@ -102,6 +118,8 @@ describe("API routes", () => {
   beforeEach(() => {
     delete process.env.TRUSTED_PROXY;
     resetEnvForTests();
+    resetStreamLimiterForTests(); // @fix Q1-4 | author: fixer-01
+    resetCreateBudgetForTests(); // @fix F1-3 | author: fixer-01
     useProviders([quick]);
   });
   afterEach(async () => {
@@ -118,6 +136,28 @@ describe("API routes", () => {
   const errorOf = async (res: Response) => ApiErrorSchema.parse(await res.json()).error;
 
   describe("POST /api/investigations", () => {
+    // @fix F1-3 | author: fixer-01
+    it("charges the 5/min create budget only for accepted creations, never for refusals or typos", async () => {
+      const refused: unknown[] = [
+        { seed: "example.org" }, // no scope
+        { seed: "example.org", scope: { ...SCOPE, confirmed: false } },
+        { seed: "jane@example.com", scope: SCOPE },
+        { seed: "Jane Doe", scope: SCOPE },
+        { seed: "10.0.0.1", scope: SCOPE },
+        { seed: "example.org", scope: { ...SCOPE, statement: "short" } },
+      ];
+      for (let round = 0; round < 3; round += 1) {
+        for (const body of refused) expect((await create(body)).status).toBeGreaterThanOrEqual(400);
+      }
+      for (let i = 0; i < 5; i += 1) expect((await create({ seed: `site${i}.example.org`, scope: SCOPE })).status).toBe(201);
+      const over = await create({ seed: "site9.example.org", scope: SCOPE });
+      expect(over.status).toBe(429);
+      expect(over.headers.get("retry-after")).toMatch(/^\d+$/);
+      expect((await errorOf(over)).code).toBe("rate_limited");
+      // another (verified) client still has its own budget
+      expect((await create({ seed: "other.example.org", scope: SCOPE }, { [CLIENT_ID_HEADER]: "AAAAAAAAAAAAAAAAAAAAAA" })).status).toBe(201);
+    });
+
     it("creates (201) and returns an InvestigationRecord", async () => {
       const res = await create();
       expect(res.status).toBe(201);
@@ -184,17 +224,25 @@ describe("API routes", () => {
       }
     });
 
-    it("gives clients without a verified address distinct ids (cookie or header fingerprint)", async () => {
+    // @fix F1-2 | author: fixer-01
+    it("derives the client id from the middleware-verified header only, never from the raw cookie", async () => {
       const idOf = async (seed: string, headers: Record<string, string>) => {
         const record = InvestigationRecordSchema.parse(await (await create({ seed, scope: SCOPE }, headers)).json());
         await settle(record.id);
         return createAuditLog(handle).forInvestigation(record.id)[0]?.clientId;
       };
-      const a = await idOf("example.org", { cookie: "apo_cid=AAAAAAAAAAAAAAAAAAAAAA" });
-      const b = await idOf("example.net", { cookie: "apo_cid=BBBBBBBBBBBBBBBBBBBBBB" });
-      const a2 = await idOf("example.com", { cookie: "apo_cid=AAAAAAAAAAAAAAAAAAAAAA" });
+      const a = await idOf("example.org", { [CLIENT_ID_HEADER]: "AAAAAAAAAAAAAAAAAAAAAA" });
+      const b = await idOf("example.net", { [CLIENT_ID_HEADER]: "BBBBBBBBBBBBBBBBBBBBBB" });
+      const a2 = await idOf("example.com", { [CLIENT_ID_HEADER]: "AAAAAAAAAAAAAAAAAAAAAA" });
       expect(a).not.toBe(b);
       expect(a).toBe(a2);
+      // Rotating the (unverified) cookie value changes nothing: everyone without a verified id is the same anonymous client.
+      const c = await idOf("example.io", { cookie: "apo_cid=CCCCCCCCCCCCCCCCCCCCCC.XXXXXXXXXXXXXXXXXXXXXX" });
+      const d = await idOf("example.app", { cookie: "apo_cid=DDDDDDDDDDDDDDDDDDDDDD.YYYYYYYYYYYYYYYYYYYYYY", "user-agent": "other" });
+      const anon = await idOf("example.dev", { [CLIENT_ID_HEADER]: "anon" });
+      expect(c).toBe(d);
+      expect(c).toBe(anon);
+      expect(c).not.toBe(a);
     });
 
     it("requires application/json and refuses cross-site posts (CSRF), independent of the middleware", async () => {
@@ -326,6 +374,88 @@ describe("API routes", () => {
     });
   });
 
+  describe("GET /api/investigations/[id]/nodes/[nodeId]/evidence", () => {
+    const read = (id: string, nodeId: string) =>
+      evidence.GET(new Request(`http://localhost/api/investigations/${id}/nodes/${nodeId}/evidence`), params({ id, nodeId }));
+
+    it("returns { items } for a node and for an edge, from a finished run (rebuilt snapshot) and from a running one", async () => {
+      useProviders([withEvidence]);
+      const { id } = InvestigationRecordSchema.parse(await (await create()).json());
+      await settle(id);
+      const found = await service.get(id);
+      const www = found?.snapshot.nodes.find((n) => n.value === "www.example.org");
+      const edge = found?.snapshot.edges[0];
+      expect(www && edge).toBeTruthy();
+
+      const nodeRes = await read(id, www?.id ?? "");
+      expect(nodeRes.status).toBe(200);
+      expect(nodeRes.headers.get("content-type")).toContain("application/json");
+      expect(nodeRes.headers.get("cache-control")).toBe("no-store");
+      const nodeBody = (await nodeRes.json()) as { items: { source: string; snippet: string; apiUrl?: string; id: string }[] };
+      expect(Object.keys(nodeBody)).toEqual(["items"]);
+      expect(nodeBody.items.map((e) => e.snippet)).toEqual(["www.example.org seen"]);
+      expect(nodeBody.items[0]).toMatchObject({ source: "witness", apiUrl: "https://api.example.org/q" });
+      expect(typeof nodeBody.items[0]?.id).toBe("string");
+
+      const edgeBody = (await (await read(id, edge?.id ?? "")).json()) as { items: { snippet: string }[] };
+      expect(edgeBody.items.map((e) => e.snippet)).toEqual(["www is under example.org"]);
+
+      // same items as the snapshot carries for that node
+      const fromSnapshot = found?.snapshot.evidence.filter((e) => e.about.includes(www?.key ?? "")) ?? [];
+      expect(nodeBody.items.map((e) => e.id)).toEqual(fromSnapshot.map((e) => e.id));
+    });
+
+    it("also answers while the investigation is still running (live graph)", async () => {
+      useProviders([hang]);
+      const { id } = InvestigationRecordSchema.parse(await (await create()).json());
+      let seed: string | undefined;
+      for (let i = 0; i < 100 && !seed; i++) {
+        seed = (await service.get(id))?.snapshot.nodes.find((n) => n.value === "example.org")?.id;
+        if (!seed) await new Promise((r) => setTimeout(r, 10));
+      }
+      expect(seed).toBeDefined();
+      const res = await read(id, seed ?? "");
+      expect(res.status).toBe(200);
+      expect(Array.isArray(((await res.json()) as { items: unknown[] }).items)).toBe(true);
+      await service.cancel(id, { id: "c", ip: "unknown" });
+      await settle(id);
+    });
+
+    it("answers with an empty list for a known node without evidence, and 404 for unknown investigation or node", async () => {
+      const { id } = InvestigationRecordSchema.parse(await (await create()).json());
+      await settle(id);
+      const snapshot = (await service.get(id))?.snapshot;
+      const seed = snapshot?.nodes.find((n) => n.value === "example.org");
+      const ok = await read(id, seed?.id ?? "");
+      expect(ok.status).toBe(200);
+      expect(Array.isArray(((await ok.json()) as { items: unknown[] }).items)).toBe(true);
+
+      const noInvestigation = await read("missing", seed?.id ?? "x");
+      expect(noInvestigation.status).toBe(404);
+      expect((await errorOf(noInvestigation)).code).toBe("not_found");
+      const noNode = await read(id, "doesnotexist");
+      expect(noNode.status).toBe(404);
+      expect((await errorOf(noNode)).code).toBe("not_found");
+    });
+
+    it("validates both ids with the strict id pattern before touching the service", async () => {
+      const spy = vi.spyOn(service, "evidenceFor");
+      for (const [id, nodeId] of [["a/b", "n"], ["a", "../b"], ["a", "x y"], ["a", ""], ["", "n"], ["a", "n".repeat(129)], ["a", "n%00"]] as const) {
+        const res = await read(id, nodeId);
+        expect(res.status, `${id} ${nodeId}`).toBe(400);
+        expect((await errorOf(res)).code).toBe("invalid_request");
+      }
+      expect(spy).not.toHaveBeenCalled();
+    });
+
+    it("never echoes internal errors", async () => {
+      vi.spyOn(service, "evidenceFor").mockRejectedValueOnce(new Error("secret internals /var/db"));
+      const res = await read("a", "b");
+      expect(res.status).toBe(500);
+      expect(JSON.stringify(await res.json())).not.toContain("secret");
+    });
+  });
+
   describe("commands", () => {
     it("expand: 202 for a known node, 404 unknown node, 400 bad body", async () => {
       const { id } = InvestigationRecordSchema.parse(await (await create()).json());
@@ -359,6 +489,19 @@ describe("API routes", () => {
       expect((await service.getRecord(id))?.status).toBe("cancelled");
       expect((await cancel.POST(post("http://localhost/x"), params({ id: "none" }))).status).toBe(404);
       expect(createAuditLog(handle).forInvestigation(id).map((r) => r.action)).toEqual(["created", "cancel"]);
+    });
+  });
+
+  // @fix Q1-13 | author: fixer-01
+  describe("unknown /api paths", () => {
+    it("answer with the JSON ApiError 404 for every method", async () => {
+      for (const handler of [catchAll.GET, catchAll.POST, catchAll.PUT, catchAll.PATCH, catchAll.DELETE, catchAll.OPTIONS]) {
+        const res = handler();
+        expect(res.status).toBe(404);
+        expect(res.headers.get("content-type")).toContain("application/json");
+        expect(res.headers.get("cache-control")).toBe("no-store");
+        expect(ApiErrorSchema.parse(await res.json()).error.code).toBe("not_found");
+      }
     });
   });
 
@@ -484,14 +627,38 @@ describe("API routes", () => {
       await vi.advanceTimersByTimeAsync(2_000); // past 30 s without draining
       vi.useRealTimers();
 
-      // The server closed the stream: what is left is only what was already queued (bounded by the high-water mark).
-      let done = false;
-      let reads = 0;
-      for (; reads < 5_000 && !done; reads++) done = (await reader.read()).done;
-      expect(done).toBe(true);
+      // @fix Q1-4 | author: fixer-01
+      // The server ERRORED the stream (so the socket is destroyed, not left open until unread bytes flush) and
+      // discarded what was queued: the next read fails instead of draining.
+      await expect(reader.read()).rejects.toThrow(/stalled/);
       expect(delivered).toBeLessThan(total / 4);
       expect(delivered).toBe(beforeTimeout);
       service = real;
+    });
+
+    // @fix Q1-4 | author: fixer-01
+    it("refuses a client's 21st concurrent stream with 429 and frees the slot when one closes", async () => {
+      useProviders([hang]);
+      const { id } = InvestigationRecordSchema.parse(await (await create()).json());
+      resetStreamLimiterForTests();
+      const open: AbortController[] = [];
+      for (let i = 0; i < MAX_STREAMS_PER_CLIENT; i++) {
+        const ac = new AbortController();
+        open.push(ac);
+        expect((await get(id, "", {}, ac.signal)).status).toBe(200);
+      }
+      const refused = await get(id);
+      expect(refused.status).toBe(429);
+      // @fix F1-2 | author: fixer-01 Rotating the raw cookie does not buy another allowance.
+      expect((await get(id, "", { cookie: "apo_cid=ZZZZZZZZZZZZZZZZZZZZZZ.ZZZZZZZZZZZZZZZZZZZZZZ" })).status).toBe(429);
+      expect(ApiErrorSchema.parse(await refused.json()).error.code).toBe("too_many_streams");
+      open[0]?.abort();
+      await new Promise((r) => setTimeout(r, 20));
+      const again = new AbortController();
+      expect((await get(id, "", {}, again.signal)).status).toBe(200);
+      again.abort();
+      for (const ac of open) ac.abort();
+      resetStreamLimiterForTests();
     });
 
     it("ignores a malformed Last-Event-ID instead of failing the reconnect", async () => {

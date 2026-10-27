@@ -1,24 +1,25 @@
-// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09
+// @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09 | integrated: I2, I3
 "use client";
 
-import { useCallback, useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { Command } from "cmdk";
 import { m, useReducedMotion } from "framer-motion";
 import { useShallow } from "zustand/react/shallow";
 import { Check, Crosshair, Route, Search, X } from "lucide-react";
-import { useGraphStore } from "@/lib/stores/graph-store";
+import { nodeCountOf, useGraphStore } from "@/lib/stores/graph-store";
 import { Kbd } from "@/components/ui/kbd";
 import { NODE_TYPE_META } from "@/components/drawer/nodeMeta";
 import { confidencePercent } from "@/components/drawer/format";
 import { requestDrawerFocus } from "@/components/drawer/focusChannel";
 import {
-  NODE_RESULT_LIMIT, buildCommands, groupOrder, isApplePlatform, rankCommands, searchNodes,
+  NODE_RESULT_LIMIT, buildCommands, groupOrder, rankCommands, searchNodes,
 } from "./commands";
 import type { CommandGroup, PaletteCommand } from "./commands";
 import { applyEffects, attachPaletteShortcut, planCommand, planNodePick } from "./flow";
 import type { FlowActions, FlowSnapshot, Notice, Plan } from "./flow";
 import { pathPrompt } from "./pathing";
+import { useModifierLabel } from "./useModifierLabel";
 import type { PathStep } from "./pathing";
 
 const GROUP_LABEL: Record<CommandGroup, string> = { filters: "Filters", actions: "Actions", path: "Path finding" };
@@ -33,18 +34,6 @@ const GROUP_CLASS =
   "[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:pt-2 " +
   "[&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase " +
   "[&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-muted";
-
-const noopSubscribe = () => () => undefined;
-
-/** "Ctrl" or the Command symbol, decided on the client only (server and first render say Ctrl). */
-function useModifierLabel(): string {
-  const apple = useSyncExternalStore(
-    noopSubscribe,
-    () => isApplePlatform(navigator.platform),
-    () => false,
-  );
-  return apple ? "⌘" : "Ctrl";
-}
 
 function Hint({ keys, label }: { keys: ReactNode; label: string }) {
   return (
@@ -85,9 +74,14 @@ function readActions(): FlowActions {
   };
 }
 
+const labelOfNode = (id: string): string => useGraphStore.getState().nodes[id]?.label ?? id;
+
 function PaletteBody({ onClose, onNotice }: { onClose: () => void; onNotice: (n: Notice | null) => void }) {
-  const nodeRecord = useGraphStore((s) => s.nodes);
+  // Not `s.nodes`: that record is replaced on every flush, which would re-render (and re-search) the open palette at
+  // up to 10 Hz while a run is streaming. The node count changes only when nodes arrive; the record is read lazily.
+  const nodeCount = useGraphStore((s) => nodeCountOf(s.nodes));
   const selectedId = useGraphStore((s) => s.selectedId);
+  const selectedNode = useGraphStore((s) => (s.selectedId ? s.nodes[s.selectedId] : undefined));
   const filters = useGraphStore((s) => s.filters);
   const pinnedIds = useGraphStore((s) => s.pinnedIds);
   const hiddenIds = useGraphStore((s) => s.hiddenIds);
@@ -98,12 +92,13 @@ function PaletteBody({ onClose, onNotice }: { onClose: () => void; onNotice: (n:
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
-  const deferredNodes = useDeferredValue(nodeRecord);
+  const deferredNodeCount = useDeferredValue(nodeCount);
   const [step, setStep] = useState<PathStep>({ step: "idle" });
   const picking = step.step !== "idle";
 
   // Only built while the palette is mounted (i.e. open); search is bounded by NODE_RESULT_LIMIT.
-  const allNodes = useMemo(() => Object.values(deferredNodes), [deferredNodes]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the count is the cache key; the record itself is read lazily
+  const allNodes = useMemo(() => Object.values(useGraphStore.getState().nodes), [deferredNodeCount]);
   const hits = useMemo(() => searchNodes(allNodes, deferredQuery, NODE_RESULT_LIMIT), [allNodes, deferredQuery]);
 
   const commands = useMemo(
@@ -120,9 +115,7 @@ function PaletteBody({ onClose, onNotice }: { onClose: () => void; onNotice: (n:
   );
   const order = groupOrder(deferredQuery, hits[0]?.score ?? null, ranked[0]?.score ?? null);
 
-  const labelOf = useCallback((id: string) => nodeRecord[id]?.label ?? id, [nodeRecord]);
-  const prompt = pathPrompt(step, labelOf);
-  const selectedNode = selectedId ? nodeRecord[selectedId] : undefined;
+  const prompt = pathPrompt(step, labelOfNode);
 
   // While picking a path, Escape cancels the pick first instead of closing the whole palette.
   useEffect(() => {
@@ -200,13 +193,13 @@ function PaletteBody({ onClose, onNotice }: { onClose: () => void; onNotice: (n:
 
   return (
     <>
-      <div className="flex items-center gap-2 border-b border-border px-3">
+      <div className="flex items-center gap-2 border-b border-border px-3 focus-within:border-primary-hover">
         <Search size={16} aria-hidden className="shrink-0 text-muted" />
         <Command.Input
           value={query}
           onValueChange={setQuery}
           placeholder={picking ? "Search for a node…" : "Search nodes, filters and actions…"}
-          className="h-12 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-muted"
+          className="focus-own h-12 flex-1 bg-transparent text-sm text-fg placeholder:text-muted"
         />
         <button
           type="button"

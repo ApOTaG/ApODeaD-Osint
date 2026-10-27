@@ -1,4 +1,4 @@
-// @part W06 Engine, queue, DB, API, SSE | author: writer-06
+// @part W06 Engine, queue, DB, API, SSE | author: writer-06 | integrated: I1
 import { readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { z } from "zod";
@@ -41,6 +41,29 @@ export class DiskFixtureStore implements FixtureStore {
     if (!parsed.success) throw new Error(`Invalid fixture for ${providerId}/${entity.type}: ${z.prettifyError(parsed.error)}`);
     return parsed.data;
   }
+}
+
+const ManifestSchema = z.object({ referenceDate: z.string().datetime() });
+const referenceDates = new Map<string, Date | null>();
+
+/**
+ * The instant the demo dataset is anchored to (`referenceDate` in fixtures/demo/manifest.json): certificate and
+ * archive timestamps are fixed offsets from it. Time-relative analysis (observations in the report) must use it for
+ * demo investigations, otherwise a certificate that is "about to expire" in the dataset reads "expired 130 days ago"
+ * and every archived URL looks stale. Null when the manifest is missing or malformed (callers fall back to now).
+ */
+export async function loadDemoReferenceDate(root: string = defaultFixtureRoot()): Promise<Date | null> {
+  const known = referenceDates.get(root);
+  if (known !== undefined) return known;
+  let date: Date | null = null;
+  try {
+    const manifest = ManifestSchema.safeParse(JSON.parse(await readFile(join(root, "manifest.json"), "utf8")));
+    if (manifest.success) date = new Date(manifest.data.referenceDate);
+  } catch {
+    date = null;
+  }
+  referenceDates.set(root, date);
+  return date;
 }
 
 /** In-memory store (tests). Keys are `${providerId}|${nodeKey}`. */

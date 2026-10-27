@@ -1,10 +1,17 @@
-// @part W03 Providers B: Shodan InternetDB | author: writer-03
+// @part W03 Providers B: Shodan InternetDB | author: writer-03 | integrated: I1
 import { z } from "zod";
 import { HttpError } from "../core/http";
 import type { EntityRef } from "../core/types";
 import type { Provider } from "./types";
-import { OutputBuilder, canonicalIp, getJson, publicAddressPolicy } from "./ripestat";
-import type { AddressPolicy, JsonRequest } from "./ripestat";
+import {
+  OutputBuilder,
+  canonicalIp,
+  classifyHost,
+  getJson,
+  normalizeHostname,
+  strictAddressPolicy,
+} from "./shared";
+import type { JsonRequest, PrefixAddressPolicy } from "./shared";
 
 /*
  * Shodan InternetDB (internetdb.shodan.io), keyless and read-only. Passive lookup only: the
@@ -25,36 +32,9 @@ const MAX_TECHNOLOGIES = 50;
 // they belong to unrelated parties, so only a handful are kept, flagged and given low confidence.
 const MAX_HOSTNAMES = 10;
 const REVERSE_CONFIDENCE = 0.3;
-// Common two-label public suffixes, so "example.co.uk" is a domain and not a subdomain of "co.uk".
-// This is a deliberately small heuristic, not the Public Suffix List; unlisted suffixes fall back to
-// "two labels = domain, otherwise subdomain".
-const TWO_LABEL_SUFFIXES = new Set([
-  "co.uk",
-  "org.uk",
-  "ac.uk",
-  "gov.uk",
-  "me.uk",
-  "com.au",
-  "net.au",
-  "org.au",
-  "co.nz",
-  "co.jp",
-  "co.in",
-  "com.br",
-  "com.cn",
-  "com.mx",
-  "co.za",
-  "com.tr",
-  "com.sg",
-  "com.hk",
-  "co.kr",
-  "com.ar",
-]);
-
 const CVE = /^CVE-\d{4}-\d{4,}$/;
 const CPE_COMPONENT = /^[a-z0-9][a-z0-9._~%+-]{0,63}$/i;
 const TAG = /^[a-z0-9][a-z0-9 _.-]{0,31}$/i;
-const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 export interface Technology {
   cpe: string;
@@ -109,21 +89,6 @@ export function parseCpe(cpe: string): Technology | null {
   };
 }
 
-function normalizeHostname(raw: string): string | null {
-  const h = raw.trim().toLowerCase().replace(/\.$/, "");
-  if (h.length > 253) return null;
-  const labels = h.split(".");
-  if (labels.length < 2 || !labels.every((l) => HOST_LABEL.test(l))) return null;
-  return /^[a-z]/.test(labels[labels.length - 1] ?? "") ? h : null;
-}
-
-/** "domain" when the host is exactly one label above a public suffix (heuristic, see above). */
-export function hostNodeType(host: string): "domain" | "subdomain" {
-  const labels = host.split(".");
-  if (labels.length === 2) return "domain";
-  return labels.length === 3 && TWO_LABEL_SUFFIXES.has(labels.slice(1).join(".")) ? "domain" : "subdomain";
-}
-
 const uniq = <T>(items: T[]): T[] => [...new Set(items)];
 
 /** Pure parser; malformed rows are dropped. Returns null when the body is not an InternetDB record. */
@@ -167,11 +132,11 @@ export function parseInternetDb(json: unknown): InternetDbResult | null {
 
 export interface InternetDbOptions {
   /** Which addresses may be sent to Shodan. Defaults to public space only (see core/ssrf). */
-  policy?: AddressPolicy;
+  policy?: PrefixAddressPolicy;
 }
 
 export function createInternetdbProvider(options: InternetDbOptions = {}): Provider {
-  const policy = options.policy ?? publicAddressPolicy;
+  const policy = options.policy ?? strictAddressPolicy;
   return {
     id: ID,
     label: "Shodan InternetDB",
@@ -241,7 +206,7 @@ export function createInternetdbProvider(options: InternetDbOptions = {}): Provi
       }
 
       for (const host of result.hostnames) {
-        const ref: EntityRef = { type: hostNodeType(host), value: host };
+        const ref: EntityRef = { type: classifyHost(host), value: host };
         b.entity(ref, {
           confidence: REVERSE_CONFIDENCE,
           snippet: `InternetDB hostname: ${host}`,
