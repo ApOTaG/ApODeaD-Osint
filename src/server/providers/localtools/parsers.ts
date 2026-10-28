@@ -99,25 +99,42 @@ export function parseTheHarvester(stdout: string, domain: string, truncated: boo
   return out.result();
 }
 
-/** SpiderFoot `-o json`: a JSON array of events; only "Internet Name" events are hostnames. Module name is the provenance. */
+/**
+ * SpiderFoot `-o json` prints one JSON object per event, comma separated, and (as of 4.0.0) not always inside a valid array
+ * (a run printed `{...},
+{...}[]`). Each line is therefore parsed on its own, with trailing commas and brackets stripped, and
+ * a well-formed array is accepted too. Only "Internet Name" events below the domain are kept; the module name is the provenance.
+ */
 export function parseSpiderfoot(stdout: string, domain: string, truncated: boolean): Finding[] {
   const out = new Collector(domain);
-  if (truncated) return out.result(); // a cut JSON document cannot be trusted
+  const take = (row: unknown): void => {
+    if (typeof row !== "object" || row === null) return;
+    const { type, data, module } = row as { type?: unknown; data?: unknown; module?: unknown };
+    if (type !== "Internet Name") return;
+    out.add(data, typeof module === "string" ? module.replace(/^sfp_/, "") : undefined);
+  };
   const start = stdout.indexOf("[");
   const end = stdout.lastIndexOf("]");
-  if (start < 0 || end <= start) return out.result();
-  let rows: unknown;
-  try {
-    rows = JSON.parse(stdout.slice(start, end + 1));
-  } catch {
-    return out.result();
+  // Only a document that BEGINS with "[" is an array (the real output ends with a stray "[]" after the last event).
+  if (!truncated && start >= 0 && end > start && !stdout.slice(0, start).includes("{")) {
+    try {
+      const rows: unknown = JSON.parse(stdout.slice(start, end + 1));
+      if (Array.isArray(rows)) {
+        rows.forEach(take);
+        return out.result();
+      }
+    } catch {
+      // not a single well-formed array: fall through to the line-by-line reading
+    }
   }
-  if (!Array.isArray(rows)) return out.result();
-  for (const row of rows) {
-    if (typeof row !== "object" || row === null) continue;
-    const { type, data, module } = row as { type?: unknown; data?: unknown; module?: unknown };
-    if (type !== "Internet Name") continue;
-    out.add(data, typeof module === "string" ? module.replace(/^sfp_/, "") : undefined);
+  for (const line of lines(stdout, truncated)) {
+    const text = line.trim().replace(/^\[/, "").replace(/\[\]\s*$/, "").replace(/\]\s*$/, "").replace(/,\s*$/, "");
+    if (!text.startsWith("{")) continue;
+    try {
+      take(JSON.parse(text));
+    } catch {
+      // a garbled line is dropped
+    }
   }
   return out.result();
 }

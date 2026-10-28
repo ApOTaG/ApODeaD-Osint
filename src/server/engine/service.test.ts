@@ -570,6 +570,21 @@ describe("InvestigationService", () => {
       expect((await service.get(record.id))?.snapshot.nodes).toHaveLength(3); // the healthy provider still ran
     });
 
+    // @fix U-9 | author: fixer-01
+    it("uses a provider's own explanation when it is skipped as disabled (existing provider.failed error field)", async () => {
+      const local = Object.assign(scripted("localbin", ["domain"], () => []), {
+        isAvailable: async (): Promise<boolean> => false,
+        explainUnavailable: async (): Promise<string> => "Skipped: no local tool was found in the tools directory (tools_bin) or on PATH",
+      });
+      const plain = Object.assign(scripted("plain", ["domain"], () => []), { isAvailable: async (): Promise<boolean> => false });
+      const { service } = setup({ providers: [local, plain, scripted("subs", ["domain"], subdomains)] });
+      const record = await service.create(input(), CLIENT);
+      await finished(service, record.id);
+      const failed = (await service.events(record.id)).filter((e) => e.type === "provider.failed");
+      expect(failed.find((e) => e.provider === "localbin")).toMatchObject({ status: "skipped", error: expect.stringContaining("no local tool was found") });
+      expect(failed.find((e) => e.provider === "plain")).toMatchObject({ status: "skipped", error: "Skipped: not enabled on this server" });
+    });
+
     it("bounds audit growth from invalid requests per client and globally, but records every accepted create", async () => {
       const { service, clock } = setup({ rejectionAudit: { perClient: 3, global: 10 }, maxActive: 50 });
       const bad = { seed: "example.org" } as unknown as CreateInvestigationInput;

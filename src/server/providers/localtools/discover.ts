@@ -67,3 +67,33 @@ export async function resolveTool(manifest: ToolManifest, lookup: Lookup): Promi
   }
   return null;
 }
+
+/**
+ * @fix U-9 | author: fixer-01
+ * Resolves a launcher manifest (Python tools) to `{ interpreter, prefixArgs }`. Both the interpreter and (for script entries)
+ * the script must be regular files inside `binDir` (a path with a `github_tools` component is refused); a module entry runs
+ * `python -m <fixed name>`. The result is only ever used by the manifest that declared it.
+ */
+export async function resolveLauncher(
+  manifest: Pick<ToolManifest, "launcher">,
+  binDir: string,
+): Promise<{ interpreter: string; prefixArgs: string[] } | null> {
+  const launcher = manifest.launcher;
+  if (!launcher) return null;
+  const root = resolve(binDir);
+  if (isInsideGithubTools(root)) return null;
+  const inside = (path: string): boolean => path.startsWith(root + sep) && !isInsideGithubTools(path);
+  let interpreter: string | null = null;
+  for (const relative of launcher.interpreters) {
+    const candidate = resolve(root, relative);
+    if (inside(candidate) && (await isRegularFile(candidate))) {
+      interpreter = candidate;
+      break;
+    }
+  }
+  if (!interpreter) return null;
+  if (launcher.entry.kind === "console") return { interpreter, prefixArgs: [] };
+  if (launcher.entry.kind === "module") return { interpreter, prefixArgs: ["-m", launcher.entry.name] };
+  const script = resolve(root, launcher.entry.path);
+  return inside(script) && (await isRegularFile(script)) ? { interpreter, prefixArgs: [script] } : null;
+}

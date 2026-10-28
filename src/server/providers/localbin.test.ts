@@ -16,6 +16,7 @@ import {
   parseHostnames,
 } from "./localbin";
 import type { BinaryName, BinaryRunner, LocalbinDeps } from "./localbin";
+import { MAX_FINDINGS_PER_TOOL } from "./localbin";
 import { manifestFor } from "./localtools/manifest";
 
 const DOMAIN = { type: "domain", value: "example.com" } as const;
@@ -48,6 +49,9 @@ function deps(
     resolveBinary:
       over.resolveBinary ?? (async (name) => (present.includes(name) ? `/opt/bin/${name}` : null)),
     runner: (over.runner as typeof runner | undefined) ?? runner,
+    // @fix U-9 | author: fixer-01 no real engine and no real venv lookups in unit tests
+    launchArgs: over.launchArgs ?? (async () => []),
+    engine: over.engine ?? (async (_enginePath, work) => work({})),
   };
 }
 
@@ -74,11 +78,13 @@ describe("localbinProvider with all four tools", () => {
       getEnabled: () => true,
       resolveBinary: async (name) => `/opt/tools/${name}`,
       runner,
+      launchArgs: async (name) => (name === "spiderfoot" ? ["/opt/tools/venvs/spiderfoot/src/sf.py"] : []),
+      engine: async (_enginePath, work) => work({}),
     };
     const out = await collect(createLocalbinProvider(d).run(DOMAIN, makeCtx()));
-    expect(calls.map((c) => c.file)).toEqual(["/opt/tools/subfinder", "/opt/tools/amass", "/opt/tools/theharvester", "/opt/tools/spiderfoot"]);
-    expect(calls[2]?.args).toEqual(["-d", "example.com", "-b", "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo", "-l", "200"]);
-    expect(calls[3]?.args).toEqual(["-s", "example.com", "-m", "sfp_threatminer,sfp_dnsgrep,sfp_robtex", "-o", "json", "-q"]);
+    expect(calls.map((c) => c.file)).toEqual(["/opt/tools/subfinder", "/opt/tools/amass", "/opt/tools/amass", "/opt/tools/theharvester", "/opt/tools/spiderfoot"]);
+    expect(calls[3]?.args).toEqual(["-d", "example.com", "-b", "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo", "-l", "200"]);
+    expect(calls[4]?.args).toEqual(["/opt/tools/venvs/spiderfoot/src/sf.py", "-s", "example.com", "-m", "sfp_threatminer,sfp_dnsgrep,sfp_robtex", "-o", "json", "-q"]);
     expect(out.entities.map((e) => e.value)).toEqual(["www.example.com", "api.example.com", "dev.example.com", "shop.example.com", "mx.example.com"]);
     const www = out.entities.find((e) => e.value === "www.example.com");
     expect(www?.attrs).toEqual({ discoveredBy: "subfinder", via: "crtsh" });
@@ -278,7 +284,7 @@ describe("localbinProvider.run", () => {
   it("runs both tools with passive argv arrays only", async () => {
     const d = deps();
     await collect(createLocalbinProvider(d).run({ type: "domain", value: "Example.com" }, makeCtx()));
-    expect(d.runner).toHaveBeenCalledTimes(2);
+    expect(d.runner).toHaveBeenCalledTimes(3); // subfinder, then amass enum + amass subs (results are read back from its database)
     const calls = d.runner.mock.calls as [
       string,
       readonly string[],
@@ -288,7 +294,8 @@ describe("localbinProvider.run", () => {
     // @fix U-8 | author: fixer-01 JSON output (-oJ) carries the reporting source for provenance.
     expect(calls[0]?.[1]).toEqual(["-d", "example.com", "-silent", "-oJ", "-nc", "-duc", "-timeout", "30", "-max-time", "2"]);
     expect(calls[1]?.[0]).toBe("/opt/bin/amass");
-    expect(calls[1]?.[1]).toEqual(["enum", "-passive", "-d", "example.com", "-nocolor", "-timeout", "2"]);
+    expect(calls[1]?.[1]).toEqual(["enum", "-passive", "-d", "example.com", "-silent", "-nocolor", "-timeout", "2"]);
+    expect(calls[2]?.[1]).toEqual(["subs", "-names", "-d", "example.com", "-nocolor"]);
     const forbidden = ["-active", "-brute", "-alts", "-w", "-r", "-p", "-ip", "-httpx", "-nmap"];
     for (const [, args] of calls) for (const f of forbidden) expect(args).not.toContain(f);
     for (const [, args, opts] of calls) {
@@ -296,6 +303,15 @@ describe("localbinProvider.run", () => {
       expect(opts.timeoutMs).toBeGreaterThan(0);
       expect(opts.maxBytes).toBeGreaterThan(0);
     }
+  });
+
+  // @fix U-9 | author: fixer-01
+  it("caps each tool so a chatty first tool cannot starve the others", async () => {
+    const many = Array.from({ length: 400 }, (_, i) => `h${i}.example.com`).join(String.fromCharCode(10));
+    const runner = vi.fn<BinaryRunner>(async (file) => ({ stdout: file.includes("subfinder") ? many : "late.example.com" + String.fromCharCode(10), truncated: false }));
+    const out = await collect(createLocalbinProvider(deps({ runner })).run(DOMAIN, makeCtx()));
+    expect(out.entities.filter((e) => e.attrs?.["discoveredBy"] === "subfinder")).toHaveLength(MAX_FINDINGS_PER_TOOL);
+    expect(out.entities.map((e) => e.value)).toContain("late.example.com");
   });
 
   it("emits subdomain entities with subdomain_of edges and evidence, deduped across tools", async () => {
@@ -335,7 +351,7 @@ describe("localbinProvider.run", () => {
   it("works with a single installed tool", async () => {
     const d = deps({ present: ["amass"] });
     const out = await collect(createLocalbinProvider(d).run(DOMAIN, makeCtx()));
-    expect(d.runner).toHaveBeenCalledTimes(1);
+    expect(d.runner).toHaveBeenCalledTimes(2);
     expect(out.entities.map((e) => e.value)).toEqual([
       "dev.example.com",
       "staging.eu.example.com",
@@ -388,12 +404,20 @@ describe("localbinProvider.run", () => {
     });
   });
 
-  it("caps output at 500 entities per run", async () => {
-    const big = Array.from({ length: 800 }, (_, i) => `h${i}.example.com`).join("\n");
-    const runner = vi.fn<BinaryRunner>(async () => ({ stdout: big, truncated: false }));
-    const out = await collect(createLocalbinProvider(deps({ runner })).run(DOMAIN, makeCtx()));
-    expect(out.entities).toHaveLength(500);
-    expect(out.edges).toHaveLength(500);
+  it("caps every tool at 150 findings (and the run at 500 entities)", async () => {
+    // @fix U-9 | author: fixer-01 each tool contributes at most MAX_FINDINGS_PER_TOOL; the run as a whole at most 500
+    let n = 0;
+    const runner = vi.fn<BinaryRunner>(async () => {
+      const base = n * 1000;
+      n += 1;
+      return { stdout: Array.from({ length: 800 }, (_, i) => `h${base + i}.example.com`).join("\n"), truncated: false };
+    });
+    const all: BinaryName[] = ["subfinder", "amass", "theharvester", "spiderfoot"];
+    const out = await collect(createLocalbinProvider(deps({ runner, present: all, launchArgs: async () => ["entry"] })).run(DOMAIN, makeCtx()));
+    // plain host lists only parse for subfinder and amass: 2 x 150
+    expect(out.entities).toHaveLength(2 * MAX_FINDINGS_PER_TOOL);
+    expect(out.edges).toHaveLength(2 * MAX_FINDINGS_PER_TOOL);
+    expect(out.entities.length).toBeLessThanOrEqual(500);
   });
 
   it("does not use ctx.http", async () => {

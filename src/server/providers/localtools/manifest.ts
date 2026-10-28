@@ -8,12 +8,24 @@ import { parseAmass, parseSpiderfoot, parseSubfinder, parseTheHarvester, type Fi
  * turns the tool's stdout into hostnames with provenance.
  *
  * Flags were verified against the tools' own source (github_tools checkouts, read for flag names only, never executed):
- *   subfinder v2.14.0   pkg/runner/options.go     -d -silent -oJ -nc -duc -timeout(s) -max-time(min); JSONL {host,input,source}
+ *   subfinder v2.17.0   pkg/runner/options.go     -d -silent -oJ -nc -duc -timeout(s) -max-time(min); JSONL {host,input,source}
  *   amass v5.1.3        internal/enum/cli.go      enum -d -passive (deprecated no-op, passive is the default) -nocolor -timeout(min)
  *   theHarvester        theHarvester/__main__.py  -d -b -l; source activity classes in lib/source_catalog.py (P0 = passive)
  *   SpiderFoot 4.0.0    sf.py                     -s -m -o json -q; modules' `useCases` contain "Passive"
  */
 export type ToolId = "subfinder" | "amass" | "theharvester" | "spiderfoot";
+
+/**
+ * @fix U-9 | author: fixer-01
+ * Tools that are Python sources run through an operator-installed virtualenv interpreter: `interpreters` (relative to
+ * TOOLS_BIN_DIR, first existing one wins) plus a fixed entry (a module, or a script inside TOOLS_BIN_DIR). The entry can never
+ * come from user input and never points into github_tools: the setup script installs / copies the sources into the venv.
+ */
+export interface Launcher {
+  interpreters: readonly string[];
+  /** `console`: `interpreters` are the pip-generated console scripts themselves (theHarvester has no `python -m` entry). */
+  entry: { kind: "module"; name: string } | { kind: "script"; path: string } | { kind: "console" };
+}
 
 export interface ToolManifest {
   id: ToolId;
@@ -34,6 +46,14 @@ export interface ToolManifest {
   risk: "low" | "medium";
   /** Only run a binary that the operator placed in TOOLS_BIN_DIR (never one picked up from PATH). */
   explicitDirOnly: boolean;
+  /** Run through a venv interpreter instead of a standalone executable (theHarvester, SpiderFoot). */
+  launcher?: Launcher;
+  /** Amass v5: `enum` is a client of a separate engine process that must be running (started and stopped by the provider). */
+  needsEngine?: { binary: string };
+  /** When set, this second command (same whitelist) prints the results; the main command's stdout is progress noise. */
+  collectArgv?(domain: string): string[];
+  /** The tool writes config/state to the user's home: run it with an isolated, throw-away home directory. */
+  isolatedHome?: boolean;
   parse(stdout: string, domain: string, truncated: boolean): Finding[];
   /** One line for the provenance of everything this tool produces. */
   provenance: string;
@@ -70,13 +90,17 @@ export const TOOL_MANIFESTS: readonly ToolManifest[] = [
     label: "OWASP Amass",
     binaries: ["amass"],
     seedTypes: ["domain"],
-    argv: (d) => ["enum", "-passive", "-d", d, "-nocolor", "-timeout", "2"],
-    allowedFlags: flags("-passive", "-d", "-nocolor", "-timeout"),
+    // -silent suppresses the progress bar (hundreds of KB of "0 / 101 [____]"); `enum` stores results in the engine's database,
+    // which collectArgv reads back. Results are never taken from enum's stdout.
+    argv: (d) => ["enum", "-passive", "-d", d, "-silent", "-nocolor", "-timeout", "2"],
+    collectArgv: (d) => ["subs", "-names", "-d", d, "-nocolor"],
+    needsEngine: { binary: "amass_engine" },
+    allowedFlags: flags("-passive", "-d", "-silent", "-nocolor", "-timeout", "-names"),
     forbiddenFlags: [
       "-active", "-brute", "-alts", "-w", "-aw", "-wm", "-awm", "-addr", "-asn", "-cidr", "-p", "-r", "-tr", "-config", "-dir",
       "-oA", "-df", "-nf", "-bl", "-blf", "-min-for-recursive", "-max-depth", "-iface", "-engine",
     ],
-    timeoutMs: 150_000,
+    timeoutMs: 240_000,
     maxOutputBytes: 1024 * 1024,
     risk: "low",
     explicitDirOnly: false,
@@ -88,6 +112,11 @@ export const TOOL_MANIFESTS: readonly ToolManifest[] = [
     id: "theharvester",
     label: "theHarvester",
     binaries: ["theHarvester", "theharvester"],
+    launcher: {
+      interpreters: ["venvs/theharvester/Scripts/theHarvester.exe", "venvs/theharvester/bin/theHarvester"],
+      entry: { kind: "console" },
+    },
+    isolatedHome: true,
     seedTypes: ["domain"],
     argv: (d) => ["-d", d, "-b", THEHARVESTER_SOURCES, "-l", "200"],
     allowedFlags: flags("-d", "-b", "-l"),
@@ -96,10 +125,10 @@ export const TOOL_MANIFESTS: readonly ToolManifest[] = [
       "-a", "--api-scan", "--screenshot", "--vhost", "--vhost-endpoint", "--vhost-candidate", "-w", "--wordlist", "-p", "--proxies",
       "--routeviews", "-f", "--filename", "--dns-recursive-depth", "-S", "--start",
     ],
-    timeoutMs: 180_000,
-    maxOutputBytes: 1024 * 1024,
+    timeoutMs: 240_000,
+    maxOutputBytes: 2 * 1024 * 1024,
     risk: "low",
-    explicitDirOnly: false,
+    explicitDirOnly: true,
     parse: parseTheHarvester,
     provenance: `theHarvester, fixed passive sources (${THEHARVESTER_SOURCES}); e-mail, people and URL results are discarded, never stored`,
     rationale: "Uses only sources the built-in providers do not query, so its output is not a subset of theirs.",
@@ -108,8 +137,13 @@ export const TOOL_MANIFESTS: readonly ToolManifest[] = [
     id: "spiderfoot",
     label: "SpiderFoot",
     binaries: ["spiderfoot", "sf.py", "sf"],
+    launcher: {
+      interpreters: ["venvs/spiderfoot/Scripts/python.exe", "venvs/spiderfoot/bin/python"],
+      entry: { kind: "script", path: "venvs/spiderfoot/src/sf.py" },
+    },
+    isolatedHome: true,
     seedTypes: ["domain"],
-    argv: (d) => ["-s", d, "-m", SPIDERFOOT_MODULES, "-o", "json", "-q"],
+    argv: (d) => ["-s", d, "-m", SPIDERFOOT_MODULES, "-o", "json", "-q"], // -q: no log lines on stderr; events go to stdout
     allowedFlags: flags("-s", "-m", "-o", "-q"),
     forbiddenFlags: ["-u", "-t", "-T", "-M", "-l", "-x", "-f", "-F", "-C", "-max-threads", "-d", "-H", "-r", "-n"],
     timeoutMs: 240_000,

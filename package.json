@@ -10,7 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint . --ignore-pattern \"github_tools/**\"",
+    "lint": "eslint . --ignore-pattern \"github_tools/**\" --ignore-pattern \"tools_bin/**\"",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",

@@ -22,10 +22,14 @@ RUN npm run build
 # started with ENABLE_LOCAL_BINARIES=1. SpiderFoot is never installed here (see README).
 FROM golang:1.24-bookworm AS gotools
 ARG INSTALL_LOCAL_TOOLS
-ARG SUBFINDER_VERSION=v2.14.0
+ARG SUBFINDER_VERSION=v2.17.0
 ARG AMASS_VERSION=v5.1.3
 ENV GOTOOLCHAIN=auto GOBIN=/out CGO_ENABLED=0
-RUN mkdir -p /out && if [ "$INSTALL_LOCAL_TOOLS" = "1" ]; then       go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION} &&       go install github.com/owasp-amass/amass/v5/cmd/amass@${AMASS_VERSION};     fi
+RUN mkdir -p /out && if [ "$INSTALL_LOCAL_TOOLS" = "1" ]; then \
+      go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@${SUBFINDER_VERSION} && \
+      go install github.com/owasp-amass/amass/v5/cmd/amass@${AMASS_VERSION} && \
+      go install github.com/owasp-amass/amass/v5/cmd/amass_engine@${AMASS_VERSION}; \
+    fi
 
 FROM node:22-bookworm-slim AS run
 WORKDIR /app
@@ -39,10 +43,15 @@ COPY --from=build --chown=apodead /app/fixtures/demo ./fixtures/demo
 # read-only for the app user.
 ARG INSTALL_LOCAL_TOOLS
 ARG THEHARVESTER_COMMIT=6790b147f52309e4eee22ed941db1d285ab2ec23
-ENV TOOLS_BIN_DIR=/opt/tools_bin UV_TOOL_DIR=/opt/uv-tools UV_TOOL_BIN_DIR=/opt/tools_bin UV_PYTHON_INSTALL_DIR=/opt/uv-python
+ENV TOOLS_BIN_DIR=/opt/tools_bin UV_PYTHON_INSTALL_DIR=/opt/uv-python
 COPY --from=gotools /out/ /opt/tools_bin/
 COPY --from=ghcr.io/astral-sh/uv:0.8 /uv /usr/local/bin/uv
-RUN if [ "$INSTALL_LOCAL_TOOLS" = "1" ]; then       apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/* &&       uv tool install --python 3.14 "git+https://github.com/laramies/theHarvester@${THEHARVESTER_COMMIT}";     fi && chmod -R go-w /opt/tools_bin
+# theHarvester lives in a venv under TOOLS_BIN_DIR/venvs/theharvester; the provider runs the venv console script `theHarvester`.
+RUN if [ "$INSTALL_LOCAL_TOOLS" = "1" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/* && \
+      uv venv --python 3.14 /opt/tools_bin/venvs/theharvester && \
+      uv pip install --python /opt/tools_bin/venvs/theharvester/bin/python "git+https://github.com/laramies/theHarvester@${THEHARVESTER_COMMIT}"; \
+    fi && chmod -R go-w /opt/tools_bin
 USER apodead
 VOLUME ["/data"]
 EXPOSE 3000

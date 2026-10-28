@@ -118,7 +118,7 @@ export const ProviderCard = memo(function ProviderCard({ provider, onRetry }: Pr
             {done} / {total} lookups
           </p>
         ) : null}
-        {lastError && (status === "failed" || status === "rate_limited") ? (
+        {lastError && (status === "failed" || status === "rate_limited" || status === "skipped") ? ( // @fix U-9 | author: fixer-01 a skipped provider says why
           <p className="mt-1.5 line-clamp-2 break-words text-xs leading-4 text-muted" title={lastError}>
             {lastError}
           </p>

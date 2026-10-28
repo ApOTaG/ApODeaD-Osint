@@ -168,28 +168,70 @@ Other pieces worth knowing:
 
 With `ENABLE_LOCAL_BINARIES=1` the `localbin` provider runs passive local tools for **domain** seeds. Each tool is described by a
 manifest (`src/server/providers/localtools/manifest.ts`): a fixed argv template, a whitelist of allowed flags that is re-checked
-before every spawn, a timeout, an output cap, a risk level and an output parser. The app uses `execFile` with argument arrays (no
-shell), a minimal child environment and the resolved absolute path.
+before every spawn, a timeout, an output cap, a risk level and an output parser. The app uses `spawn` with argument arrays (no
+shell), a minimal child environment, the resolved absolute path, an isolated throw-away home directory for tools that write
+config or a database, and it kills the whole process tree on timeout, cancel or output cap (on Windows a venv `python.exe`
+starts the real interpreter as a child). Each tool contributes at most 150 hostnames per run so a chatty one cannot starve the
+rest. If no tool is available the provider card says why in its Skipped line (for example "local tools are off" or "no local
+tool was found in the tools directory ... or on PATH").
 
-| Tool | Fixed argv (domain is the only free value) | Notes |
+| Tool | Fixed argv (domain D is the only free value) | Notes |
 |---|---|---|
-| subfinder v2.14.0 | `-d D -silent -oJ -nc -duc -timeout 30 -max-time 2` | Passive sources only, JSONL with the reporting source. Never `-active`/`-nW` (that resolves names). |
-| Amass v5.1.3 | `enum -passive -d D -nocolor -timeout 2` | Passive is the default in v5 (`-passive` is a deprecated no-op there, meaningful on v4). Never `-active`, `-brute`, `-alts`. |
-| theHarvester | `-d D -b hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo -l 200` | Only the "Hosts found" section is read; e-mail, people, IP and URL results are discarded and never stored. No DNS resolve/brute force, no screenshots, no takeover or vhost checks. Sources already covered by built-in providers (crt.sh, Cert Spotter, OTX, urlscan, Wayback) are left out on purpose. |
-| SpiderFoot 4.0.0 | `-s D -m sfp_threatminer,sfp_dnsgrep,sfp_robtex -o json -q` | Medium risk: only a fixed module list (keyless, "Passive" use case in their own metadata) is loaded, but passivity rests on that list, so SpiderFoot is **only run from `TOOLS_BIN_DIR`**, never from `PATH`, and is not installed in the Docker image. |
+| subfinder v2.17.0 | `-d D -silent -oJ -nc -duc -timeout 30 -max-time 2` | Passive sources only, JSONL with the reporting source. Never `-active`/`-nW` (that resolves names). |
+| Amass v5.1.3 | `enum -passive -d D -silent -nocolor -timeout 2`, then `subs -names -d D -nocolor` | See "Amass" below. |
+| theHarvester 5.0.0 | `<venv python> -m theHarvester -d D -b hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo -l 200` | Only the "Hosts found" section is read; e-mail, people, IP and URL results are discarded and never stored. No DNS resolve or brute force, no screenshots, no takeover or vhost checks. Sources already covered by built-in providers (crt.sh, Cert Spotter, OTX, urlscan, Wayback) are left out on purpose. Runs only from `venvs/theharvester` in the tools directory. Takes about two minutes. |
+| SpiderFoot 4.0.0 | `<venv python> sf.py -s D -m sfp_threatminer,sfp_dnsgrep,sfp_robtex -o json -q` | Medium risk: only a fixed module list (keyless, "Passive" use case in their own metadata) is loaded, but passivity rests on that list. Runs only from `venvs/spiderfoot` in the tools directory (a copy of the sources plus a Python 3.11 venv: its pinned requirements do not build on 3.14), never from `PATH`. Its JSON output is not always a valid array, so it is parsed event by event. |
 
-Flags were verified against the tools' own source (subfinder `pkg/runner/options.go`, Amass `internal/enum/cli.go`, theHarvester
-`theHarvester/__main__.py` and `lib/source_catalog.py`, SpiderFoot `sf.py` and module metadata), not by running them. Go is not
-installed on the development machine, so subfinder and Amass were never built or run here; treat the output parsers as verified
-against recorded samples only.
+**What may run.** Only files inside `TOOLS_BIN_DIR` (default `./tools_bin`) and, for subfinder and Amass, `PATH`. Nothing is ever
+executed from a `github_tools/` checkout: the setup script builds or installs copies into `tools_bin/`, and the provider refuses
+any path with a `github_tools` component. The Python tools run only through the manifest's fixed launcher (the venv interpreter
+plus a fixed module, or a fixed script inside `tools_bin/venvs/...`).
+
+**Amass.** Amass v5 is a client/server tool: `enum` talks to `amass_engine` (found next to `amass`) on `127.0.0.1:4000` and keeps
+its results in the engine database. The provider starts the engine on demand with an isolated temporary config directory, waits
+until the port answers, runs `enum -silent` (no progress bar on stdout), reads the names back with `amass subs -names`, and always
+stops the engine and deletes the directory afterwards (also on timeout, cancel or crash). Runs are serialized. *Security note:* the
+engine hard-codes `:4000`, which on Windows listens on all interfaces (the source has no bind or port option), and its API has no
+authentication. While a run is active (typically a few minutes) any machine that can reach port 4000 could talk to it, so use a
+firewall rule or run local tools only on a trusted network. If something else already listens on port 4000 the provider refuses to
+start the engine and never touches that process. Passive is the default mode in v5 (`-passive` is accepted and does nothing).
+*Does passive Amass resolve names?* Yes: its DNS plugin queries the discovered names (A, AAAA, CNAME, NS, MX, TXT, SRV ...) through
+its resolver list, so the target name servers can see recursive queries, and its data sources (crt.sh, search engines, APIs) are
+contacted like with any other source. According to its source, `-active` (zone transfers, certificate grabs, HTTP probes) and
+`-brute` are what would contact the target hosts directly; both stay forbidden in our manifest. This is the one difference from
+"no request ever reaches the target's own infrastructure"; it was read from the source, not verified with a packet capture. The
+engine log-file option is unusable on Windows (upstream puts colons in the file name), so its log is discarded.
+
+Flags were verified against the tools' own source (subfinder `pkg/runner/options.go`, Amass `internal/enum/cli.go` and
+`engine/api/server/server.go`, theHarvester `theHarvester/__main__.py` and `lib/source_catalog.py`, SpiderFoot `sf.py` and module
+metadata), and each tool was run once on Windows with its fixed argv.
 
 **Redundancy.** Several tools overlap with the HTTP providers and with each other. After a run the drawer of the investigated
 node lists, per tool, "N hostname(s) returned, M already known (duplicateRatio r)", plus "mostly redundant" when at least 90% were
 already known, so a tool that adds nothing is easy to spot. Merging itself is done by node key, so duplicates never create nodes.
 
-**Installing.** Put release binaries (or wrappers) in `./tools_bin` (or set `TOOLS_BIN_DIR`). With Docker:
-`docker compose build --build-arg INSTALL_LOCAL_TOOLS=1` (default `0`) compiles subfinder and Amass at the pinned tags and installs
-theHarvester at a pinned commit with `uv`; they still run only when `ENABLE_LOCAL_BINARIES=1`. The image build was not run here.
+### Windows setup (no administrator rights)
+
+```powershell
+# 1. Go (for subfinder and Amass): https://go.dev/dl/  (on PATH, or C:\Program Files\Go\bin is used)
+# 2. Python 3.14 and 3.11 available through the `py` launcher (`py -0` lists them)
+# 3. Build / install everything into .\tools_bin (git- and docker-ignored):
+powershell -ExecutionPolicy Bypass -File scripts\setup-local-tools.ps1                           # all tools
+powershell -ExecutionPolicy Bypass -File scripts\setup-local-tools.ps1 -Tools subfinder,amass    # a subset; -Force rebuilds
+# 4. Run the app with the tools switched on
+$env:ENABLE_LOCAL_BINARIES = "1"; npm run start
+```
+
+The script builds `tools_bin\subfinder.exe`, `amass.exe` and `amass_engine.exe` from the sources in `github_tools\` (so they match
+the checked-out tag or commit), creates `tools_bin\venvs\theharvester` (Python 3.14, a non-editable `pip install` of the
+checkout, which brings its pinned requirements) and `tools_bin\venvs\spiderfoot` (Python 3.11, a copy of the sources plus its
+`requirements.txt`). It downloads nothing except Go modules and PyPI packages. To check the result against the real tools through
+the app provider and engine code (no UI): `LIVE_LOCAL_TOOLS=1 LIVE_LOCAL_DOMAIN=example.com npx vitest run
+src/server/providers/localtools/live.test.ts` (needs outbound HTTPS; takes several minutes).
+
+**Installing with Docker.** `docker compose build --build-arg INSTALL_LOCAL_TOOLS=1` (default `0`) compiles subfinder and Amass
+(with its engine) at the pinned tags and installs theHarvester into `venvs/theharvester` at a pinned commit; they still run only
+when `ENABLE_LOCAL_BINARIES=1`. SpiderFoot is not installed in the image. The image build was not run here.
 
 ## Providers
 
@@ -287,7 +329,7 @@ client-side per process. Always check the current terms of a service before heav
 | Layer | Command | Notes |
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | whole repo, including the e2e specs |
-| Unit and component | `npm test` | Vitest, 106 files and 2,981 tests. Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
+| Unit and component | `npm test` | Vitest, 108 files and 2,994 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
 | End to end | `npm run test:e2e` | Playwright with Chromium against the **production build** in demo mode (the config builds and starts it on port 3100; set `E2E_PORT` to change). Needs `npx playwright install chromium` once. Covers the landing and scope gate, a full demo investigation, drawer, palette, timeline, exports, diff, axe accessibility scans, reduced motion, CSP and console cleanliness, security headers, and performance. |
 | Screenshots | `E2E_SCREENSHOTS=1 npx playwright test screenshots` | Rewrites `docs/screenshots`. |
 | Performance | `npx playwright test perf` | Landing FCP/LCP/CLS and a 5,000-node graph (see below). `PERF_HEADED=1` uses the machine GPU. Output: `test-results/perf.json`. |
@@ -342,9 +384,8 @@ no API route and makes no provider calls. Person-lookup tools are out of scope f
 
 Verified or carried from the review notes; items marked (unverified) were never exercised.
 
-- The local-tool argv templates and parsers (subfinder, Amass, theHarvester, SpiderFoot) were checked against the tools' source
-  and recorded sample outputs, never run against real binaries (unverified). The provider is off unless
-  `ENABLE_LOCAL_BINARIES=1` and the tools are installed. Amass v5 starts its own engine process; v4 output formats differ.
+- The local tools were run on Windows only. Amass v5 results are read through `amass subs`; v4 prints names differently. The Docker
+  build of the tools was not run. The Amass engine listens on all interfaces while a run is active (see "Local tools").
 - No connection pinning: the IP validated by the SSRF check is not pinned to the socket, so a DNS answer that changes between
   validation and connect is a residual TOCTOU risk.
 - Responses above 2 MiB are never cached (large crt.sh answers are refetched) and are not schema-validated before use.

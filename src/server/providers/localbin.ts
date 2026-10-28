@@ -1,37 +1,50 @@
 // @part W03 Providers B: local binaries | author: writer-03 | integrated: I1
 // eslint-disable-next-line no-restricted-imports -- passive local binary wrapper, argv only
 import { execFile } from "node:child_process";
-import { dirname, isAbsolute, resolve } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { getEnv } from "../core/env";
 import type { EntityRef, ProviderOutput } from "../core/types";
 import type { Provider, ProviderContext } from "./types";
 import { OutputBuilder } from "./shared";
-import { resolveTool, toolsBinDir } from "./localtools/discover";
-import { TOOL_MANIFESTS, manifestFor, validateArgv, type ToolId } from "./localtools/manifest";
+import { isInsideGithubTools, resolveLauncher, resolveTool, toolsBinDir } from "./localtools/discover";
+import { TOOL_MANIFESTS, manifestFor, validateArgv, type ToolId, type ToolManifest } from "./localtools/manifest";
 import { parseAmass } from "./localtools/parsers";
+import {
+  LocalbinError,
+  childEnv,
+  execFileRunner,
+  runWithAmassEngine,
+  withIsolatedHome,
+  type BinaryRunner,
+  type EngineRunner,
+  type RunnerOptions,
+  type RunnerResult,
+} from "./localtools/process";
+
+export { LocalbinError, execFileRunner };
+export type { BinaryRunner, RunnerOptions, RunnerResult };
 
 /*
- * Local passive subdomain enumeration via the operator's own `subfinder` and `amass` binaries.
+ * Local passive subdomain enumeration via the operator's own tools (subfinder, Amass, theHarvester, SpiderFoot).
  *
  * This is the single provider that legitimately talks to the operating system instead of
  * ctx.http, so all process spawning is isolated behind the injectable `BinaryRunner` (default:
- * `execFileRunner`). Guarantees:
- *   - opt-in: active only when ENABLE_LOCAL_BINARIES is on (`getEnv().enableLocalBinaries`) AND the binary is on PATH;
- *   - argv arrays only (execFile, shell: false): no shell, no string interpolation of commands;
+ * `execFileRunner`, localtools/process.ts). Guarantees:
+ *   - opt-in: active only when ENABLE_LOCAL_BINARIES is on (`getEnv().enableLocalBinaries`) AND a tool is found;
+ *   - argv arrays only (spawn, shell: false): no shell, no string interpolation of commands;
  *   - the domain is strictly validated before anything is spawned (it can never start with "-");
- *   - passive flags only: subfinder is passive by design; amass runs `enum -passive` and is never
- *     given -active, -brute, -alts or any DNS brute-force option. No httpx, no nmap, no probing;
- *   - the binary is executed by its resolved absolute path (no cwd/PATH re-lookup at spawn time);
- *   - hard timeout with kill, stdout size cap, minimal child environment (no app secrets forwarded);
- *   - output is parsed line by line; only hostnames strictly under the seed domain are kept.
+ *   - every argv comes from a manifest and passes its flag whitelist right before the spawn (localtools/manifest.ts);
+ *   - the tool is executed by its resolved absolute path from TOOLS_BIN_DIR / PATH, never from a github_tools checkout;
+ *     Python tools run through their venv interpreter with a fixed module or script inside TOOLS_BIN_DIR;
+ *   - hard timeout with process-TREE kill, stdout size cap, minimal child environment (no app secrets forwarded), and an
+ *     isolated throw-away home directory for tools that write config or a database;
+ *   - output is parsed per tool; only hostnames strictly under the seed domain are kept.
  *
  * Caveats (documented, not enforced):
- *   - Passive here means no probing of the target and no brute force. amass still resolves names it
- *     finds through the operator's DNS resolvers; that is resolver traffic, not target probing.
- *   - The stdout format of amass (v4/v5 keep results in their asset DB) is NOT a stable contract. The
- *     first-token parser tolerates both bare names and "name (FQDN) --> ..." lines, and a tool that
- *     exits cleanly but yields zero parseable hostnames is logged as a warning rather than treated
- *     as an error. Flags were taken from the tools' documentation and not run against live binaries.
+ *   - Passive here means no probing of the target and no brute force. Amass (and theHarvester/SpiderFoot modules) still
+ *     resolve or look up names through public resolvers and third-party APIs: that is resolver traffic, not target probing.
+ *   - Amass v5 needs its engine process: it is started per run on its fixed port, serialized, and always stopped (see
+ *     localtools/process.ts).
  */
 
 const ID = "localbin";
@@ -40,14 +53,9 @@ export type BinaryName = ToolId;
 
 const MAX_ENTITIES = 500;
 const LOOKUP_TIMEOUT_MS = 5_000;
-
-export class LocalbinError extends Error {
-  readonly retryable = false;
-  constructor(message: string) {
-    super(message);
-    this.name = "LocalbinError";
-  }
-}
+const COLLECT_TIMEOUT_MS = 60_000;
+/** @fix U-9 | author: fixer-01 A chatty tool (subfinder on a big domain returns 500+) must not starve the tools after it. */
+export const MAX_FINDINGS_PER_TOOL = 150;
 
 // ---------------------------------------------------------------------------------------------
 // Pure helpers
@@ -74,99 +82,17 @@ export function parseHostnames(stdout: string, domain: string, truncated = false
   return parseAmass(stdout, domain, truncated).map((f) => f.host);
 }
 
-// ---------------------------------------------------------------------------------------------
-// Process boundary (injectable)
-// ---------------------------------------------------------------------------------------------
-
-export interface RunnerOptions {
-  timeoutMs: number;
-  maxBytes: number;
-  signal: AbortSignal;
-}
-export interface RunnerResult {
-  stdout: string;
-  /** True when the output was cut short (size cap or timeout kill). */
-  truncated: boolean;
-}
-export type BinaryRunner = (
-  file: string,
-  args: readonly string[],
-  opts: RunnerOptions,
-) => Promise<RunnerResult>;
-
 export interface LocalbinDeps {
   /** Whether ENABLE_LOCAL_BINARIES is on (default: the validated `getEnv()` flag, single source of truth). */
   getEnabled(): boolean;
-  /** Absolute path of the binary on PATH, or null. */
+  /** Absolute path of the executable (or, for Python tools, of the venv interpreter), or null. */
   resolveBinary(name: BinaryName): Promise<string | null>;
   runner: BinaryRunner;
+  /** Fixed leading arguments for launcher tools (`-m theHarvester`, the SpiderFoot script path). Default: resolved from TOOLS_BIN_DIR. */
+  launchArgs?(name: BinaryName): Promise<string[]>;
+  /** Starts amass_engine around one unit of work. Default: the real lifecycle (fixed port, serialized, always stopped). */
+  engine?: EngineRunner;
 }
-
-/** Environment passed to child tools: enough for config lookup and proxies, no application secrets. */
-const CHILD_ENV_KEYS = [
-  "PATH",
-  "PATHEXT",
-  "HOME",
-  "USERPROFILE",
-  "APPDATA",
-  "LOCALAPPDATA",
-  "SystemRoot",
-  "TEMP",
-  "TMP",
-  "TMPDIR",
-  "XDG_CONFIG_HOME",
-  "HTTP_PROXY",
-  "HTTPS_PROXY",
-  "NO_PROXY",
-];
-
-function childEnv(): NodeJS.ProcessEnv {
-  const env: Record<string, string> = {};
-  for (const key of CHILD_ENV_KEYS) {
-    const value = process.env[key];
-    if (value !== undefined) env[key] = value;
-  }
-  // The framework's ProcessEnv typing requires NODE_ENV; a child tool neither needs nor receives it.
-  return env as NodeJS.ProcessEnv;
-}
-
-/** Default runner: execFile with an argument array (no shell), timeout + kill, stdout cap. */
-export const execFileRunner: BinaryRunner = (file, args, opts) =>
-  new Promise<RunnerResult>((resolveRun, rejectRun) => {
-    execFile(
-      file,
-      [...args],
-      {
-        shell: false,
-        windowsHide: true,
-        encoding: "utf8",
-        timeout: opts.timeoutMs,
-        killSignal: "SIGKILL",
-        maxBuffer: opts.maxBytes,
-        signal: opts.signal,
-        env: childEnv(),
-      },
-      (error, stdout) => {
-        if (!error) {
-          resolveRun({ stdout, truncated: false });
-          return;
-        }
-        if (error.name === "AbortError") {
-          rejectRun(error);
-          return;
-        }
-        // Whatever the tool printed is kept, even when it was killed (timeout/size cap) or exited non-zero.
-        if (stdout.length > 0) {
-          const cut =
-            error.killed === true ||
-            (error as NodeJS.ErrnoException).code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER";
-          resolveRun({ stdout, truncated: cut });
-          return;
-        }
-        rejectRun(new LocalbinError("local binary failed"));
-      },
-    );
-  });
 
 /** Default lookup: `where.exe` / `which`; ignores hits in the working directory and non-executables. */
 export function defaultResolveBinary(name: string): Promise<string | null> {
@@ -185,28 +111,41 @@ export function defaultResolveBinary(name: string): Promise<string | null> {
         const hit = stdout
           .split(/\r?\n/)
           .map((l) => l.trim())
-          .find(
-            (l) => isAbsolute(l) && (!win || /\.exe$/i.test(l)) && resolve(dirname(l)).toLowerCase() !== cwd,
-          );
+          .find((l) => isAbsolute(l) && (!win || /\.exe$/i.test(l)) && resolve(dirname(l)).toLowerCase() !== cwd);
         resolveLookup(hit ?? null);
       },
     );
   });
 }
 
+async function defaultResolve(name: BinaryName): Promise<string | null> {
+  const manifest = manifestFor(name);
+  const binDir = toolsBinDir();
+  if (manifest.launcher) return (await resolveLauncher(manifest, binDir))?.interpreter ?? null;
+  return resolveTool(manifest, { binDir, fromPath: (binary) => defaultResolveBinary(binary) });
+}
+
 const defaultDeps: LocalbinDeps = {
   getEnabled: () => getEnv().enableLocalBinaries,
-  // @fix U-8 | author: fixer-01 TOOLS_BIN_DIR first, then PATH (not for explicit-dir-only tools); never a github_tools path.
-  resolveBinary: (name) =>
-    resolveTool(manifestFor(name), { binDir: toolsBinDir(), fromPath: (binary) => defaultResolveBinary(binary) }),
+  // @fix U-8, U-9 | author: fixer-01 TOOLS_BIN_DIR first, then PATH (not for explicit-dir-only tools); never a github_tools path.
+  resolveBinary: defaultResolve,
   runner: execFileRunner,
+  launchArgs: async (name) => {
+    const manifest = manifestFor(name);
+    return manifest.launcher ? ((await resolveLauncher(manifest, toolsBinDir()))?.prefixArgs ?? []) : [];
+  },
+  engine: runWithAmassEngine,
 };
 
 // ---------------------------------------------------------------------------------------------
 // Provider
 // ---------------------------------------------------------------------------------------------
 
-export type LocalbinProvider = Provider & { isAvailable(): Promise<boolean> };
+export type LocalbinProvider = Provider & {
+  isAvailable(): Promise<boolean>;
+  /** @fix U-9 | author: fixer-01 Why the provider is skipped, in words the provider card can show. */
+  explainUnavailable(): Promise<string>;
+};
 
 export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): LocalbinProvider {
   const deps: LocalbinDeps = { ...defaultDeps, ...overrides };
@@ -232,6 +171,44 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
     return false;
   }
 
+  async function explainUnavailable(): Promise<string> {
+    if (!isEnabled()) return "Skipped: local tools are off (set ENABLE_LOCAL_BINARIES=1 to use subfinder, Amass, theHarvester or SpiderFoot)";
+    return (
+      `Skipped: no local tool was found in the tools directory (${toolsBinDir()}) or on PATH ` +
+      "(looked for subfinder, amass, and the theHarvester / SpiderFoot virtualenvs under venvs/; see scripts/setup-local-tools.ps1)"
+    );
+  }
+
+  /** Runs one manifest to completion and returns what to parse. Never throws for "nothing found". */
+  async function runTool(manifest: ToolManifest, file: string, domain: string, ctx: ProviderContext): Promise<RunnerResult> {
+    const prefix = (await deps.launchArgs?.(manifest.id)) ?? [];
+    if (manifest.launcher && manifest.launcher.entry.kind !== "console" && prefix.length === 0) throw new LocalbinError("launcher entry not found");
+    const argv = manifest.argv(domain);
+    validateArgv(manifest, argv); // @fix U-8 | author: fixer-01 whitelist re-checked right before every spawn
+    const base = { timeoutMs: manifest.timeoutMs, maxBytes: manifest.maxOutputBytes, signal: ctx.signal };
+
+    if (manifest.needsEngine) {
+      const collect = manifest.collectArgv?.(domain);
+      if (!collect) throw new LocalbinError("engine tool without a result command");
+      validateArgv(manifest, collect);
+      const enginePath = join(dirname(file), process.platform === "win32" ? `${manifest.needsEngine.binary}.exe` : manifest.needsEngine.binary);
+      const engine = deps.engine ?? runWithAmassEngine;
+      return engine(
+        enginePath,
+        async (env) => {
+          const main = await deps.runner(file, [...prefix, ...argv], { ...base, env });
+          // Whatever the engine stored is read back even when the enumeration hit its time limit.
+          const results = await deps.runner(file, [...prefix, ...collect], { ...base, timeoutMs: COLLECT_TIMEOUT_MS, env });
+          return { stdout: results.stdout, truncated: main.truncated || results.truncated };
+        },
+        ctx.signal,
+      );
+    }
+    const call = (env?: Readonly<Record<string, string>>): Promise<RunnerResult> =>
+      deps.runner(file, [...prefix, ...argv], env ? { ...base, env } : base);
+    return manifest.isolatedHome ? withIsolatedHome(call) : call();
+  }
+
   return {
     id: ID,
     label: "Local tools (subfinder, amass, theHarvester, SpiderFoot)",
@@ -243,6 +220,7 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
     rateLimit: { requests: 1, perMs: 30_000 },
     ttlMs: 0, // No HTTP responses to cache.
     isAvailable,
+    explainUnavailable,
     supports: (type) => type === "domain",
     async *run(entity: EntityRef, ctx): AsyncGenerator<ProviderOutput> {
       if (entity.type !== "domain") return;
@@ -264,24 +242,21 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
         if (!manifest.seedTypes.includes(entity.type as "domain")) continue;
         ctx.signal.throwIfAborted();
         const file = await deps.resolveBinary(manifest.id);
-        if (!file) continue;
+        if (!file || isInsideGithubTools(file)) {
+          ctx.log("localbin tool not found", { binary: manifest.id });
+          continue;
+        }
         attempted += 1;
         let result: RunnerResult;
         try {
-          const argv = manifest.argv(domain);
-          validateArgv(manifest, argv); // @fix U-8 | author: fixer-01 whitelist re-checked right before every spawn
-          result = await deps.runner(file, argv, {
-            timeoutMs: manifest.timeoutMs,
-            maxBytes: manifest.maxOutputBytes,
-            signal: ctx.signal,
-          });
+          result = await runTool(manifest, file, domain, ctx);
         } catch (err) {
           if (ctx.signal.aborted) throw err;
           failed += 1;
           ctx.log("localbin binary failed", { binary: manifest.id });
           continue;
         }
-        const findings = manifest.parse(result.stdout, domain, result.truncated);
+        const findings = manifest.parse(result.stdout, domain, result.truncated).slice(0, MAX_FINDINGS_PER_TOOL);
         if (findings.length === 0) ctx.log("localbin tool produced no parseable hostnames", { binary: manifest.id });
         for (const finding of findings) {
           const ref: EntityRef = { type: "subdomain", value: finding.host };

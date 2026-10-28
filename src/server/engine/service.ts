@@ -176,6 +176,18 @@ interface PreparedCommand {
   silent?: boolean;
 }
 
+/** @fix U-9 | author: fixer-01 Optional capability of a provider that can explain why it is unavailable (duck-typed, like isAvailable). */
+async function explainSkip(provider: Provider, logger: ServiceDeps["logger"]): Promise<string | undefined> {
+  const candidate = provider as Provider & { explainUnavailable?: () => Promise<string> };
+  if (typeof candidate.explainUnavailable !== "function") return undefined;
+  try {
+    return (await candidate.explainUnavailable()).slice(0, 400);
+  } catch (error) {
+    logger?.("provider skip explanation failed", { provider: provider.id, error: String(error) });
+    return undefined;
+  }
+}
+
 interface Resolved {
   active: Provider[];
   unavailable: { provider: Provider; reason: string }[];
@@ -639,10 +651,13 @@ class DefaultInvestigationService implements InvestigationService {
       }
       if (status === "available") resolved.active.push(provider);
       else {
+        // @fix U-9 | author: fixer-01 A provider that knows why it is off (local tools: flag off / no tool found) says so; the
+        // text travels in the existing provider.failed error field, which the provider card already shows.
+        const own = status === "disabled" ? await explainSkip(provider, this.deps.logger) : undefined;
         const reason =
           status === "needs_key"
             ? `Skipped: requires an API key (${provider.keyEnv ?? "not configured"})`
-            : "Skipped: not enabled on this server";
+            : (own ?? "Skipped: not enabled on this server");
         resolved.unavailable.push({ provider, reason });
       }
     }

@@ -33,6 +33,16 @@ describe("ProviderRail", () => {
     expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
   });
 
+  // @fix U-9 | author: fixer-01
+  it("explains why a provider was skipped on its card", () => {
+    seedStore({
+      providers: [provider("localbin", { status: "skipped", lastError: "Skipped: no local tool was found in the tools directory (tools_bin) or on PATH", retryable: false })],
+    });
+    render(<ProviderRail />);
+    expect(within(card("localbin")).getByText("Skipped")).toBeTruthy();
+    expect(within(card("localbin")).getByText(/no local tool was found in the tools directory/)).toBeTruthy();
+  });
+
   it("renders one card per provider with its status chip and found count, sorted by id", () => {
     render(<ProviderRail />);
     const headings = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);

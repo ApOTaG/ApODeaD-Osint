@@ -161,7 +161,8 @@ describe("passive guarantee", () => {
   it("SpiderFoot is only ever run from an operator-supplied directory, never picked up from PATH", () => {
     expect(manifestFor("spiderfoot").explicitDirOnly).toBe(true);
     expect(manifestFor("spiderfoot").risk).toBe("medium");
-    for (const m of TOOL_MANIFESTS.filter((x) => x.id !== "spiderfoot")) expect(m.explicitDirOnly).toBe(false);
+    // Python tools run only through their operator-installed venv; subfinder and Amass may also come from PATH.
+    for (const m of TOOL_MANIFESTS) expect(m.explicitDirOnly, m.id).toBe(m.launcher !== undefined);
   });
 });
 
@@ -204,5 +205,48 @@ describe("discovery", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+});
+
+// @fix U-9 | author: fixer-01
+describe("parsers on a real excerpt (theHarvester 5.0.0 on Windows, example.com)", () => {
+  const REAL = [
+    "[*] Activity: P0 passive collection",
+    "[*] Target: example.com ",
+    "[*] Searching Hackertarget. ",
+    "WARNING theHarvester.discovery.commoncrawl: Common Crawl API error for index CC-MAIN-2026-43: Expecting value: line 1 column 1 (char 0)",
+    "",
+    "[*] IPs found: 500",
+    "-------------------",
+    "103.119.109.221",
+    "103.136.70.104",
+    "",
+    "[*] No emails found.",
+    "",
+    "[*] No people found.",
+    "",
+    "[*] Hosts found: 1171",
+    "---------------------",
+    "0.0.227.example.com",
+    "0.example.com",
+    "03----may----rrdd.example.com",
+    "www.example.com",
+  ].join("\n");
+
+  it("keeps the hosts below the domain and nothing from the IP section", () => {
+    expect(parseTheHarvester(REAL, "example.com", false).map((f) => f.host)).toEqual([
+      "0.0.227.example.com",
+      "0.example.com",
+      "03----may----rrdd.example.com",
+      "www.example.com",
+    ]);
+  });
+
+  it("parses a SpiderFoot run whose JSON is not a valid array (real 4.0.0 output shape)", () => {
+    const real =
+      '{"generated": 1793210880, "type": "Internet Name", "data": "example.com", "module": "SpiderFoot UI", "source": "example.com"},\n' +
+      '{"generated": 1793210881, "type": "Internet Name", "data": "mail.example.com", "module": "sfp_robtex", "source": "example.com"},\n' +
+      '{"generated": 1793210881, "type": "Domain Name", "data": "example.com", "module": "SpiderFoot UI", "source": "example.com"}[]';
+    expect(parseSpiderfoot(real, "example.com", false)).toEqual([{ host: "mail.example.com", via: "robtex" }]);
   });
 });
