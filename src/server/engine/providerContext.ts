@@ -1,7 +1,7 @@
 // @part W06 Engine, queue, DB, API, SSE | author: writer-06
 import { randomUUID } from "node:crypto";
 import { getApiKey, getEnv } from "../core/env";
-import type { HttpClient } from "../core/http";
+import { HttpError, type HttpClient } from "../core/http";
 import { redact } from "../core/redact";
 import { createSafeHttp } from "../core/safeFetch";
 import { classifySeed } from "../core/seed";
@@ -48,6 +48,13 @@ const BREAKER = { failureThreshold: 5, cooldownMs: 30_000 } as const;
 export function createProviderHttpFactory(cacheRepo?: CacheRepo): (provider: Provider) => HttpClient {
   const shared = new Map<string, { limiter: TokenBucket; breaker: CircuitBreaker; cache?: SqliteResponseCache }>();
   return (provider) => {
+    // @fix U-10 | author: lead Providers without allowed hosts (local tools) never use HTTP: give them a client that
+    // refuses every request instead of failing the whole lookup on "allowedHosts must not be empty".
+    if (provider.allowedHosts.length === 0) {
+      return {
+        get: () => Promise.reject(new HttpError(`${provider.id} makes no network requests`, "blocked")),
+      };
+    }
     let parts = shared.get(provider.id);
     if (!parts) {
       parts = {
