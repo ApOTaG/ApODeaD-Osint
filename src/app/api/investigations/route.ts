@@ -3,7 +3,8 @@ import { z } from "zod";
 import { AppError } from "@/server/core/errors";
 import { getService } from "@/server/engine/service";
 import { getCreateBudget } from "@/server/security/createBudget";
-import { clientFromRequest, errorResponse, json, parseWith, readJson } from "../_lib/request";
+import { clientFromRequest, errorResponse, json, listScope, parseWith, readJson } from "../_lib/request";
+import { getEnv } from "@/server/core/env";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ export async function GET(request: Request): Promise<Response> {
     const { limit } = parseWith(ListQuerySchema, {
       limit: new URL(request.url).searchParams.get("limit") ?? undefined,
     });
-    return json({ items: await getService().list(limit) });
+    // @fix U-1 | author: fixer-01 Visitors only see their own investigations (PUBLIC_HISTORY=1 restores the shared list).
+    return json({ items: await getService().list(limit, listScope(request.headers)) });
   } catch (error) {
     return errorResponse(error);
   }
@@ -36,6 +38,10 @@ export async function POST(request: Request): Promise<Response> {
       throw error;
     }
     // @fix F1-3 | author: fixer-01 Only accepted creations use the 5/min budget; refusals and typos never do.
+    // @fix U-1 | author: fixer-01 Without a verified session cookie nothing could be owned, so none can be started.
+    if (!getEnv().publicHistory && client.owner === null) {
+      throw new AppError("session_required", "A session cookie is required to start an investigation. Reload the page and try again.", 403);
+    }
     const budget = getCreateBudget();
     const allowance = budget.check(client.id);
     if (!allowance.allowed) {

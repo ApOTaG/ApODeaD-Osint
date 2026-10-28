@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import type { SeedDetection } from "@/lib/seed-detect";
 import type { SeedType } from "@/server/core/types";
 import { cn } from "@/lib/utils";
-import { announcementFor, EMPTY_PROMPT, INDIVIDUALS_NOTICE, INVALID_MESSAGE, PERSON_HINT, TYPE_LABEL } from "./seed-copy";
+import { announcementFor, EMPTY_PROMPT, INDIVIDUALS_NOTICE, INVALID_MESSAGE, ORG_SEED_NOTE, PERSON_HINT, TYPE_LABEL } from "./seed-copy";
 
 export { INDIVIDUALS_NOTICE };
 
@@ -76,6 +76,7 @@ function Content({ detection, attempted }: Pick<SeedChipProps, "detection" | "at
               {detection.normalized}
             </span>
           ) : null}
+          {type === "organization" ? <p className="basis-full text-sm text-muted">{ORG_SEED_NOTE}</p> : null}
         </div>
       );
     }

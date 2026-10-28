@@ -18,7 +18,15 @@ describe("parseEnv", () => {
       rateLimitPerMin: 60,
       enableLocalBinaries: false,
       trustedProxy: false,
+      publicHistory: false, // @fix U-1 | author: fixer-01 private history is the default
     });
+  });
+
+  // @fix U-1 | author: fixer-01
+  it("PUBLIC_HISTORY is a strict boolean flag, off by default", () => {
+    expect(parseEnv({ PUBLIC_HISTORY: "1" }).publicHistory).toBe(true);
+    expect(parseEnv({ PUBLIC_HISTORY: "off" }).publicHistory).toBe(false);
+    expect(() => parseEnv({ PUBLIC_HISTORY: "maybe" })).toThrow(/PUBLIC_HISTORY/);
   });
 
   it("treats blank values as unset", () => {

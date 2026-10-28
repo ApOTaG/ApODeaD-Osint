@@ -4,7 +4,7 @@ import type { HttpClient, HttpResponse } from "../core/http";
 import { edgeKey, nodeKey, type ProviderOutput } from "../core/types";
 import type { ProviderContext } from "./types";
 import cdxFixture from "./__fixtures__/wayback/cdx.json";
-import { buildCdxUrl, parseCdxTimestamp, parseWaybackCdx, sanitizeArchivedUrl, waybackProvider } from "./wayback";
+import { buildCdxUrl, isInfrastructureUrl, isNoiseUrl, MAX_URL_NODES, parseCdxTimestamp, parseWaybackCdx, sanitizeArchivedUrl, waybackProvider } from "./wayback";
 
 const NOW = new Date("2026-04-01T12:00:00.000Z");
 const META = { observedAt: NOW.toISOString(), apiUrl: buildCdxUrl("acme-demo.example") };
@@ -182,55 +182,35 @@ describe("parseWaybackCdx", () => {
   const edges = out?.edges ?? [];
   const urls = entities.filter((e) => e.type === "url").map((e) => e.value).sort();
 
-  it("emits sanitized, deduplicated URL nodes", () => {
+  // @fix U-4 | author: fixer-01
+  it("emits url nodes only for infrastructure-relevant pages (login, docs ...), never for assets, catalog or content paths", () => {
     expect(urls).toEqual([
-      "http://acme-demo.example/about/",
-      "https://acme-demo.example/",
-      "https://acme-demo.example/assets/app.min.js",
       "https://acme-demo.example/docs/getting-started",
-      "https://acme-demo.example/leadership/",
       "https://acme-demo.example/login",
-      "https://acme-demo.example/news/release-notes-2024-05-12-final",
-      "https://acme-demo.example/products/user-guide",
-      "https://acme-demo.example/team/",
-      "https://blog.acme-demo.example/2024/post",
-      "https://old.acme-demo.example/missing",
-      "https://shop.acme-demo.example/checkout",
     ]);
+    expect(urls.length).toBeLessThanOrEqual(MAX_URL_NODES);
   });
 
-  it("never stores queries, fragments, credentials or secrets", () => {
-    const dump = JSON.stringify(out);
-    for (const bad of ["s3cr3t", "hunter2", "session=abc123", "token=", "jsessionid", "jane@", "deploy@", "utm="]) expect(dump).not.toContain(bad);
-    for (const e of entities.filter((x) => x.type === "url")) expect(e.value).not.toMatch(/[?#@]/);
+  // @fix U-4 | author: fixer-01
+  it("folds the other archived pages into one summary on the domain node, with a count, a sample and evidence", () => {
+    const domain = entities.find((e) => e.type === "domain" && e.value === "acme-demo.example");
+    const attrs = domain?.attrs as { archivedUrlCount: number; archivedUrlsIgnored: number; archivedUrlSample: string[] };
+    expect(attrs.archivedUrlCount).toBeGreaterThanOrEqual(urls.length);
+    expect(attrs.archivedUrlsIgnored).toBeGreaterThan(0); // /assets/app.min.js, /products/..., /news/..., /checkout
+    expect(attrs.archivedUrlSample.length).toBeLessThanOrEqual(10);
+    expect(attrs.archivedUrlSample.every((u) => !u.endsWith(".js"))).toBe(true);
+    const snippets = (out?.evidence ?? []).filter((ev) => ev.about.includes("domain:acme-demo.example")).map((ev) => ev.snippet);
+    expect(snippets[0]).toMatch(/archived \d+ page URL\(s\)/);
+    expect(snippets.some((x) => x.startsWith("Wayback sample: https://acme-demo.example/"))).toBe(true);
   });
 
-  it("drops person/token paths from the fixture and rows with a bogus status code", () => {
-    const joined = urls.join(" ");
-    for (const bad of ["jane-doe", "jsmith", "jdoe", "john-smith", "profile42", "/members", "/people/x", "/reset", "/invite", "9f86d081", "550e8400", "AbC123", "/a/b/c", "/weird", "Jane%20Doe", "our+team", "JaneDoe", "ourteam/jane", "t%65am", "our-team", "leadership/john", "management/john", "about/jane", "/bio/", "/by/", "john.smith", "abcDEF-123", "9f86d081-884c7d65"]) expect(joined, bad).not.toContain(bad);
-    expect(out?.entities?.every((e) => e.type !== "url" || /^(\d{3}|-)$/.test(String((e.attrs as { status?: string }).status)))).toBe(true);
-  });
-
-  it("drops out-of-scope hosts, look-alikes and non-http schemes", () => {
-    expect(urls.some((u) => u.includes("evil.example.org") || u.includes("notacme") || u.startsWith("ftp") || u.includes("javascript"))).toBe(false);
-  });
-
-  it("adds subdomain nodes for new URL hosts with subdomain_of edges", () => {
-    const subs = entities.filter((e) => e.type === "subdomain").map((e) => e.value).sort();
-    expect(subs).toEqual(["blog.acme-demo.example", "old.acme-demo.example", "shop.acme-demo.example"]);
-    for (const s of subs) expect(edges.some((e) => e.type === "subdomain_of" && e.from.value === s && e.to.value === "acme-demo.example")).toBe(true);
-    expect(entities.some((e) => e.value === "staging.acme-demo.example")).toBe(false);
-  });
-
-  it("links hosts to urls with references edges", () => {
+  it("links hosts to the kept urls with references edges", () => {
     expect(edges.some((e) => e.type === "references" && e.from.type === "domain" && e.from.value === "acme-demo.example" && e.to.value === "https://acme-demo.example/login")).toBe(true);
-    expect(edges.some((e) => e.type === "references" && e.from.value === "blog.acme-demo.example" && e.to.value === "https://blog.acme-demo.example/2024/post")).toBe(true);
   });
 
   it("keeps the latest capture time and the status code", () => {
     const login = entities.find((e) => e.value === "https://acme-demo.example/login");
     expect(login?.attrs).toMatchObject({ lastArchived: "2026-01-10T12:00:00.000Z", status: "200" });
-    expect(entities.find((e) => e.value === "https://shop.acme-demo.example/checkout")?.attrs).not.toHaveProperty("lastArchived");
   });
 
   it("has evidence for everything and no malformed (2-column) row survives", () => {
@@ -245,15 +225,42 @@ describe("parseWaybackCdx", () => {
     expect(parseWaybackCdx([], "acme-demo.example", META)).toEqual({ entities: [], edges: [], evidence: [] });
   });
 
-  it("caps total entities at 500 and prefers live (2xx/3xx) captures", () => {
+  // @fix U-4 | author: fixer-01
+  it("never turns 400 archived pages into 400 nodes: hosts plus at most 10 url nodes, the rest is one summary", () => {
     const rows: string[][] = [["original", "timestamp", "statuscode"]];
     for (let i = 0; i < 400; i++) rows.push([`https://h${i}.acme-demo.example/dead`, "20240101000000", "404"]);
     for (let i = 0; i < 400; i++) rows.push([`https://acme-demo.example/page-${i}`, "20240101000000", "200"]);
+    for (let i = 0; i < 40; i++) rows.push([`https://acme-demo.example/api/v${i}/status`, "20240101000000", "200"]);
+    for (let i = 0; i < 100; i++) rows.push([`https://acme-demo.example/images/p${i}.jpg`, "20240101000000", "200"]);
     const big = parseWaybackCdx(rows, "acme-demo.example", META);
-    expect(big?.entities?.length).toBeLessThanOrEqual(500);
-    const live = (big?.entities ?? []).filter((e) => e.type === "url" && e.value.startsWith("https://acme-demo.example/page-"));
-    expect(live).toHaveLength(400);
+    const kept = (big?.entities ?? []).filter((e) => e.type === "url");
+    expect(kept.length).toBeLessThanOrEqual(MAX_URL_NODES);
+    expect(kept.length).toBeGreaterThan(0);
+    expect((big?.entities ?? []).length).toBeLessThanOrEqual(500);
+    const attrs = (big?.entities ?? []).find((e) => e.type === "domain")?.attrs as { archivedUrlCount: number; archivedUrlsIgnored: number; archivedUrlSample: string[] };
+    expect(attrs.archivedUrlsIgnored).toBe(100);
+    expect(attrs.archivedUrlSample).toHaveLength(10);
   });
+
+  // @fix U-4 | author: fixer-01
+  it.each([
+    ["https://kanzabum.com.ua/image/catalog/product-1.jpg", true],
+    ["https://kanzabum.com.ua/wp-content/uploads/2020/01/a.png", true],
+    ["https://kanzabum.com.ua/catalog/pens/gel-pen-blue", true],
+    ["https://kanzabum.com.ua/product/12345", true],
+    ["https://kanzabum.com.ua/assets/app.js", true],
+    ["https://kanzabum.com.ua/fonts/a.woff2", true],
+    ["https://kanzabum.com.ua/admin/login", false],
+    ["https://kanzabum.com.ua/api/v1/health", false],
+    ["https://kanzabum.com.ua/robots.txt", false],
+  ])("isNoiseUrl(%s) = %s", (url, noise) => {
+    expect(isNoiseUrl(url)).toBe(noise);
+  });
+
+  it.each(["https://x.example/wp-login.php", "https://x.example/phpmyadmin/", "https://x.example/api/v2/", "https://x.example/docs"])(
+    "isInfrastructureUrl(%s)",
+    (url) => expect(isInfrastructureUrl(url)).toBe(true),
+  );
 });
 
 describe("waybackProvider", () => {

@@ -16,3 +16,6 @@ docs
 .team
 *.tsbuildinfo
 npm-debug.log*
+
+github_tools
+tools_bin

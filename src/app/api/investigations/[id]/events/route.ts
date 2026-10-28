@@ -4,7 +4,7 @@ import { AppError } from "@/server/core/errors";
 import type { InvestigationEvent } from "@/server/core/types";
 import { getService } from "@/server/engine/service";
 import { getStreamLimiter } from "@/server/security/streamLimit";
-import { clientFromRequest, errorResponse, IdSchema, parseWith } from "../../../_lib/request";
+import { assertOwned, clientFromRequest, errorResponse, IdSchema, parseWith } from "../../../_lib/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,6 +50,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   try {
     const { id } = parseWith(ParamsSchema, await ctx.params);
     const after = resumePoint(request);
+    await assertOwned(id, request.headers); // @fix U-1 | author: fixer-01
     const service = getService();
     if (!(await service.getRecord(id))) throw new AppError("not_found", "Investigation not found.", 404);
     if (request.signal.aborted) return new Response(null, { status: 499 });

@@ -95,6 +95,17 @@ describe("Landing: seed input and type chip", () => {
     expect(screen.getByText("ASN")).toBeTruthy();
   });
 
+  // @fix U-5 | author: fixer-01
+  it("accepts 'Nordhavn Bank' as an organization and explains what an organization seed does", async () => {
+    mockApi(() => json(RECORD, 201));
+    const user = renderLanding();
+    await user.type(seedInput(), "Nordhavn Bank");
+    expect(screen.getByText("Organization")).toBeTruthy();
+    expect(screen.queryByText("Person name - not allowed")).toBeNull();
+    expect(screen.getByText(/search public code hosting \(GitHub\)/)).toBeTruthy();
+    expect(screen.getByText(/start a scan from the organization's domain or AS number/)).toBeTruthy();
+  });
+
   it("refuses e-mail addresses and person names with the explanation and no scope step", async () => {
     mockApi(() => json(RECORD, 201));
     const user = renderLanding();

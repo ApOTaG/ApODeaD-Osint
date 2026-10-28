@@ -1,4 +1,5 @@
 // @part W07 Design system, landing, scope gate, shell | author: writer-07 | integrated: I2
+import Link from "next/link";
 import { FileCheck2, Network, ShieldCheck } from "lucide-react";
 import { Attribution } from "@/components/attribution/Attribution";
 import { Ambient } from "@/components/brand/Ambient";
@@ -19,10 +20,16 @@ export default function Home() {
       <Ambient />
       <header className="flex items-center justify-between py-5 sm:py-7">
         <Logo size={36} animated />
+        <nav aria-label="Main" className="flex items-center gap-4">
+          {/* @fix U-6 | author: fixer-01 */}
+          <Link href="/people" className="text-sm text-muted transition-colors hover:text-fg">
+            People
+          </Link>
         <Badge variant="ok" className="font-mono">
           <span aria-hidden="true" className="size-1.5 rounded-full bg-ok" />
           Passive mode
         </Badge>
+        </nav>
       </header>
 
       <main id="main" tabIndex={-1} className="flex flex-1 flex-col gap-12 pb-14 pt-6 focus-own sm:gap-14 sm:pt-12">

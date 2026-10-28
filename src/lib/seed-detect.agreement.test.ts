@@ -73,6 +73,9 @@ const INPUTS: readonly string[] = [
   // @fix N1 | author: fixer-01 surname-prone single words do not make a person an organization; known names still pass
   "org:Samantha Power", "org:Danielle Steel", "org:Emily Post", "org:Anna Packard", "org:Tom Cable", "org:Anna Hat", "org:red  hat",
   "org:Hewlett-Packard", "org:Deutsche Post",
+  // @fix U-5 | author: fixer-01 organization words and Nordic/Baltic/Slavic suffixes without org:
+  "Nordhavn Bank", "Nordhavn Bank A/S", "Lietuvos draudimas", "Vilnius Group UAB", "Ощадбанк ТОВ", "Київський університет", "Сбербанк ООО",
+  "Novo Nordisk A/S", "Bank", "Mads Mikkelsen", "Иван Петров", "Samantha Power",
   // @fix N3 | author: fixer-01 bare public suffixes are not domains, names under them are
   "co.uk", "org.uk", "com.pl", "com.ua", "org.il", "gov.br", "co.id", "com.es", "github.io", "amazonaws.com", "vercel.app",
   "herokuapp.com", "pages.dev", "cloudfront.net", "*.github.io", "https://vercel.app/", "example.co.uk", "company.com.pl",

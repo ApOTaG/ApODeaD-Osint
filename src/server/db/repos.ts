@@ -6,7 +6,7 @@ import type { DbHandle } from "./client";
 import { cacheEntries, events, investigations, type InvestigationRow, type NewInvestigationRow } from "./schema";
 
 /** Investigation row without the (potentially large) snapshot payload. */
-export type InvestigationSummaryRow = Omit<InvestigationRow, "snapshotJson">;
+export type InvestigationSummaryRow = Omit<InvestigationRow, "snapshotJson" | "ownerId">; // @fix U-1 | author: fixer-01 the owner never leaves the repo layer
 export type InvestigationPatch = Partial<Omit<InvestigationRow, "id" | "snapshotJson">>;
 
 export interface InvestigationsRepo {
@@ -15,6 +15,10 @@ export interface InvestigationsRepo {
   /** Newest first. */
   list(limit: number): InvestigationSummaryRow[];
   /** Investigations that were left pending/running (e.g. by a crash or restart). */
+  /** @fix U-1 | author: fixer-01 Investigations created by one owner. */
+  listByOwner(owner: string, limit: number): InvestigationSummaryRow[];
+  /** @fix U-1 | author: fixer-01 The owner digest, null when the row has none, undefined when the investigation does not exist. */
+  getOwner(id: string): string | null | undefined;
   listUnfinished(): InvestigationSummaryRow[];
   update(id: string, patch: InvestigationPatch): void;
   setSnapshotJson(id: string, json: string): void;
@@ -70,6 +74,18 @@ export function createRepos({ db }: Pick<DbHandle, "db">): Repos {
     .orderBy(desc(investigations.createdAt), desc(investigations.id))
     .limit(sql.placeholder("limit"))
     .prepare();
+  const listByOwner = db
+    .select(summaryColumns)
+    .from(investigations)
+    .where(eq(investigations.ownerId, sql.placeholder("owner")))
+    .orderBy(desc(investigations.createdAt), desc(investigations.id))
+    .limit(sql.placeholder("limit"))
+    .prepare();
+  const getOwner = db
+    .select({ ownerId: investigations.ownerId })
+    .from(investigations)
+    .where(eq(investigations.id, sql.placeholder("id")))
+    .prepare();
   const listUnfinished = db
     .select(summaryColumns)
     .from(investigations)
@@ -105,6 +121,11 @@ export function createRepos({ db }: Pick<DbHandle, "db">): Repos {
       },
       get: (id) => getInvestigation.get({ id }),
       list: (limit) => listInvestigations.all({ limit }),
+      listByOwner: (owner, limit) => listByOwner.all({ owner, limit }),
+      getOwner: (id) => {
+        const row = getOwner.get({ id });
+        return row === undefined ? undefined : row.ownerId;
+      },
       listUnfinished: () => listUnfinished.all(),
       update: (id, patch) => {
         if (Object.keys(patch).length === 0) return;

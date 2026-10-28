@@ -1,6 +1,9 @@
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_LOCAL_TOOLS: ${INSTALL_LOCAL_TOOLS:-0}
     # @fix Q1-6 | author: fixer-01
     # Published on the loopback interface only. To reach the app from other machines, put a reverse proxy in front
     # (preferred) or set APP_BIND=0.0.0.0 and ALLOWED_HOSTS to the names clients use. Never combine TRUSTED_PROXY=1 with a
@@ -17,7 +20,9 @@ services:
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:-}
       APP_URL: ${APP_URL:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
+      PUBLIC_HISTORY: ${PUBLIC_HISTORY:-0}
       ENABLE_BGPVIEW: ${ENABLE_BGPVIEW:-0}
+      ENABLE_LOCAL_BINARIES: ${ENABLE_LOCAL_BINARIES:-0}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
       URLSCAN_API_KEY: ${URLSCAN_API_KEY:-}
       OTX_API_KEY: ${OTX_API_KEY:-}

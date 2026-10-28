@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { getEnv } from "@/server/core/env";
+import { getService } from "@/server/engine/service";
 import { AppError, toApiError } from "@/server/core/errors";
 import { ANONYMOUS_KEY, CLIENT_ID_HEADER, getClientIp, isValidClientId, parseHops } from "@/server/security/clientRateLimit";
 import { checkCrossSite, isJsonContentType } from "@/server/security/csrf";
@@ -14,6 +15,8 @@ export const MAX_BODY_BYTES = 64 * 1024;
 export interface RouteClient {
   id: string;
   ip: string;
+  /** @fix U-1 | author: fixer-01 Owner digest of the verified session cookie, null for an unverified (anonymous) client. */
+  owner: string | null;
 }
 
 const JSON_HEADERS = {
@@ -122,5 +125,38 @@ export function clientFromRequest(request: Request): RouteClient {
   const ip = getClientIp(request.headers, { trustedProxy: env.trustedProxy, hops: parseHops(process.env.TRUSTED_PROXY_HOPS) });
   const verified = request.headers.get(CLIENT_ID_HEADER) ?? undefined;
   const key = ip !== "unknown" ? `ip:${ip}` : isValidClientId(verified) ? `cid:${verified}` : ANONYMOUS_KEY;
-  return { id: createHash("sha256").update(key).digest("hex").slice(0, 16), ip };
+  return { id: createHash("sha256").update(key).digest("hex").slice(0, 16), ip, owner: ownerFromHeaders(request.headers) };
+}
+
+/**
+ * @fix U-1 | author: fixer-01
+ * Who owns what a request creates: a digest of the session-cookie id the MIDDLEWARE verified (internal header, never the
+ * raw cookie, and never the IP: users behind one NAT or proxy must not share a history). Null for anonymous callers.
+ */
+export function ownerFromHeaders(headers: Pick<Headers, "get">): string | null {
+  const verified = headers.get(CLIENT_ID_HEADER) ?? undefined;
+  return isValidClientId(verified) ? createHash("sha256").update(`owner:${verified}`).digest("hex").slice(0, 32) : null;
+}
+
+/**
+ * @fix U-1 | author: fixer-01
+ * What the caller may list: undefined = everything (PUBLIC_HISTORY=1), a digest = that owner's investigations, null =
+ * nothing (anonymous callers never see anyone's history).
+ */
+export function listScope(headers: Pick<Headers, "get">): string | null | undefined {
+  return getEnv().publicHistory ? undefined : ownerFromHeaders(headers);
+}
+
+/**
+ * @fix U-1 | author: fixer-01
+ * Every by-id route calls this first. An investigation that belongs to someone else, to nobody (created before owners
+ * existed) or that does not exist all answer 404, so the existence of other people's investigations is not revealed.
+ */
+export async function assertOwned(id: string, headers: Pick<Headers, "get">): Promise<void> {
+  if (getEnv().publicHistory) return;
+  const owner = await getService().ownerOf(id);
+  const viewer = ownerFromHeaders(headers);
+  if (owner === undefined || owner === null || viewer === null || owner !== viewer) {
+    throw new AppError("not_found", "Investigation not found.", 404);
+  }
 }

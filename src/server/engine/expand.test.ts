@@ -766,3 +766,34 @@ describe("a small organization on one shared VPS", () => {
     expect(tags).not.toContain("shared-infra");
   });
 });
+
+// @fix U-8 | author: fixer-01
+describe("local tool overlap (duplicateRatio)", () => {
+  const hosts = ["a", "b", "c", "d", "e", "f"].map((l) => `${l}.example.org`);
+  const chunk = (tool: string, list: string[]): ProviderOutput => ({
+    entities: list.map((value) => ({ type: "subdomain" as const, value, confidence: 0.6, attrs: { discoveredBy: tool } })),
+    edges: list.map((value) => edge("subdomain_of", ref("subdomain", value), ref("domain", "example.org"))),
+    evidence: list.map((value) => ({ about: [`subdomain:${value}`], source: "localbin", observedAt: "2026-01-01T00:00:00.000Z", snippet: `${tool}: ${value}` })),
+  });
+
+  it("records, per tool, how many returned hostnames were already known, and flags a fully redundant tool", async () => {
+    const local = scripted("localbin", ["domain"], () => [chunk("subfinder", hosts), chunk("amass", hosts), chunk("theharvester", [...hosts.slice(0, 3), "new.example.org"])]);
+    const h = harness({ providers: [local], config: { maxDepth: 1 } });
+    await h.run();
+    const seed = h.graph.nodes().find((n) => n.value === "example.org");
+    const notes = h.graph.evidenceFor(seed?.id ?? "").map((e) => e.snippet);
+    expect(notes).toContain("subfinder (local) returned 6 hostname(s), 0 already known (duplicateRatio 0.00)");
+    expect(notes).toContain("amass (local) returned 6 hostname(s), 6 already known (duplicateRatio 1.00) - mostly redundant with other sources");
+    expect(notes).toContain("theharvester (local) returned 4 hostname(s), 3 already known (duplicateRatio 0.75)");
+    // visible to the UI: the seed node was announced again with its new evidence
+    expect(ofType(h.events, "node.updated").some((e) => e.node.id === seed?.id && e.node.evidenceCount >= 3)).toBe(true);
+  });
+
+  it("adds nothing for other providers", async () => {
+    const other = scripted("other", ["domain"], () => [chunk("subfinder", hosts)]);
+    const h = harness({ providers: [other], config: { maxDepth: 1 } });
+    await h.run();
+    const seed = h.graph.nodes().find((n) => n.value === "example.org");
+    expect(h.graph.evidenceFor(seed?.id ?? "").some((e) => e.snippet.includes("duplicateRatio"))).toBe(false);
+  });
+});

@@ -11,7 +11,7 @@ import {
   parseIPv4,
   parseIPv6,
 } from "@/server/core/ssrf";
-import { isKnownOrgName, ORG_WORDS } from "@/server/core/orgWords";
+import { EXTRA_AMBIGUOUS_ORG_SUFFIXES, EXTRA_ORG_SUFFIXES, hasStrongOrgWord, isKnownOrgName, ORG_WORDS } from "@/server/core/orgWords";
 import { isPublicSuffix } from "@/server/core/publicSuffix";
 import { normalizeValue, SEED_TYPES, type SeedType } from "@/server/core/types";
 
@@ -203,8 +203,8 @@ function extractAuthorityHost(input: string): { host: string } | { verdict: Seed
 function hasOrgSuffix(rawToken: string): boolean {
   const token = rawToken.replace(/,+$/, "");
   const letters = token.toLowerCase().replace(/[^\p{L}]/gu, "");
-  if (ORG_SUFFIXES.has(letters)) return true;
-  return AMBIGUOUS_ORG_SUFFIXES.has(letters) && (token.includes(".") || token === token.toUpperCase());
+  if (ORG_SUFFIXES.has(letters) || EXTRA_ORG_SUFFIXES.has(letters)) return true; // @fix U-5 | author: fixer-01
+  return (AMBIGUOUS_ORG_SUFFIXES.has(letters) || EXTRA_AMBIGUOUS_ORG_SUFFIXES.has(letters)) && (token.includes(".") || token === token.toUpperCase());
 }
 
 function classifyOrganization(name: string, explicit: boolean): SeedDetection {
@@ -217,7 +217,8 @@ function classifyOrganization(name: string, explicit: boolean): SeedDetection {
   const tokens = value.split(" ");
   // @fix F1-6 | author: fixer-01 Mirrors the server: a title-case "Co" closes a two-party "X & Y" company name.
   const ampersandCo = tokens.length >= 4 && tokens.includes("&") && (tokens[tokens.length - 1] ?? "").toLowerCase() === "co";
-  const orgLike = (tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "")) || ampersandCo;
+  const strongWord = tokens.length >= 2 && hasStrongOrgWord(value); // @fix U-5 | author: fixer-01
+  const orgLike = (tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "")) || ampersandCo || strongWord;
   if (!orgLike) {
     // The person-name guard also applies after `org:`, except for names with a business word ("Acme Systems").
     const businessWord = explicit && (tokens.some((t) => ORG_WORDS.has(t.toLowerCase())) || isKnownOrgName(value));

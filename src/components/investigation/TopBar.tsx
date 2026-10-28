@@ -1,7 +1,8 @@
 // @part W08 Graph view | author: writer-08 | integrated: I2, I3
 "use client";
 import Link from "next/link";
-import { ArrowLeft, GitCompare, PanelLeft, Search } from "lucide-react";
+import { GitCompare, Search } from "lucide-react";
+import { LogoGlyph } from "@/components/brand/Logo";
 import { Badge } from "@/components/ui/badge";
 import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,12 +49,15 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
 
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-3 py-2">
+      {/* @fix U-3 | author: fixer-01 The app's red mark links home. It replaces an icon-only arrow button that read as an
+          unlabelled grey box next to the target name. */}
       <Link
         href="/"
         aria-label="Back to start"
-        className="inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-primary-soft hover:text-fg"
+        data-testid="topbar-home"
+        className="inline-flex size-9 items-center justify-center rounded-md transition-colors hover:bg-primary-soft"
       >
-        <ArrowLeft className="size-4" aria-hidden />
+        <LogoGlyph size={24} />
       </Link>
       <button
         type="button"
@@ -61,11 +65,12 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
         aria-pressed={railOpen}
         aria-label="Toggle provider panel"
         className={cn(
-          "inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-primary-soft hover:text-fg lg:hidden",
+          "inline-flex h-9 items-center justify-center rounded-md border border-border-strong px-2 text-muted transition-colors hover:bg-primary-soft hover:text-fg lg:hidden",
           railOpen && "bg-primary-soft text-primary-hover",
         )}
       >
-        <PanelLeft className="size-4" aria-hidden />
+        {/* @fix U-3 | author: fixer-01 A text label instead of a bare square-in-square icon. */}
+        <span className="px-1 text-xs font-semibold">Providers</span>
       </button>
 
       <div className="min-w-0 flex-1 basis-48">
@@ -97,6 +102,10 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
       </div>
 
       {status ? <Badge variant={status.variant}>{status.label}</Badge> : null}
+      {/* @fix U-6 | author: fixer-01 */}
+      <Link href="/people" className="text-xs text-muted transition-colors hover:text-fg">
+        People
+      </Link>
 
       <div className="flex items-center gap-2">
         <Link

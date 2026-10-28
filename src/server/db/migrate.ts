@@ -2,7 +2,7 @@
 import type Database from "better-sqlite3";
 
 /** Bump when DDL below changes; each step must stay idempotent. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 const DDL: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS investigations (
@@ -17,7 +17,8 @@ const DDL: readonly string[] = [
     edge_count INTEGER NOT NULL DEFAULT 0,
     last_seq INTEGER NOT NULL DEFAULT 0,
     reason TEXT,
-    snapshot_json TEXT
+    snapshot_json TEXT,
+    owner_id TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS investigations_created_idx ON investigations (created_at)`,
   `CREATE TABLE IF NOT EXISTS events (
@@ -63,6 +64,10 @@ export function migrate(sqlite: Database.Database): void {
   if (current >= SCHEMA_VERSION) return;
   const apply = sqlite.transaction(() => {
     for (const statement of DDL) sqlite.exec(statement);
+    // @fix U-1 | author: fixer-01 Version 2 added investigations.owner_id; databases created before it get the column here.
+    const columns = sqlite.prepare("PRAGMA table_info(investigations)").all() as { name: string }[];
+    if (!columns.some((c) => c.name === "owner_id")) sqlite.exec("ALTER TABLE investigations ADD COLUMN owner_id TEXT");
+    sqlite.exec("CREATE INDEX IF NOT EXISTS investigations_owner_idx ON investigations (owner_id)");
     sqlite.pragma(`user_version = ${SCHEMA_VERSION}`);
   });
   apply();

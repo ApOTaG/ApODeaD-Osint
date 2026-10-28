@@ -6,6 +6,9 @@ import { getEnv } from "../core/env";
 import type { EntityRef, ProviderOutput } from "../core/types";
 import type { Provider, ProviderContext } from "./types";
 import { OutputBuilder } from "./shared";
+import { resolveTool, toolsBinDir } from "./localtools/discover";
+import { TOOL_MANIFESTS, manifestFor, validateArgv, type ToolId } from "./localtools/manifest";
+import { parseAmass } from "./localtools/parsers";
 
 /*
  * Local passive subdomain enumeration via the operator's own `subfinder` and `amass` binaries.
@@ -32,21 +35,11 @@ import { OutputBuilder } from "./shared";
  */
 
 const ID = "localbin";
-const BINARIES = ["subfinder", "amass"] as const;
-export type BinaryName = (typeof BINARIES)[number];
+/** @fix U-8 | author: fixer-01 The tools are described by manifests (localtools/manifest.ts): argv, whitelist, limits, parser. */
+export type BinaryName = ToolId;
 
 const MAX_ENTITIES = 500;
-const BINARY_TIMEOUT_MS = 150_000;
 const LOOKUP_TIMEOUT_MS = 5_000;
-const MAX_STDOUT_BYTES = 1024 * 1024;
-
-/** Passive argv per binary. The domain is the only variable part and is validated beforehand. */
-const COMMANDS: Record<BinaryName, (domain: string) => string[]> = {
-  // subfinder queries passive sources only; -max-time bounds the whole run (minutes).
-  subfinder: (domain) => ["-d", domain, "-silent", "-timeout", "30", "-max-time", "2"],
-  // `enum -passive`: no DNS resolution/brute force; -timeout is in minutes.
-  amass: (domain) => ["enum", "-passive", "-d", domain, "-nocolor", "-timeout", "2"],
-};
 
 export class LocalbinError extends Error {
   readonly retryable = false;
@@ -73,22 +66,12 @@ export function normalizeDomain(input: string): string | null {
 }
 
 /**
- * Extracts hostnames strictly below `domain` from tool output. Takes the first token of each line
- * (handles both bare names and amass "name (FQDN) --> ..." lines). A truncated capture drops its
- * (possibly incomplete) last line.
+ * Extracts hostnames strictly below `domain` from line-per-host tool output (first token of each line, which covers bare names
+ * and amass "name (FQDN) --> ..." lines). A truncated capture drops its possibly incomplete last line. Kept for the plain-text
+ * case; the per-tool parsers live in localtools/parsers.ts.
  */
 export function parseHostnames(stdout: string, domain: string, truncated = false): string[] {
-  const lines = stdout.split(/\r?\n/);
-  if (truncated) lines.pop();
-  const suffix = `.${domain}`;
-  const out = new Set<string>();
-  for (const line of lines) {
-    const token = line.trim().split(/\s+/, 1)[0];
-    const host = token ? normalizeDomain(token) : null;
-    if (host?.endsWith(suffix)) out.add(host);
-    if (out.size >= MAX_ENTITIES) break;
-  }
-  return [...out];
+  return parseAmass(stdout, domain, truncated).map((f) => f.host);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -213,7 +196,9 @@ export function defaultResolveBinary(name: string): Promise<string | null> {
 
 const defaultDeps: LocalbinDeps = {
   getEnabled: () => getEnv().enableLocalBinaries,
-  resolveBinary: defaultResolveBinary,
+  // @fix U-8 | author: fixer-01 TOOLS_BIN_DIR first, then PATH (not for explicit-dir-only tools); never a github_tools path.
+  resolveBinary: (name) =>
+    resolveTool(manifestFor(name), { binDir: toolsBinDir(), fromPath: (binary) => defaultResolveBinary(binary) }),
   runner: execFileRunner,
 };
 
@@ -241,17 +226,17 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
 
   async function isAvailable(): Promise<boolean> {
     if (!isEnabled()) return false;
-    for (const name of BINARIES) {
-      if ((await deps.resolveBinary(name)) !== null) return true;
+    for (const manifest of TOOL_MANIFESTS) {
+      if ((await deps.resolveBinary(manifest.id)) !== null) return true;
     }
     return false;
   }
 
   return {
     id: ID,
-    label: "Local binaries (subfinder, amass)",
+    label: "Local tools (subfinder, amass, theHarvester, SpiderFoot)",
     attribution: {
-      name: "ProjectDiscovery subfinder / OWASP Amass",
+      name: "subfinder / OWASP Amass / theHarvester / SpiderFoot",
       url: "https://github.com/projectdiscovery/subfinder",
     },
     allowedHosts: [],
@@ -274,31 +259,35 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
       const b = new OutputBuilder(ID, ctx.now().toISOString(), entity, MAX_ENTITIES);
       let attempted = 0;
       let failed = 0;
-      for (const name of BINARIES) {
+      for (const manifest of TOOL_MANIFESTS) {
         if (b.full) break;
+        if (!manifest.seedTypes.includes(entity.type as "domain")) continue;
         ctx.signal.throwIfAborted();
-        const file = await deps.resolveBinary(name);
+        const file = await deps.resolveBinary(manifest.id);
         if (!file) continue;
         attempted += 1;
         let result: RunnerResult;
         try {
-          result = await deps.runner(file, COMMANDS[name](domain), {
-            timeoutMs: BINARY_TIMEOUT_MS,
-            maxBytes: MAX_STDOUT_BYTES,
+          const argv = manifest.argv(domain);
+          validateArgv(manifest, argv); // @fix U-8 | author: fixer-01 whitelist re-checked right before every spawn
+          result = await deps.runner(file, argv, {
+            timeoutMs: manifest.timeoutMs,
+            maxBytes: manifest.maxOutputBytes,
             signal: ctx.signal,
           });
         } catch (err) {
           if (ctx.signal.aborted) throw err;
           failed += 1;
-          ctx.log("localbin binary failed", { binary: name });
+          ctx.log("localbin binary failed", { binary: manifest.id });
           continue;
         }
-        const hosts = parseHostnames(result.stdout, domain, result.truncated);
-        if (hosts.length === 0) ctx.log("localbin tool produced no parseable hostnames", { binary: name });
-        for (const host of hosts) {
-          const ref: EntityRef = { type: "subdomain", value: host };
-          const snippet = `${name} (passive): ${host}`;
-          if (!b.entity(ref, { confidence: 0.6, snippet, attrs: { discoveredBy: name } })) break;
+        const findings = manifest.parse(result.stdout, domain, result.truncated);
+        if (findings.length === 0) ctx.log("localbin tool produced no parseable hostnames", { binary: manifest.id });
+        for (const finding of findings) {
+          const ref: EntityRef = { type: "subdomain", value: finding.host };
+          const snippet = `${manifest.id} (passive${finding.via ? `, via ${finding.via}` : ""}): ${finding.host}`;
+          const attrs = { discoveredBy: manifest.id, ...(finding.via ? { via: finding.via } : {}) };
+          if (!b.entity(ref, { confidence: 0.6, snippet, attrs })) break;
           b.edge("subdomain_of", ref, entity, { confidence: 0.6, snippet });
         }
         const out = b.flush();

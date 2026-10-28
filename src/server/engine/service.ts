@@ -38,6 +38,8 @@ import { createDefaultServiceDeps, createProviderContext } from "./providerConte
 export interface ClientIdentity {
   id: string;
   ip: string;
+  /** @fix U-1 | author: fixer-01 Digest of the verified session cookie id; the investigations it creates belong to it. */
+  owner?: string | null;
 }
 
 export interface InvestigationService {
@@ -53,7 +55,13 @@ export interface InvestigationService {
    * Throws AppError 404 when the investigation or the node/edge is unknown.
    */
   evidenceFor(id: string, nodeOrEdgeId: string): Promise<EvidenceRecord[]>;
-  list(limit?: number): Promise<InvestigationRecord[]>;
+  /**
+   * @fix U-1 | author: fixer-01 `owner` undefined lists everything (PUBLIC_HISTORY), a digest lists that owner's
+   * investigations, null (an unverified client) lists nothing.
+   */
+  list(limit?: number, owner?: string | null): Promise<InvestigationRecord[]>;
+  /** @fix U-1 | author: fixer-01 Owner digest; null when unowned, undefined when the investigation does not exist. */
+  ownerOf(id: string): Promise<string | null | undefined>;
   /**
    * Replays the stored events after `afterSeq` (all of them, across every run of the investigation), then
    * streams live ones. `onEvent` may return a promise: replay waits for it, which is how consumers apply
@@ -296,6 +304,7 @@ class DefaultInvestigationService implements InvestigationService {
           status: "pending",
           configJson: JSON.stringify(config),
           createdAt: this.deps.now().toISOString(),
+          ownerId: client.owner ?? null,
         });
         runtime = this.register(id, config, this.deps.createGraph(), emptyHistory(), 0, resolved);
       } catch (error) {
@@ -422,9 +431,16 @@ class DefaultInvestigationService implements InvestigationService {
     return row ? this.toRecord(row, this.runtimes.get(id)) : null;
   }
 
-  async list(limit = DEFAULT_LIST_LIMIT): Promise<InvestigationRecord[]> {
+  async list(limit = DEFAULT_LIST_LIMIT, owner?: string | null): Promise<InvestigationRecord[]> {
     const bounded = Math.min(MAX_LIST_LIMIT, Math.max(1, Math.floor(limit)));
-    return this.deps.repos.investigations.list(bounded).map((row) => this.toRecord(row, this.runtimes.get(row.id)));
+    if (owner === null) return [];
+    const { investigations } = this.deps.repos;
+    const rows = owner === undefined ? investigations.list(bounded) : investigations.listByOwner(owner, bounded);
+    return rows.map((row) => this.toRecord(row, this.runtimes.get(row.id)));
+  }
+
+  async ownerOf(id: string): Promise<string | null | undefined> {
+    return this.deps.repos.investigations.getOwner(id);
   }
 
   async events(id: string): Promise<InvestigationEvent[]> {

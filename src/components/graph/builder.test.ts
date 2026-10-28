@@ -49,7 +49,7 @@ describe("sizing helpers", () => {
   it("grows with degree on a log scale and is capped", () => {
     expect(nodeSize(0)).toBeCloseTo(3);
     expect(nodeSize(10)).toBeGreaterThan(nodeSize(1));
-    expect(nodeSize(100000)).toBe(22);
+    expect(nodeSize(100000)).toBe(18); // @fix U-2 | author: fixer-01
     expect(nodeSize(-5)).toBeCloseTo(3);
     expect(edgeSize(0)).toBeCloseTo(0.6);
     expect(edgeSize(2)).toBeCloseTo(1.5);

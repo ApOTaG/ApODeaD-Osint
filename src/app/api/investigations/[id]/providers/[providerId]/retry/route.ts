@@ -1,7 +1,7 @@
 // @part W06 Engine, queue, DB, API, SSE | author: writer-06
 import { z } from "zod";
 import { getService } from "@/server/engine/service";
-import { accepted, assertSameOrigin, clientFromRequest, errorResponse, IdSchema, parseWith } from "../../../../../_lib/request";
+import { accepted, assertOwned, assertSameOrigin, clientFromRequest, errorResponse, IdSchema, parseWith } from "../../../../../_lib/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,6 +15,7 @@ export async function POST(
   try {
     assertSameOrigin(request);
     const { id, providerId } = parseWith(ParamsSchema, await ctx.params);
+    await assertOwned(id, request.headers); // @fix U-1 | author: fixer-01
     await getService().retryProvider(id, providerId, clientFromRequest(request));
     return accepted();
   } catch (error) {

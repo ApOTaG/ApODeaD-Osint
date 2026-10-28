@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { InvestigationEvent } from "../core/types";
 import { createAuditLog } from "./audit";
 import { openDatabase, type DbHandle } from "./client";
-import { migrate } from "./migrate";
+import Database from "better-sqlite3";
+import { migrate, SCHEMA_VERSION } from "./migrate";
 import { createRepos, forEachEventAfter, SqliteResponseCache, type Repos } from "./repos";
 import { auditLog, cacheEntries, events, investigations } from "./schema";
 
@@ -44,7 +45,23 @@ describe("db", () => {
         migrate(handle.sqlite);
         migrate(handle.sqlite);
       }).not.toThrow();
-      expect(handle.sqlite.pragma("user_version", { simple: true })).toBe(1);
+      expect(handle.sqlite.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
+    });
+
+    // @fix U-1 | author: fixer-01
+    it("upgrades a version-1 database in place by adding investigations.owner_id", () => {
+      const old = new Database(":memory:");
+      old.exec(`CREATE TABLE investigations (id TEXT PRIMARY KEY NOT NULL, seed TEXT NOT NULL, seed_type TEXT NOT NULL, status TEXT NOT NULL,
+        config_json TEXT NOT NULL, created_at TEXT NOT NULL, finished_at TEXT, node_count INTEGER NOT NULL DEFAULT 0,
+        edge_count INTEGER NOT NULL DEFAULT 0, last_seq INTEGER NOT NULL DEFAULT 0, reason TEXT, snapshot_json TEXT)`);
+      old.exec("INSERT INTO investigations (id, seed, seed_type, status, config_json, created_at) VALUES ('a', 'example.org', 'domain', 'finished', '{}', 'x')");
+      old.pragma("user_version = 1");
+      migrate(old);
+      const columns = (old.prepare("PRAGMA table_info(investigations)").all() as { name: string }[]).map((c) => c.name);
+      expect(columns).toContain("owner_id");
+      expect(old.prepare("SELECT owner_id FROM investigations WHERE id = 'a'").get()).toEqual({ owner_id: null });
+      expect(old.pragma("user_version", { simple: true })).toBe(SCHEMA_VERSION);
+      old.close();
     });
 
     it("creates exactly the columns declared by the drizzle schema", () => {

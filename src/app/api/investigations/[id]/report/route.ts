@@ -5,6 +5,7 @@ import { getService } from "@/server/engine/service";
 import { apiError, describeIssues, downloadResponse, errorToResponse, InvestigationIdSchema, safeFilename } from "@/server/export/download";
 import { buildReport } from "@/server/export/report";
 import { buildObservations } from "@/server/graph/observations";
+import { assertOwned } from "@/app/api/_lib/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,6 +19,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   if (!query.success) return apiError(400, "invalid_request", describeIssues(query.error));
 
   try {
+    await assertOwned(params.data.id, request.headers); // @fix U-1 | author: fixer-01
     const found = await getService().get(params.data.id);
     if (!found) return apiError(404, "not_found", "Investigation not found.");
     const now = new Date();

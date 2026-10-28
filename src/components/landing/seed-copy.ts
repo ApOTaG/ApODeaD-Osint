@@ -4,6 +4,15 @@ import type { SeedType } from "@/server/core/types";
 
 export const INDIVIDUALS_NOTICE = "ApODeaD Osint maps organizational and network infrastructure only - no individuals";
 export const PERSON_HINT = "Searching a company? Add its legal suffix (Inc, Ltd, GmbH) or use org:Name.";
+/**
+ * @fix U-5 | author: fixer-01
+ * What an organization seed really does, so it is not a dead end: only the public code-hosting provider (GitHub) searches by
+ * organization name; registries and routing data are queried by domain, IP or ASN.
+ */
+export const ORG_SEED_NOTE =
+  "Organization seeds search public code hosting (GitHub) for the organization's repositories and the domains they reference. " +
+  "Registry and routing data (RDAP, ASN, netblocks) are looked up by domain, IP or ASN, so for network results also start a " +
+  "scan from the organization's domain or AS number.";
 export const EMPTY_PROMPT = "Enter a target to continue.";
 
 export const TYPE_LABEL: Readonly<Record<SeedType, string>> = {

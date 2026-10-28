@@ -112,7 +112,9 @@ export function middleware(request: NextRequest): NextResponse {
       sameSite: "strict",
       secure: isHttps(request), // @fix F1-5 | author: fixer-01
       path: "/",
-      // Session cookie (no Max-Age): a strictly-necessary rate-limit identifier that dies with the browser session.
+      // @fix U-1 | author: fixer-01 About one year: the cookie is also the key to the visitor's own investigation history, so
+      // it must survive closing the browser. It is a strictly-necessary first-party identifier, not used for tracking.
+      maxAge: 60 * 60 * 24 * 365,
     });
   }
   return response;

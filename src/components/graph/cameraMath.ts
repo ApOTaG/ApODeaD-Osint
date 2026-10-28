@@ -59,3 +59,29 @@ export function isInsideViewport(
 ): boolean {
   return p.x >= margin && p.x <= width - margin && p.y >= margin && p.y <= height - margin;
 }
+
+/**
+ * @fix U-2 | author: fixer-01
+ * Sigma scales a node's pixel size by 1 / zoomToSizeRatioFunction(cameraRatio). The default (a plain square root) made
+ * nodes balloon when the camera was zoomed onto a compact young graph (ratio 0.02 gives 7x). Flooring the function at 0.5
+ * caps the zoom-in growth at 2x; zooming out still shrinks them.
+ */
+export function zoomToSizeRatio(ratio: number): number {
+  return Math.max(0.5, Math.sqrt(Math.max(ratio, 0)));
+}
+
+/** Hard ceiling (px at the default zoom) for any node, selection highlight included. */
+export const MAX_NODE_PIXELS = 24;
+
+/** Final drawn node size: the highlight/ramp-adjusted size, never above the ceiling and never invisible. */
+export function clampNodeSize(size: number): number {
+  return Math.min(MAX_NODE_PIXELS, Math.max(1.5, size));
+}
+
+/**
+ * Node types whose label is noise unless the node is selected, hovered/focused or pinned: certificates are named by
+ * serial or `crt.sh #id (...)` and used to cover the whole canvas with overlapping text.
+ */
+export function labelHiddenByDefault(type: string): boolean {
+  return type === "certificate";
+}

@@ -82,7 +82,7 @@ describe("middleware: pages", () => {
     expect(set).toMatch(/HttpOnly/i);
     expect(set).toMatch(/SameSite=strict/i);
     expect(set).not.toMatch(/Secure/i); // http request
-    expect(set).not.toMatch(/Max-Age|Expires/i); // session cookie
+    expect(set).toMatch(/Max-Age=31536000/i); // @fix U-1 | author: fixer-01 about a year, so a returning visitor keeps their history
     const again = middleware(page("/", { cookie: signed() }));
     expect(again.headers.get("set-cookie")).toBeNull();
     // A bare, forged or tampered value is not an identity: a fresh signed cookie replaces it.

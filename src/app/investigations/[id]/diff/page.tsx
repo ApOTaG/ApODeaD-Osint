@@ -1,8 +1,10 @@
 // @part W10 export/report/diff/security headers | author: writer-10 | integrated: I2
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { assertOwned } from "@/app/api/_lib/request";
 import { DiffView } from "@/components/diff/DiffView";
 import { getService } from "@/server/engine/service";
 import { InvestigationIdSchema } from "@/server/export/download";
@@ -16,6 +18,8 @@ export const metadata: Metadata = { title: "Compare runs", robots: { index: fals
 export default async function DiffPage({ params }: { params: Promise<{ id: string }> }) {
   const parsed = InvestigationIdSchema.safeParse((await params).id);
   if (!parsed.success) notFound();
+  // @fix U-1 | author: fixer-01 Someone else's investigation is a 404 here too.
+  await assertOwned(parsed.data, await headers()).catch(() => notFound());
   const found = await getService().get(parsed.data);
   if (!found) notFound();
   const { investigation } = found;

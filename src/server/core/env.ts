@@ -12,6 +12,8 @@ export interface Env {
   enableLocalBinaries: boolean;
   /** TRUSTED_PROXY=1: honour the first X-Forwarded-For hop for client identification. */
   trustedProxy: boolean;
+  /** @fix U-1 | author: fixer-01 PUBLIC_HISTORY=1: every visitor sees every investigation (single-user self-host). Default off. */
+  publicHistory: boolean;
 }
 
 /** Thrown for unusable configuration. Lists variable names and reasons, never values. */
@@ -53,6 +55,7 @@ const EnvSchema = z
     RATE_LIMIT_PER_MIN: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(100_000).default(60)),
     ENABLE_LOCAL_BINARIES: flag,
     TRUSTED_PROXY: flag,
+    PUBLIC_HISTORY: flag,
   })
   .transform(
     (e): Env => ({
@@ -62,6 +65,7 @@ const EnvSchema = z
       rateLimitPerMin: e.RATE_LIMIT_PER_MIN,
       enableLocalBinaries: e.ENABLE_LOCAL_BINARIES,
       trustedProxy: e.TRUSTED_PROXY,
+      publicHistory: e.PUBLIC_HISTORY,
     }),
   );
 

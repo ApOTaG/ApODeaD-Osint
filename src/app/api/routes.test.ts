@@ -36,6 +36,9 @@ const cancel = await import("./investigations/[id]/cancel/route");
 const retry = await import("./investigations/[id]/providers/[providerId]/retry/route");
 const evidence = await import("./investigations/[id]/nodes/[nodeId]/evidence/route");
 const catchAll = await import("./[...path]/route");
+const exportRoute = await import("./investigations/[id]/export/route");
+const reportRoute = await import("./investigations/[id]/report/route");
+const diffRoute = await import("./investigations/[id]/diff/route");
 
 const SCOPE = { basis: "own_asset", statement: "I operate example.org and own its infrastructure", confirmed: true };
 const subOutput: ProviderOutput = {
@@ -117,6 +120,7 @@ describe("API routes", () => {
 
   beforeEach(() => {
     delete process.env.TRUSTED_PROXY;
+    process.env.PUBLIC_HISTORY = "1"; // @fix U-1 | author: fixer-01 the ownership tests below switch it off explicitly
     resetEnvForTests();
     resetStreamLimiterForTests(); // @fix Q1-4 | author: fixer-01
     resetCreateBudgetForTests(); // @fix F1-3 | author: fixer-01
@@ -489,6 +493,75 @@ describe("API routes", () => {
       expect((await service.getRecord(id))?.status).toBe("cancelled");
       expect((await cancel.POST(post("http://localhost/x"), params({ id: "none" }))).status).toBe(404);
       expect(createAuditLog(handle).forInvestigation(id).map((r) => r.action)).toEqual(["created", "cancel"]);
+    });
+  });
+
+  // @fix U-1 | author: fixer-01
+  describe("private history (PUBLIC_HISTORY=0)", () => {
+    const A = { [CLIENT_ID_HEADER]: "AAAAAAAAAAAAAAAAAAAAAA" };
+    const B = { [CLIENT_ID_HEADER]: "BBBBBBBBBBBBBBBBBBBBBB" };
+    const ANON = { [CLIENT_ID_HEADER]: "anon" };
+    const privateMode = () => {
+      process.env.PUBLIC_HISTORY = "0";
+      resetEnvForTests();
+    };
+    const idsOf = async (headers: Record<string, string>) => {
+      const res = await collection.GET(new Request("http://localhost/api/investigations", { headers }));
+      return ((await res.json()) as { items: { id: string }[] }).items.map((i) => i.id).sort();
+    };
+    const getBy = (route: { GET: (r: Request, c: never) => Promise<Response> }, id: string, headers: Record<string, string>, path = "") =>
+      route.GET(new Request(`http://localhost/api/investigations/${id}${path}`, { headers }), params({ id }) as never);
+
+    it("lists only the caller's own investigations; anonymous callers see none, and cannot start one", async () => {
+      privateMode();
+      const a = InvestigationRecordSchema.parse(await (await create({ seed: "example.org", scope: SCOPE }, A)).json());
+      const b = InvestigationRecordSchema.parse(await (await create({ seed: "example.net", scope: SCOPE }, B)).json());
+      await settle(a.id);
+      await settle(b.id);
+      expect(await idsOf(A)).toEqual([a.id]);
+      expect(await idsOf(B)).toEqual([b.id]);
+      expect(await idsOf(ANON)).toEqual([]);
+      expect(await idsOf({})).toEqual([]);
+      const anonymous = await create({ seed: "example.com", scope: SCOPE }, ANON);
+      expect(anonymous.status).toBe(403);
+      expect((await errorOf(anonymous)).code).toBe("session_required");
+    });
+
+    it("answers 404 (not 403) to everyone but the owner on every by-id route", async () => {
+      privateMode();
+      const a = InvestigationRecordSchema.parse(await (await create({ seed: "example.org", scope: SCOPE }, A)).json());
+      await settle(a.id);
+      const id = a.id;
+      const node = (await service.get(id))?.snapshot.nodes[0]?.id ?? "x";
+
+      for (const other of [B, ANON, {}]) {
+        expect((await getBy(item, id, other)).status).toBe(404);
+        expect((await getBy(events, id, other, "/events")).status).toBe(404);
+        expect((await getBy(exportRoute, id, other, "/export")).status).toBe(404);
+        expect((await getBy(reportRoute, id, other, "/report")).status).toBe(404);
+        expect((await getBy(diffRoute, id, other, "/diff")).status).toBe(404);
+        expect((await evidence.GET(new Request("http://x/e", { headers: other }), params({ id, nodeId: node }) as never)).status).toBe(404);
+        expect((await expand.POST(post("http://localhost/e", { nodeId: node }, other), params({ id }) as never)).status).toBe(404);
+        expect((await cancel.POST(post("http://localhost/c", undefined, other), params({ id }) as never)).status).toBe(404);
+        expect((await retry.POST(post("http://localhost/r", undefined, other), params({ id, providerId: "quick" }) as never)).status).toBe(404);
+      }
+      // the owner still gets everything, and a non-existent id looks the same as someone else's
+      expect((await getBy(item, id, A)).status).toBe(200);
+      expect((await getBy(exportRoute, id, A, "/export")).status).toBe(200);
+      expect((await getBy(reportRoute, id, A, "/report")).status).toBe(200);
+      expect((await getBy(item, "does-not-exist", A)).status).toBe(404);
+    });
+
+    it("PUBLIC_HISTORY=1 restores the shared list and shared access", async () => {
+      privateMode();
+      const a = InvestigationRecordSchema.parse(await (await create({ seed: "example.org", scope: SCOPE }, A)).json());
+      await settle(a.id);
+      expect(await idsOf(B)).toEqual([]);
+      process.env.PUBLIC_HISTORY = "1";
+      resetEnvForTests();
+      expect(await idsOf(B)).toEqual([a.id]);
+      expect(await idsOf(ANON)).toEqual([a.id]);
+      expect((await getBy(item, a.id, B)).status).toBe(200);
     });
   });
 

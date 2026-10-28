@@ -255,6 +255,44 @@ export function buildCdxUrl(domain: string): string {
   return `${CDX_BASE}?url=${encodeURIComponent(`*.${domain}`)}&output=json&fl=original,timestamp,statuscode&collapse=urlkey&limit=${FETCH_LIMIT}`;
 }
 
+/** @fix U-4 | author: fixer-01 Caps for URL-derived output: URL nodes, sampled URLs listed on the domain, extra hosts. */
+export const MAX_URL_NODES = 10;
+export const MAX_URL_SAMPLE = 10;
+const MAX_HOSTS = 200;
+
+const STATIC_ASSET_EXTENSION = /\.(?:png|jpe?g|gif|webp|avif|bmp|svg|ico|tiff?|css|scss|less|js|mjs|map|woff2?|ttf|otf|eot|mp[34]|webm|mov|avi|wmv|m4a|ogg|wav|zip|gz|rar|7z|swf|xml|rss|atom|txt|csv|xls|xlsx|doc|docx|pdf)$/i;
+const NOISE_DIRECTORIES: ReadonlySet<string> = new Set([
+  "wp-content", "wp-includes", "uploads", "upload", "images", "image", "img", "imgs", "static", "assets", "media", "files", "css", "js",
+  "fonts", "font", "cdn-cgi", "thumbs", "thumb", "photo", "photos", "gallery", "video", "videos", "download", "downloads", "cache",
+  "product", "products", "catalog", "catalogue", "shop", "store", "item", "items", "category", "categories", "collection", "collections",
+  "tag", "tags", "cart", "checkout", "search", "brand", "brands", "blog", "news", "articles", "article", "post", "posts", "page",
+  "tovar", "tovary", "katalog", "produkt", "produkty", "magazin",
+]);
+const INFRASTRUCTURE_SEGMENT = /^(?:login|signin|sign-in|logon|admin|administrator|wp-admin|wp-login\.php|phpmyadmin|pma|cpanel|webmail|owa|portal|dashboard|console|manager|api|graphql|swagger|openapi|docs|status|health|metrics|jenkins|gitlab|git|svn|ci|sso|auth|oauth|vpn|staging|stage|dev|test|backup|backups|config|\.well-known|robots\.txt|sitemap\.xml)(?:\.[a-z]+)?$/i;
+
+/** Static assets (images, styles, scripts, fonts, media, documents) and catalog / product / content paths: never worth a node. */
+export function isNoiseUrl(url: string): boolean {
+  let path: string;
+  try {
+    path = new URL(url).pathname;
+  } catch {
+    return true;
+  }
+  if (/\/(?:robots\.txt|sitemap\.xml|\.well-known\/[^/]+)$/i.test(path)) return false;
+  if (STATIC_ASSET_EXTENSION.test(path)) return true;
+  const first = path.split("/").find((segment) => segment !== "")?.toLowerCase();
+  return first !== undefined && NOISE_DIRECTORIES.has(first);
+}
+
+/** True for paths that say something about infrastructure: logins, admin panels, APIs, docs, status pages, CI, staging. */
+export function isInfrastructureUrl(url: string): boolean {
+  try {
+    return new URL(url).pathname.split("/").some((segment) => segment !== "" && INFRASTRUCTURE_SEGMENT.test(segment));
+  } catch {
+    return false;
+  }
+}
+
 /** Lower rank = kept first when the cap bites: live pages (2xx/3xx) before errors and revisit rows. */
 const statusRank = (status: string) => (/^[23]\d\d$/.test(status) ? 0 : 1);
 
@@ -281,15 +319,20 @@ export function parseWaybackCdx(json: unknown, seedDomain: string, meta: { obser
     }
   }
 
-  const ordered = [...seen.values()].sort((a, b) => statusRank(a.status) - statusRank(b.status));
+  // @fix U-4 | author: fixer-01
+  // Archived URLs are mostly page, product and image links, not infrastructure. Hosts are kept (they are subdomains); URLs
+  // are folded into ONE summary on the domain node (count, a sample and evidence), static assets and catalog paths are
+  // dropped, and only a handful of infrastructure-relevant URLs (login, admin, api, docs ...) become `url` nodes.
+  let skippedNoise = 0;
+  const pages: Candidate[] = [];
   const hosts = new Set<string>();
-  const picked: Candidate[] = [];
+  const ordered = [...seen.values()].sort((a, b) => statusRank(a.status) - statusRank(b.status) || a.url.length - b.url.length);
   for (const cand of ordered) {
-    const newHost = cand.host !== seed && !hosts.has(cand.host);
-    if (hosts.size + picked.length + (newHost ? 2 : 1) > MAX_ENTITIES) continue;
-    if (newHost) hosts.add(cand.host);
-    picked.push(cand);
+    if (cand.host !== seed && hosts.size < MAX_HOSTS) hosts.add(cand.host);
+    if (isNoiseUrl(cand.url)) skippedNoise += 1;
+    else pages.push(cand);
   }
+  const interesting = pages.filter((cand) => isInfrastructureUrl(cand.url)).slice(0, MAX_URL_NODES);
 
   const out = new Collector({ source: SOURCE, observedAt: meta.observedAt, apiUrl: meta.apiUrl, maxEntities: MAX_ENTITIES });
   const hostRefs = new Map<string, EntityRef>([[seed, seedRef]]);
@@ -299,12 +342,21 @@ export function parseWaybackCdx(json: unknown, seedDomain: string, meta: { obser
     out.edge("subdomain_of", ref, seedRef, {}, 0.9, `${host} is a subdomain of ${seed}`);
     hostRefs.set(host, ref);
   }
-  for (const cand of picked) {
+  for (const cand of interesting) {
     const hostRef = hostRefs.get(cand.host);
     if (!hostRef) continue;
     const when = cand.archivedAt ? ` (last capture ${cand.archivedAt.slice(0, 10)})` : "";
     const urlRef = out.entity("url", cand.url, { lastArchived: cand.archivedAt, status: cand.status }, 0.6, `Wayback Machine: ${cand.url} archived, HTTP ${cand.status}${when}`);
     if (urlRef) out.edge("references", hostRef, urlRef, {}, 0.7, `${cand.host} served ${cand.url} (Wayback Machine)${when}`);
+  }
+  if (pages.length > 0 || skippedNoise > 0) {
+    const sample = pages.slice(0, MAX_URL_SAMPLE);
+    const summary = `Wayback Machine archived ${pages.length} page URL(s) under ${seed}${skippedNoise > 0 ? ` (${skippedNoise} static asset or catalog URL(s) ignored)` : ""}; ${interesting.length} infrastructure-relevant one(s) kept as nodes, the rest summarised here`;
+    const ref = out.entity("domain", seed, { archivedUrlCount: pages.length, archivedUrlsIgnored: skippedNoise, archivedUrlSample: sample.map((c) => c.url) }, 0.5, summary);
+    if (ref) {
+      for (const cand of sample) out.annotate(ref, `Wayback sample: ${cand.url} (HTTP ${cand.status}${cand.archivedAt ? `, ${cand.archivedAt.slice(0, 10)}` : ""})`);
+      if (pages.length > sample.length) out.annotate(ref, `Wayback: ${pages.length - sample.length} more archived page URL(s) not listed`);
+    }
   }
   return out.output();
 }

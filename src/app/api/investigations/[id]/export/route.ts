@@ -5,6 +5,7 @@ import { edgesToCsv, nodesToCsv } from "@/server/export/csv";
 import { apiError, describeIssues, downloadResponse, errorToResponse, InvestigationIdSchema, safeFilename } from "@/server/export/download";
 import { toGraphML } from "@/server/export/graphml";
 import { toJson } from "@/server/export/json";
+import { assertOwned } from "@/app/api/_lib/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -30,6 +31,7 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   if (!query.success) return apiError(400, "invalid_request", describeIssues(query.error));
 
   try {
+    await assertOwned(params.data.id, request.headers); // @fix U-1 | author: fixer-01
     const found = await getService().get(params.data.id);
     if (!found) return apiError(404, "not_found", "Investigation not found.");
     const { investigation, snapshot } = found;

@@ -22,8 +22,10 @@ export const investigations = sqliteTable(
     reason: text("reason"),
     /** Latest GraphSnapshot (nodes, edges, evidence) as JSON, written at wave boundaries and on finish. */
     snapshotJson: text("snapshot_json"),
+    /** @fix U-1 | author: fixer-01 Digest of the verified client cookie id that created it; null for rows from before owners existed. */
+    ownerId: text("owner_id"),
   },
-  (t) => [index("investigations_created_idx").on(t.createdAt)],
+  (t) => [index("investigations_created_idx").on(t.createdAt), index("investigations_owner_idx").on(t.ownerId)],
 );
 
 export const events = sqliteTable(

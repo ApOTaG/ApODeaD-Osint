@@ -149,6 +149,17 @@ describe("InvestigationView composition", () => {
     }
   });
 
+  // @fix U-3 | author: fixer-01
+  it("shows the app's red mark as the home link and a labelled provider toggle (no anonymous icon box)", async () => {
+    routes();
+    renderView();
+    await loaded();
+    const home = screen.getByRole("link", { name: "Back to start" });
+    expect(home.getAttribute("href")).toBe("/");
+    expect(home.querySelector("svg.logo-glyph")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Toggle provider panel" }).textContent).toContain("Providers");
+  });
+
   it("the provider panel toggle reflects its state for small screens", async () => {
     routes();
     const { user } = renderView();

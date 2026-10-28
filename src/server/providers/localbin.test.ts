@@ -16,6 +16,7 @@ import {
   parseHostnames,
 } from "./localbin";
 import type { BinaryName, BinaryRunner, LocalbinDeps } from "./localbin";
+import { manifestFor } from "./localtools/manifest";
 
 const DOMAIN = { type: "domain", value: "example.com" } as const;
 
@@ -49,6 +50,58 @@ function deps(
     runner: (over.runner as typeof runner | undefined) ?? runner,
   };
 }
+
+// @fix U-8 | author: fixer-01
+describe("localbinProvider with all four tools", () => {
+  const TEXT = {
+    subfinder: '{"host":"www.example.com","input":"example.com","source":"crtsh"}\n{"host":"api.example.com","input":"example.com","source":"alienvault"}\n',
+    amass: "www.example.com\ndev.example.com (FQDN) --> a_record --> 192.0.2.20 (IPAddress)\n",
+    theharvester: "[*] Emails found: 1\njane@example.com\n\n[*] Hosts found: 2\n---------------------\nshop.example.com:192.0.2.11\nwww.example.com\n",
+    spiderfoot: JSON.stringify([
+      { type: "Internet Name", data: "mx.example.com", module: "sfp_robtex" },
+      { type: "Email Address", data: "jane@example.com", module: "sfp_dnsgrep" },
+    ]),
+  } as const;
+
+  it("runs every installed tool with its manifest argv, merges the findings and keeps provenance", async () => {
+    const calls: { file: string; args: readonly string[] }[] = [];
+    const runner = vi.fn<BinaryRunner>(async (file, args) => {
+      calls.push({ file, args });
+      const name = (Object.keys(TEXT) as (keyof typeof TEXT)[]).find((k) => file.endsWith(k)) ?? "amass";
+      return { stdout: TEXT[name], truncated: false };
+    });
+    const d: LocalbinDeps = {
+      getEnabled: () => true,
+      resolveBinary: async (name) => `/opt/tools/${name}`,
+      runner,
+    };
+    const out = await collect(createLocalbinProvider(d).run(DOMAIN, makeCtx()));
+    expect(calls.map((c) => c.file)).toEqual(["/opt/tools/subfinder", "/opt/tools/amass", "/opt/tools/theharvester", "/opt/tools/spiderfoot"]);
+    expect(calls[2]?.args).toEqual(["-d", "example.com", "-b", "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo", "-l", "200"]);
+    expect(calls[3]?.args).toEqual(["-s", "example.com", "-m", "sfp_threatminer,sfp_dnsgrep,sfp_robtex", "-o", "json", "-q"]);
+    expect(out.entities.map((e) => e.value)).toEqual(["www.example.com", "api.example.com", "dev.example.com", "shop.example.com", "mx.example.com"]);
+    const www = out.entities.find((e) => e.value === "www.example.com");
+    expect(www?.attrs).toEqual({ discoveredBy: "subfinder", via: "crtsh" });
+    expect(out.entities.find((e) => e.value === "mx.example.com")?.attrs).toEqual({ discoveredBy: "spiderfoot", via: "robtex" });
+    expect(out.evidence.some((ev) => ev.snippet === "subfinder (passive, via crtsh): www.example.com")).toBe(true);
+    // nothing personal reaches the output
+    expect(JSON.stringify(out)).not.toContain("jane");
+  });
+
+  it("refuses to spawn when a manifest would produce a non-whitelisted flag (policy check before every run)", async () => {
+    const manifest = manifestFor("amass");
+    const original = manifest.argv;
+    (manifest as { argv: typeof original }).argv = (domain) => [...original(domain), "-active"];
+    try {
+      const runner = vi.fn<BinaryRunner>(async () => ({ stdout: "", truncated: false }));
+      const d: LocalbinDeps = { getEnabled: () => true, resolveBinary: async (name) => (name === "amass" ? "/opt/tools/amass" : null), runner };
+      await expect(collect(createLocalbinProvider(d).run(DOMAIN, makeCtx()))).rejects.toThrow(/all local binaries failed/);
+      expect(runner).not.toHaveBeenCalled();
+    } finally {
+      (manifest as { argv: typeof original }).argv = original;
+    }
+  });
+});
 
 describe("normalizeDomain", () => {
   it("accepts well-formed domains and lowercases them", () => {
@@ -232,7 +285,8 @@ describe("localbinProvider.run", () => {
       { timeoutMs: number; maxBytes: number; signal: AbortSignal },
     ][];
     expect(calls[0]?.[0]).toBe("/opt/bin/subfinder");
-    expect(calls[0]?.[1]).toEqual(["-d", "example.com", "-silent", "-timeout", "30", "-max-time", "2"]);
+    // @fix U-8 | author: fixer-01 JSON output (-oJ) carries the reporting source for provenance.
+    expect(calls[0]?.[1]).toEqual(["-d", "example.com", "-silent", "-oJ", "-nc", "-duc", "-timeout", "30", "-max-time", "2"]);
     expect(calls[1]?.[0]).toBe("/opt/bin/amass");
     expect(calls[1]?.[1]).toEqual(["enum", "-passive", "-d", "example.com", "-nocolor", "-timeout", "2"]);
     const forbidden = ["-active", "-brute", "-alts", "-w", "-r", "-p", "-ip", "-httpx", "-nmap"];

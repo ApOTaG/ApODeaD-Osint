@@ -22,7 +22,7 @@ import {
   type EdgeAttrs,
   type NodeAttrs,
 } from "./builder";
-import { FIT_TARGET, computeFollowTarget, isInsideViewport, labelThresholdForRatio } from "./cameraMath";
+import { FIT_TARGET, clampNodeSize, computeFollowTarget, isInsideViewport, labelHiddenByDefault, labelThresholdForRatio, zoomToSizeRatio } from "./cameraMath";
 import type { Point } from "./geometry";
 import { computeHullGroups, drawHulls, type HullGroup } from "./hulls";
 import { cycleNeighbor, keyToAction, orderedNeighbors, pickDirectional, topNodes } from "./keyboard";
@@ -266,10 +266,13 @@ export class GraphController {
           enableEdgeEvents: false,
           enableNodeDrag: false,
           hideEdgesOnMove,
-          labelDensity: 0.8,
-          labelGridCellSize: 110,
+          labelDensity: 0.5, // @fix U-2 | author: fixer-01 fewer overlapping labels
+          labelGridCellSize: 130,
           labelRenderedSizeThreshold: labelThreshold,
-          minCameraRatio: 0.02,
+          // @fix U-2 | author: fixer-01 Pixel sizes, with the zoom-in growth capped (see cameraMath.zoomToSizeRatio).
+          itemSizesReference: "screen",
+          zoomToSizeRatioFunction: zoomToSizeRatio,
+          minCameraRatio: 0.05,
           maxCameraRatio: 8,
           stagePadding: 48,
         },
@@ -1031,6 +1034,8 @@ export class GraphController {
       labelColor = p.fg;
       zIndex = 2;
     }
+    // @fix U-2 | author: fixer-01 Certificate labels only appear for the selected, focused (hovered neighbourhood) or pinned node.
+    if (labelHiddenByDefault(attrs.type) && labelVisibility === "auto") labelVisibility = "hidden";
     if (key === v.selected) {
       labelVisibility = "visible";
       labelColor = p.fg;
@@ -1043,7 +1048,7 @@ export class GraphController {
     return {
       visibility: "visible",
       opacity: Math.min(1, opacity * (data.opacity ?? 1)),
-      size,
+      size: clampNodeSize(size), // @fix U-2 | author: fixer-01
       color: attrs.color,
       shape: attrs.shape,
       labelVisibility,

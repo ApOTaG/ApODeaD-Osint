@@ -380,6 +380,11 @@ export class Collector {
     this.note(key, snippet);
   }
 
+  /** @fix U-4 | author: fixer-01 Adds one more Evidence record about an entity that was already accepted. */
+  annotate(ref: EntityRef, snippet: string): void {
+    if (this.entities.has(nodeKey(ref))) this.note(nodeKey(ref), snippet);
+  }
+
   output(): ProviderOutput {
     return { entities: [...this.entities.values()], edges: [...this.edges.values()], evidence: this.evidence };
   }

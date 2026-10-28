@@ -1,5 +1,6 @@
 // @part W10 export/report/diff/security headers | author: writer-10
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { resetEnvForTests } from "@/server/core/env";
 import { makeRecord, makeSnapshot } from "@/server/export/__fixtures__/snapshot";
 import type { GraphSnapshot, InvestigationRecord } from "@/server/core/types";
 
@@ -43,6 +44,8 @@ const expectHardened = (res: Response) => {
 };
 
 beforeEach(() => {
+  process.env.PUBLIC_HISTORY = "1"; // @fix U-1 | author: fixer-01 these tests mock the service and exercise formatting, not ownership
+  resetEnvForTests();
   service.get.mockClear();
   service.list.mockClear();
 });

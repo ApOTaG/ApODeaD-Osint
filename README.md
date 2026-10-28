@@ -112,12 +112,14 @@ typo can never silently mean "live".
 | `TRUSTED_PROXY` | `0` | `1` reads the client IP from `X-Forwarded-For` (use only behind a proxy that sets it). |
 | `TRUSTED_PROXY_HOPS` | `1` | Number of trusted proxies; the client is the Nth address from the right. |
 | `HSTS_INCLUDE_SUBDOMAINS` | `0` | `1` adds `includeSubDomains` to `Strict-Transport-Security` (only if every subdomain is HTTPS). |
+| `PUBLIC_HISTORY` | `0` | Investigations are private to the browser that created them (a one-year signed session cookie): the list and every by-id route (page data, events, exports, report, diff, evidence, expand, retry, cancel) answer 404 to anyone else, and callers without a verified cookie see an empty list and cannot start investigations. Investigations created before owners existed are visible only with `PUBLIC_HISTORY=1`. `1` restores the old shared behaviour for a single-user self-host. |
 | `SESSION_SECRET` | random per process | At least 16 characters. Signs the `apo_cid` rate-limit cookie. Unset means a random key per process (cookies are re-issued after a restart); set it to keep cookies valid across restarts or several instances. A value shorter than 16 characters is **ignored** and the server logs a warning at startup (`[apodead] WARNING: SESSION_SECRET ... IGNORED`). The cookie gets the `Secure` flag when the request is https, when `TRUSTED_PROXY=1` and `X-Forwarded-Proto` says https, or when `APP_URL` is https. |
 | `ENABLE_BGPVIEW` | `0` | `1` switches the deprecated `bgpview` provider back on (see the provider table). |
 | `APP_BIND`, `APP_PORT` | `127.0.0.1`, `3000` | docker compose only: interface and port the container port is published on. |
 | `ALLOWED_HOSTS` | empty | Comma-separated `Host` values accepted besides loopback, for example `192.168.1.5:3000,osint.example.org`. |
 | `APP_URL` | empty | Public URL of this instance; its host is always accepted. |
-| `ENABLE_LOCAL_BINARIES` | `0` | `1` lets the `localbin` provider run `subfinder` / `amass` in passive mode when they are on `PATH` (not in the Docker image). |
+| `ENABLE_LOCAL_BINARIES` | `0` | `1` lets the `localbin` provider run the passive local tools (subfinder, amass, theHarvester, SpiderFoot) that it finds in `TOOLS_BIN_DIR` or on `PATH`. See "Local tools". |
+| `TOOLS_BIN_DIR` | `./tools_bin` | Directory the operator drops release binaries into (git- and docker-ignored). Searched before `PATH`. Nothing is ever run from a `github_tools/` checkout. |
 | `GITHUB_TOKEN` | empty | Raises GitHub code-search limits. |
 | `URLSCAN_API_KEY` | empty | urlscan.io key (higher limits). |
 | `OTX_API_KEY` | empty | AlienVault OTX key. |
@@ -162,6 +164,33 @@ Other pieces worth knowing:
 - Exports: JSON, CSV (nodes, edges), GraphML, PNG and SVG snapshots, Markdown and HTML reports (no scripts), and a diff between
   two runs of the same seed.
 
+## Local tools
+
+With `ENABLE_LOCAL_BINARIES=1` the `localbin` provider runs passive local tools for **domain** seeds. Each tool is described by a
+manifest (`src/server/providers/localtools/manifest.ts`): a fixed argv template, a whitelist of allowed flags that is re-checked
+before every spawn, a timeout, an output cap, a risk level and an output parser. The app uses `execFile` with argument arrays (no
+shell), a minimal child environment and the resolved absolute path.
+
+| Tool | Fixed argv (domain is the only free value) | Notes |
+|---|---|---|
+| subfinder v2.14.0 | `-d D -silent -oJ -nc -duc -timeout 30 -max-time 2` | Passive sources only, JSONL with the reporting source. Never `-active`/`-nW` (that resolves names). |
+| Amass v5.1.3 | `enum -passive -d D -nocolor -timeout 2` | Passive is the default in v5 (`-passive` is a deprecated no-op there, meaningful on v4). Never `-active`, `-brute`, `-alts`. |
+| theHarvester | `-d D -b hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo -l 200` | Only the "Hosts found" section is read; e-mail, people, IP and URL results are discarded and never stored. No DNS resolve/brute force, no screenshots, no takeover or vhost checks. Sources already covered by built-in providers (crt.sh, Cert Spotter, OTX, urlscan, Wayback) are left out on purpose. |
+| SpiderFoot 4.0.0 | `-s D -m sfp_threatminer,sfp_dnsgrep,sfp_robtex -o json -q` | Medium risk: only a fixed module list (keyless, "Passive" use case in their own metadata) is loaded, but passivity rests on that list, so SpiderFoot is **only run from `TOOLS_BIN_DIR`**, never from `PATH`, and is not installed in the Docker image. |
+
+Flags were verified against the tools' own source (subfinder `pkg/runner/options.go`, Amass `internal/enum/cli.go`, theHarvester
+`theHarvester/__main__.py` and `lib/source_catalog.py`, SpiderFoot `sf.py` and module metadata), not by running them. Go is not
+installed on the development machine, so subfinder and Amass were never built or run here; treat the output parsers as verified
+against recorded samples only.
+
+**Redundancy.** Several tools overlap with the HTTP providers and with each other. After a run the drawer of the investigated
+node lists, per tool, "N hostname(s) returned, M already known (duplicateRatio r)", plus "mostly redundant" when at least 90% were
+already known, so a tool that adds nothing is easy to spot. Merging itself is done by node key, so duplicates never create nodes.
+
+**Installing.** Put release binaries (or wrappers) in `./tools_bin` (or set `TOOLS_BIN_DIR`). With Docker:
+`docker compose build --build-arg INSTALL_LOCAL_TOOLS=1` (default `0`) compiles subfinder and Amass at the pinned tags and installs
+theHarvester at a pinned commit with `uv`; they still run only when `ENABLE_LOCAL_BINARIES=1`. The image build was not run here.
+
 ## Providers
 
 All twelve are registered in `src/server/providers/registry.ts` (`bgpview` shows as disabled unless `ENABLE_BGPVIEW=1`). TTL is the response-cache lifetime; limits are enforced
@@ -178,9 +207,9 @@ client-side per process. Always check the current terms of a service before heav
 | `internetdb` | Shodan InternetDB | IP | none | 1 / s, burst 3 | 6 h | Free, non-commercial use; credit Shodan. |
 | `urlscan` | urlscan.io search | domain | optional `URLSCAN_API_KEY` | 30 / min, burst 5 | 6 h | Search API only; submitted scans of third parties are never created. |
 | `otx` | AlienVault OTX | domain, subdomain, IP | optional `OTX_API_KEY` | 30 / min, burst 5 | 6 h | OTX terms of use; credit AlienVault. |
-| `wayback` | Internet Archive CDX API | domain | none | 15 / min, burst 3 | 24 h | Archive terms; person-section URLs are filtered out. |
+| `wayback` | Internet Archive CDX API | domain | none | 15 / min, burst 3 | 24 h | Archive terms; person-section URLs are filtered out. Archived page URLs are not one node each: static assets and catalog/product/content paths are dropped, at most 10 infrastructure-relevant URLs (login, admin, API, docs, ...) become `url` nodes, and the rest is summarised on the domain node (`archivedUrlCount`, a sample, and evidence records shown in the drawer). |
 | `github` | GitHub public code search | domain, organization | optional `GITHUB_TOKEN` | 10 / min, burst 3 | 12 h | GitHub API terms; only public repositories, code is never stored. |
-| `localbin` | `subfinder` / `amass` in passive mode | domain | none (`ENABLE_LOCAL_BINARIES=1`) | 1 / 30 s | none | Runs local tools you installed; they make their own passive queries. Flags are unverified (see Known limitations). |
+| `localbin` | local passive tools (subfinder, amass, theHarvester, SpiderFoot) | domain | none (`ENABLE_LOCAL_BINARIES=1`) | 1 / 30 s | none | Runs tools you installed; they make their own passive queries. See "Local tools". |
 
 ### Adding a provider
 
@@ -258,7 +287,7 @@ client-side per process. Always check the current terms of a service before heav
 | Layer | Command | Notes |
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | whole repo, including the e2e specs |
-| Unit and component | `npm test` | Vitest, 103 files and 2,877 tests. Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
+| Unit and component | `npm test` | Vitest, 106 files and 2,981 tests. Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
 | End to end | `npm run test:e2e` | Playwright with Chromium against the **production build** in demo mode (the config builds and starts it on port 3100; set `E2E_PORT` to change). Needs `npx playwright install chromium` once. Covers the landing and scope gate, a full demo investigation, drawer, palette, timeline, exports, diff, axe accessibility scans, reduced motion, CSP and console cleanliness, security headers, and performance. |
 | Screenshots | `E2E_SCREENSHOTS=1 npx playwright test screenshots` | Rewrites `docs/screenshots`. |
 | Performance | `npx playwright test perf` | Landing FCP/LCP/CLS and a 5,000-node graph (see below). `PERF_HEADED=1` uses the machine GPU. Output: `test-results/perf.json`. |
@@ -302,18 +331,30 @@ materially. Frozen contracts (`src/server/core/types.ts`, `src/server/core/http.
 `src/lib/stores/graph-store.types.ts`, `src/styles/tokens.css`) change only through `.team/contract-requests.md`.
 Team notes, reviews and handoffs live in `.team/`.
 
+## People page
+
+`/people` (linked from the landing page and the investigation top bar) is a placeholder: a "Coming soon: self-check" panel for a
+planned privacy self-check in which a person verifies only their own identifiers after ownership confirmation. It has no inputs,
+no API route and makes no provider calls. Person-lookup tools are out of scope for the infrastructure scanner; a local
+`github_tools/` folder (third-party checkouts) is git- and docker-ignored and never executed by the app.
+
 ## Known limitations
 
 Verified or carried from the review notes; items marked (unverified) were never exercised.
 
-- `amass` and `subfinder` command-line flags in `localbin.ts` were never run against real binaries (unverified). The provider is
-  off unless `ENABLE_LOCAL_BINARIES=1` and the tools are installed.
+- The local-tool argv templates and parsers (subfinder, Amass, theHarvester, SpiderFoot) were checked against the tools' source
+  and recorded sample outputs, never run against real binaries (unverified). The provider is off unless
+  `ENABLE_LOCAL_BINARIES=1` and the tools are installed. Amass v5 starts its own engine process; v4 output formats differ.
 - No connection pinning: the IP validated by the SSRF check is not pinned to the socket, so a DNS answer that changes between
   validation and connect is a residual TOCTOU risk.
 - Responses above 2 MiB are never cached (large crt.sh answers are refetched) and are not schema-validated before use.
 - Secret redaction does not catch a mid-line `Key: value` inside free text.
 - The Wayback sanitizer drops person-section URLs, but a bare root slug such as `/jane-doe` cannot be told apart from a product
   page and is a documented residual risk. Organization-name heuristics have edge cases (`Acme Co` is refused as a person name).
+- Organization names with an obvious organization word (bank, group, holding, telecom, airlines, insurance, university, capital, in
+  English, Danish, German, Lithuanian, Ukrainian, Russian and others) or a registry suffix (A/S, ApS, UAB, ТОВ, ООО, GmbH ...) are
+  accepted without the `org:` prefix. An organization seed only runs the GitHub provider (repositories and the domains they
+  reference); registry and routing data need a domain, IP or ASN seed, and the landing page says so.
 - The person-name check is a heuristic, not an identity check. It can be bypassed (`Jane Doe LLC` and `org:Jane Doe Foundation`
   are taken at face value because a legal suffix or business word is treated as proof of a company; closing that without
   refusing real founder-named companies would need a name dictionary) and it refuses some legitimate two-word names after

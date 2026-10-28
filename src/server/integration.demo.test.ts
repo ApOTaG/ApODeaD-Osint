@@ -92,6 +92,7 @@ describe("server end-to-end in DEMO_MODE (offline, real fixtures, real SQLite fi
 
   beforeAll(() => {
     process.env.DEMO_MODE = "1";
+    process.env.PUBLIC_HISTORY = "1"; // @fix U-1 | author: fixer-01 this suite calls the routes without a browser session
     resetEnvForTests();
     vi.stubGlobal(
       "fetch",
@@ -148,6 +149,7 @@ describe("server end-to-end in DEMO_MODE (offline, real fixtures, real SQLite fi
     rmSync(dir, { recursive: true, force: true });
     vi.unstubAllGlobals();
     delete process.env.DEMO_MODE;
+    delete process.env.PUBLIC_HISTORY;
     resetEnvForTests();
   });
 

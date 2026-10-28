@@ -221,7 +221,7 @@ describe("detectSeed: organizations", () => {
   });
   it("only counts a legal suffix at the end of a multi-word name", () => {
     expect(detectSeed("Corp Acme").kind).toBe("person");
-    expect(detectSeed("Acme Corp Holdings").kind).toBe("person");
+    expect(detectSeed("Acme Corp Holdings").kind).toBe("organization"); // @fix U-5 | author: fixer-01 "Holdings" is a clear organization word now
   });
   it("rejects org names that are empty, too long, or contain odd characters", () => {
     expect(detectSeed("org:").kind).toBe("invalid");

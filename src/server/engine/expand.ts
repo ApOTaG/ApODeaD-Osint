@@ -37,6 +37,10 @@ const NO_EXPAND_TAGS: readonly string[] = [SHARED_INFRA_TAG, WILDCARD_TAG, ASN_U
 /** @fix F1-7 | author: fixer-01 Only hosts can be "tenants" of a shared address; technologies, ASNs and the like describe the address. */
 const TENANT_TYPES: ReadonlySet<NodeType> = new Set<NodeType>(["domain", "subdomain", "nameserver", "mailserver"]);
 export const DEFAULT_LOOKUP_TIMEOUT_MS = 120_000;
+/** @fix U-8 | author: fixer-01 Provider id of the local-tool layer (kept as a literal: the engine must not import child_process code). */
+const LOCAL_TOOLS_PROVIDER_ID = "localbin";
+/** @fix U-8 | author: fixer-01 Share of already-known hostnames at which a local tool is called mostly redundant. */
+export const REDUNDANT_TOOL_RATIO = 0.9;
 const MIN_WILDCARD_GROUP = 3;
 const MAX_ERROR_LENGTH = 500;
 
@@ -284,6 +288,8 @@ export class ExpansionEngine {
     const { entity } = data;
     const { log, graph } = this.deps;
     const found = new Set<string>();
+    // @fix U-8 | author: fixer-01 tool -> hostnames returned / already known to the graph (local tools only)
+    const overlap = new Map<string, { total: number; known: number }>();
 
     // `guard` fires on cancellation, node-limit stops and the per-lookup deadline.
     const guard = new AbortController();
@@ -309,6 +315,7 @@ export class ExpansionEngine {
       return { outcome: "aborted", found: found.size };
     };
     const finish = (): LookupResult => {
+      this.recordToolOverlap(provider, entity, overlap);
       this.completed.add(lookupKey(provider.id, entity));
       log.emit({ type: "provider.finished", provider: provider.id, entity, found: found.size, fromCache: false });
       return { outcome: "ok", found: found.size };
@@ -330,7 +337,7 @@ export class ExpansionEngine {
       for (;;) {
         const next = await Promise.race([iterator.next(), stopped]);
         if (next.done) break;
-        this.ingestChunk(next.value, provider, entity, parentDepth + 1, found);
+        this.ingestChunk(next.value, provider, entity, parentDepth + 1, found, overlap);
         if (guard.signal.aborted) break;
       }
       if (signal.aborted && !stoppedByLimit()) return cancelled();
@@ -517,7 +524,14 @@ export class ExpansionEngine {
     }
   }
 
-  private ingestChunk(chunk: ProviderOutput, provider: Provider, parent: EntityRef, depth: number, found: Set<string>): void {
+  private ingestChunk(
+    chunk: ProviderOutput,
+    provider: Provider,
+    parent: EntityRef,
+    depth: number,
+    found: Set<string>,
+    overlap?: Map<string, { total: number; known: number }>,
+  ): void {
     const parsed = ProviderOutputSchema.safeParse(chunk);
     if (!parsed.success) {
       this.deps.logger?.(`${provider.id} produced a malformed chunk; dropped`);
@@ -527,6 +541,7 @@ export class ExpansionEngine {
     const scoped = this.dropOutOfScopeReverse(this.redactOutput(this.canonicalizeHosts(parsed.data)), provider);
     const output = scoped && this.limitToCapacity(scoped);
     if (!output) return;
+    if (overlap && provider.id === LOCAL_TOOLS_PROVIDER_ID) this.countToolOverlap(output, overlap);
     const result = this.deps.graph.ingest(output, { provider: provider.id, parent, depth });
     this.nodeCount += result.addedNodes.length;
     this.edgeCount += result.addedEdges.length;
@@ -569,6 +584,40 @@ export class ExpansionEngine {
         .join("|");
     const evidence = (output.evidence ?? []).map((item) => ({ ...item, about: item.about.map(rename) }));
     return { entities, edges, evidence };
+  }
+
+  /** @fix U-8 | author: fixer-01 Counts, per local tool, how many returned hostnames the graph already knew (before ingest). */
+  private countToolOverlap(output: ProviderOutput, overlap: Map<string, { total: number; known: number }>): void {
+    for (const entity of output.entities ?? []) {
+      const tool = entity.attrs?.["discoveredBy"];
+      if (typeof tool !== "string") continue;
+      const stat = overlap.get(tool) ?? { total: 0, known: 0 };
+      stat.total += 1;
+      if (this.deps.graph.getNodeByKey(nodeKey(entity)) !== undefined) stat.known += 1;
+      overlap.set(tool, stat);
+    }
+  }
+
+  /**
+   * @fix U-8 | author: fixer-01
+   * After a local-tool lookup: one evidence record per tool on the investigated node, "N returned, M already known
+   * (duplicateRatio r)", so a redundant tool is visible in the drawer. It is a note, not new data.
+   */
+  private recordToolOverlap(provider: Provider, parent: EntityRef, overlap: Map<string, { total: number; known: number }>): void {
+    if (provider.id !== LOCAL_TOOLS_PROVIDER_ID || overlap.size === 0) return;
+    const evidence = [...overlap.entries()].map(([tool, { total, known }]) => {
+      const ratio = total === 0 ? 0 : known / total;
+      return {
+        about: [nodeKey(parent)],
+        source: provider.id,
+        observedAt: this.deps.now().toISOString(),
+        snippet:
+          `${tool} (local) returned ${total} hostname(s), ${known} already known (duplicateRatio ${ratio.toFixed(2)})` +
+          (total >= 5 && ratio >= REDUNDANT_TOOL_RATIO ? " - mostly redundant with other sources" : ""),
+      };
+    });
+    const result = this.deps.graph.ingest({ entities: [], edges: [], evidence }, { provider: provider.id, parent: null, depth: 0 });
+    this.publish(result, null, new Set());
   }
 
   /**

@@ -58,7 +58,7 @@ export const createGraph = (): AppGraph => new Graph<NodeAttrs, EdgeAttrs>({ mul
 
 /** Node radius from degree on a log scale, so hubs read as hubs without swallowing the canvas. */
 export function nodeSize(degree: number): number {
-  return Math.min(22, 3 + 3.1 * Math.log2(1 + Math.max(0, degree)));
+  return Math.min(18, 3 + 2.6 * Math.log2(1 + Math.max(0, degree))); // @fix U-2 | author: fixer-01 smaller ceiling
 }
 
 export function edgeSize(confidence: number): number {

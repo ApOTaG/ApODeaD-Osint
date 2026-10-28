@@ -4,7 +4,7 @@
  * personal email addresses and person-like names are refused, and so is anything that points at private,
  * loopback, link-local, reserved or otherwise non-public space. Server-authoritative (the client has a hint only).
  */
-import { isKnownOrgName, ORG_WORDS } from "./orgWords";
+import { EXTRA_AMBIGUOUS_ORG_SUFFIXES, EXTRA_ORG_SUFFIXES, hasStrongOrgWord, isKnownOrgName, ORG_WORDS } from "./orgWords";
 import { isPublicSuffix } from "./publicSuffix";
 import { domainToASCII } from "node:url";
 import { normalizeValue, type EntityRef, type SeedType } from "./types";
@@ -219,9 +219,9 @@ function classifyHostLike(host: string, mode: Mode): SeedClassification {
 export function hasOrgSuffix(rawToken: string): boolean {
   const token = rawToken.replace(/,+$/, "");
   const letters = token.toLowerCase().replace(/[^\p{L}]/gu, "");
-  if (ORG_SUFFIXES.has(letters)) return true;
+  if (ORG_SUFFIXES.has(letters) || EXTRA_ORG_SUFFIXES.has(letters)) return true; // @fix U-5 | author: fixer-01
   // Ambiguous short forms (surnames/given names) only count when written as an abbreviation.
-  return AMBIGUOUS_ORG_SUFFIXES.has(letters) && (token.includes(".") || token === token.toUpperCase());
+  return (AMBIGUOUS_ORG_SUFFIXES.has(letters) || EXTRA_AMBIGUOUS_ORG_SUFFIXES.has(letters)) && (token.includes(".") || token === token.toUpperCase());
 }
 
 function classifyOrganization(name: string, explicit: boolean): SeedClassification {
@@ -238,7 +238,9 @@ function classifyOrganization(name: string, explicit: boolean): SeedClassificati
   const tokens = value.split(" ");
   // @fix F1-6 | author: fixer-01 "Procter & Gamble Co": a title-case "Co" closes a two-party "X & Y" company name.
   const ampersandCo = tokens.length >= 4 && tokens.includes("&") && (tokens[tokens.length - 1] ?? "").toLowerCase() === "co";
-  const orgLike = (tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "")) || ampersandCo;
+  // @fix U-5 | author: fixer-01 A clear organization word ("Nordhavn Bank", "Lietuvos draudimas") needs no org: prefix.
+  const strongWord = tokens.length >= 2 && hasStrongOrgWord(value);
+  const orgLike = (tokens.length >= 2 && hasOrgSuffix(tokens[tokens.length - 1] ?? "")) || ampersandCo || strongWord;
   // @fix Q1-8 | author: fixer-01 The person-name guard also applies after the `org:` prefix; a legal suffix is the confirmation.
   const allWords = tokens.every((t) => /^\p{L}[\p{L}'’-]*$/u.test(t));
   // After `org:` a name that contains a business word ("Acme Systems", "The Linux Foundation") is taken as written;

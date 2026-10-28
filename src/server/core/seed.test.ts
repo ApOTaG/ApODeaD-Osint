@@ -362,6 +362,30 @@ describe("classifySeed: organization suffix ambiguity", () => {
   });
 });
 
+// @fix U-5 | author: fixer-01
+describe("classifySeed: organizations with obvious organization words need no org: prefix", () => {
+  it.each([
+    "Nordhavn Bank", "Nordhavn Bank A/S", "Nordea Bank Abp", "Swedbank AB", "Deutsche Bank AG", "Allianz Versicherung", "Santander Banco",
+    "Lietuvos draudimas", "Šiaulių bankas", "Vilnius Group UAB", "SEB banka", "Ignitis Grupė", "Telia Lietuva AB", "Maxima Grupė UAB",
+    "Приват Банк", "Ощадбанк ТОВ", "Київстар ТОВ", "Київський університет", "Газпром банк", "Сбербанк ООО", "Укрнафта холдинг",
+    "Acme Holding", "Air Baltic airlines", "Carlsberg Group", "Novo Nordisk A/S", "Maersk Line ApS", "Nokia Telecom",
+  ])("accepts %j", (input) => {
+    expect(classifySeed(input), input).toMatchObject({ ok: true, seedType: "organization" });
+  });
+
+  it.each(["Samantha Power", "Jane Doe", "Emily Post", "Danielle Steel", "Anna Packard", "Tom Cable", "Іван Петренко", "Иван Петров", "Mads Mikkelsen"])(
+    "still refuses the person-like name %j",
+    (input) => {
+      expect(classifySeed(input), input).toMatchObject({ ok: false, code: "person_name" });
+    },
+  );
+
+  it("a single organization word alone still needs a suffix or org:", () => {
+    expect(classifySeed("Bank")).toMatchObject({ ok: false });
+    expect(classifySeed("org:Bank")).toMatchObject({ ok: true });
+  });
+});
+
 // @fix N3 | author: fixer-01
 describe("classifySeed: bare public suffixes are not domains", () => {
   it.each([

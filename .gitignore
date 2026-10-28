@@ -14,3 +14,9 @@ data/
 *.db-journal
 *.sqlite
 .DS_Store
+
+# Third-party tool checkouts (person-lookup tools; out of scope for the scanner, never part of the repo or the image)
+github_tools/
+
+# Release binaries of the optional local passive tools (TOOLS_BIN_DIR default)
+tools_bin/

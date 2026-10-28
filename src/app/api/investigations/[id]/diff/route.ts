@@ -12,6 +12,7 @@ import {
   safeFilename,
 } from "@/server/export/download";
 import { diffSnapshots } from "@/shared/graph/diff";
+import { assertOwned, listScope } from "@/app/api/_lib/request";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -42,12 +43,14 @@ export async function GET(request: Request, ctx: { params: Promise<{ id: string 
   if (against === id) return apiError(400, "invalid_request", "Cannot compare an investigation with itself.");
 
   try {
+    await assertOwned(id, request.headers); // @fix U-1 | author: fixer-01
+    if (against) await assertOwned(against, request.headers);
     const service = getService();
     const current = await service.get(id);
     if (!current) return apiError(404, "not_found", "Investigation not found.");
 
     if (!against) {
-      const all = await service.list(MAX_RUNS);
+      const all = await service.list(MAX_RUNS, listScope(request.headers));
       return jsonResponse({ items: selectComparableRuns(current.investigation, all) });
     }
 
