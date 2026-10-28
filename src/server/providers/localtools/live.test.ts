@@ -71,7 +71,10 @@ describe.runIf(live)("live local tools", () => {
         return { tool: m.id, entities: mine.map((h) => h.value), note: notes.find((n) => n.startsWith(`${m.id} `)) ?? null };
       });
       const failed = stored.filter((e) => e.type === "provider.failed").map((e) => (e.type === "provider.failed" ? e.error : ""));
-      const report = { domain, summary, perTool, totalSubdomains: hosts.length, notes, failed, logs };
+      const lastProgress = [...stored].reverse().find((e) => e.type === "provider.progress" && e.provider === "localbin");
+      const toolStates = lastProgress?.type === "provider.progress" ? lastProgress.tools : undefined;
+      const providerStatus = stored.filter((e) => e.type === "provider.failed").length === 0 ? "no provider.failed event" : "provider.failed emitted";
+      const report = { domain, summary, providerStatus, toolStates, perTool, totalSubdomains: hosts.length, notes, failed, logs };
       if (process.env.LIVE_LOCAL_REPORT) writeFileSync(process.env.LIVE_LOCAL_REPORT, JSON.stringify(report, null, 2));
       console.log(JSON.stringify(report, null, 2));
       expect(summary.status).not.toBe("failed");

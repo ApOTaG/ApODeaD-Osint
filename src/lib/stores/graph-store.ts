@@ -111,7 +111,14 @@ export function reduceProviders(
             : prev.status;
       return {
         ...providers,
-        [e.provider]: { ...prev, status, done: e.done, total: e.total, found: Math.max(prev.found, e.found) },
+        [e.provider]: {
+          ...prev,
+          status,
+          done: e.done,
+          total: e.total,
+          found: Math.max(prev.found, e.found),
+          ...(e.tools ? { tools: e.tools } : {}), // @fix U-11 | author: fixer-01
+        },
       };
     }
     case "provider.finished": {

@@ -12,6 +12,7 @@ import {
   type ProviderOutput,
 } from "../core/types";
 import { GraphStore } from "../graph/merge";
+import { TOOL_STATUS_LOG } from "../core/types";
 import { classifySharedInfra, detectWildcard } from "../graph/sharedInfra";
 import type { Provider, ProviderContext } from "../providers/types";
 import { ExpansionEngine, LOOKUP_JOB, describeFailure, type EngineDeps, type RunSummary } from "./expand";
@@ -795,5 +796,64 @@ describe("local tool overlap (duplicateRatio)", () => {
     await h.run();
     const seed = h.graph.nodes().find((n) => n.value === "example.org");
     expect(h.graph.evidenceFor(seed?.id ?? "").some((e) => e.snippet.includes("duplicateRatio"))).toBe(false);
+  });
+});
+
+// @fix U-11 | author: fixer-01
+describe("per-provider lookup deadline and per-tool status", () => {
+  it("lets a provider that asks for a longer deadline outlive the engine default, but never shortens it", async () => {
+    const slow = scripted("slowlocal", ["domain"], async () => {
+      await new Promise((r) => setTimeout(r, 120));
+      return [{ entities: [entity("subdomain", "late.example.org")] }];
+    });
+    const patient = { ...slow, lookupTimeoutMs: 2_000 };
+    const h = harness({ providers: [patient], lookupTimeoutMs: 40 });
+    const summary = await h.run();
+    expect(summary.status).toBe("finished");
+    expect(h.graph.nodes().map((n) => n.value)).toContain("late.example.org");
+    expect(ofType(h.events, "provider.failed")).toHaveLength(0);
+
+    const eager = { ...slow, lookupTimeoutMs: 5 }; // a shorter request is ignored: the engine default (40 ms) still applies
+    const h2 = harness({ providers: [eager], lookupTimeoutMs: 40 });
+    await h2.run();
+    expect(ofType(h2.events, "provider.failed")[0]?.error).toContain("timed out");
+  });
+
+  it("turns tool-status log lines into provider.progress.tools (validated, redacted), keeping the latest state per tool", async () => {
+    const wrapper = scripted("wrap", ["domain"], (_target, ctx) => {
+      ctx.log(TOOL_STATUS_LOG, { id: "subfinder", label: "subfinder", state: "running" });
+      ctx.log(TOOL_STATUS_LOG, { id: "amass", state: "skipped", reason: "token ghp_" + "A".repeat(30) + " was not found" });
+      ctx.log(TOOL_STATUS_LOG, { id: "subfinder", state: "done", found: 2, durationMs: 1234 });
+      ctx.log(TOOL_STATUS_LOG, { id: "", state: "nonsense" }); // invalid: ignored
+      return [{ entities: [entity("subdomain", "a.example.org"), entity("subdomain", "b.example.org")].map((e) => ({ ...e, attrs: { discoveredBy: "subfinder" } })) }];
+    });
+    const h = harness({ providers: [{ ...wrapper, id: "localbin" }], config: { maxDepth: 1 } });
+    await h.run();
+    const progress = ofType(h.events, "provider.progress").filter((e) => e.provider === "localbin");
+    const last = progress.at(-1);
+    expect(last?.tools?.map((t) => [t.id, t.state])).toEqual([
+      ["subfinder", "done"],
+      ["amass", "skipped"],
+    ]);
+    expect(last?.tools?.[0]).toMatchObject({ found: 2, durationMs: 1234, label: "subfinder" });
+    expect(JSON.stringify(h.events)).not.toContain("ghp_");
+    for (const e of h.events) expect(InvestigationEventSchema.safeParse(e).success).toBe(true);
+    // earlier progress events carry the then-current list
+    expect(progress.some((e) => e.tools?.some((t) => t.state === "running"))).toBe(true);
+  });
+
+  it("adds duplicateRatio and the redundant flag to a tool's status once the lookup has finished", async () => {
+    const hosts = ["a", "b", "c", "d", "e", "f"].map((l) => `${l}.example.org`);
+    const chunk = (tool: string) => ({ entities: hosts.map((value) => ({ type: "subdomain" as const, value, confidence: 0.6, attrs: { discoveredBy: tool } })) });
+    const wrapper = scripted("wrap", ["domain"], (_t, ctx) => {
+      ctx.log(TOOL_STATUS_LOG, { id: "subfinder", state: "done", found: 6 });
+      ctx.log(TOOL_STATUS_LOG, { id: "amass", state: "done", found: 6 });
+      return [chunk("subfinder"), chunk("amass")];
+    });
+    const h = harness({ providers: [{ ...wrapper, id: "localbin" }], config: { maxDepth: 1 } });
+    await h.run();
+    const tools = ofType(h.events, "provider.progress").filter((e) => e.provider === "localbin").at(-1)?.tools ?? [];
+    expect(tools.find((t) => t.id === "subfinder")).toMatchObject({ duplicateRatio: 0 });
+    expect(tools.find((t) => t.id === "amass")).toMatchObject({ duplicateRatio: 1, redundant: true });
   });
 });

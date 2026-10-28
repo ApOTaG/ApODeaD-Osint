@@ -227,7 +227,7 @@ function PaletteBody({ onClose, onNotice }: { onClose: () => void; onNotice: (n:
         </div>
       ) : null}
 
-      <Command.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
+      <Command.List className="scroll-themed min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
         <Command.Empty className="px-3 py-8 text-center text-sm text-muted">No matching nodes or commands.</Command.Empty>
         {order === "nodes-first" ? [nodeGroup, ...commandGroups] : [...commandGroups, nodeGroup]}
       </Command.List>

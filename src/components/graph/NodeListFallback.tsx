@@ -45,7 +45,7 @@ export function NodeListFallback() {
       <p role="status" className="sr-only">
         {announced}
       </p>
-      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border">
+      <div className="scroll-themed min-h-0 flex-1 overflow-auto rounded-lg border border-border">
         <table className="w-full border-collapse text-xs">
           <caption className="sr-only">Nodes found so far, sorted by type and name</caption>
           <thead className="sticky top-0 bg-surface-2 text-muted">

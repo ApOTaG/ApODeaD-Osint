@@ -54,6 +54,24 @@ body[data-scroll-locked] { overflow: hidden; }
 
 
 @layer components {
+/* ---------- themed scrollbar (rail, drawer, palette, legend, node list) ----------
+   @fix U-11 | author: fixer-01. WebKit/Blink get the pseudo-element scrollbar (which keeps a hover state; Chrome ignores
+   ::-webkit-scrollbar as soon as the standard scrollbar-color is set, so the standard properties are given to Firefox only).
+   Thumb --border-strong on track --surface-2 is >= 3:1 (WCAG 1.4.11), hover uses the primary accent. No Tailwind utility sets
+   these properties, so the component layer is safe here. */
+.scroll-themed::-webkit-scrollbar { width: 10px; height: 10px; }
+.scroll-themed::-webkit-scrollbar-track { background: var(--surface-2); }
+.scroll-themed::-webkit-scrollbar-corner { background: var(--surface-2); }
+.scroll-themed::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border: 2px solid var(--surface-2);
+  border-radius: 999px;
+}
+.scroll-themed::-webkit-scrollbar-thumb:hover { background: var(--primary-hover); }
+@supports (-moz-appearance: none) {
+  .scroll-themed { scrollbar-width: thin; scrollbar-color: var(--border-strong) var(--surface-2); }
+}
+
 /* ---------- ambient "radar" background (landing, 404 and error pages only; never the graph route) ---------- */
 .ambient {
   position: fixed;

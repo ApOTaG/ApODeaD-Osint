@@ -328,6 +328,7 @@ describe("non-indexable app and static asset headers", () => {
   it("adds nosniff, CORP and noindex to /_next/static through next.config headers", async () => {
     const { default: nextConfig } = await import("../next.config");
     const rules = (await nextConfig.headers?.()) ?? [];
+    expect(nextConfig.devIndicators).toBe(false); // @fix U-11 | author: fixer-01 no grey dev-tools badge
     const rule = rules.find((r) => r.source === "/_next/static/:path*");
     const byKey = Object.fromEntries((rule?.headers ?? []).map((h) => [h.key, h.value]));
     expect(byKey["X-Content-Type-Options"]).toBe("nosniff");

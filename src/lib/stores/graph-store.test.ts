@@ -1,5 +1,6 @@
 // @part W08 Graph view | author: writer-08 | integrated: I2
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { InvestigationEventSchema } from "@/server/core/types";
 import type {
   GraphEdge,
   GraphNode,
@@ -138,6 +139,26 @@ describe("event application", () => {
     expect(inv?.finishedAt).toBe(TS);
     expect(inv?.nodeCount).toBe(1);
     expect(inv?.lastSeq).toBe(2);
+  });
+
+  // @fix U-11 | author: fixer-01
+  it("keeps the per-tool list of a provider from provider.progress and survives progress events without one", () => {
+    const s = useGraphStore.getState();
+    const tools = [
+      { id: "subfinder", label: "subfinder", state: "done" as const, found: 3, durationMs: 1200, duplicateRatio: 0.5 },
+      { id: "amass", state: "skipped" as const, reason: "Amass was not found" },
+    ];
+    s.applyEvent({ ...base(1), type: "provider.progress", provider: "localbin", done: 0, total: 1, found: 0, tools });
+    expect(useGraphStore.getState().providers.localbin?.tools).toEqual(tools);
+    s.applyEvent({ ...base(2), type: "provider.progress", provider: "localbin", done: 1, total: 1, found: 3 });
+    expect(useGraphStore.getState().providers.localbin?.tools).toEqual(tools);
+    // old persisted events (no tools field) still validate
+    expect(InvestigationEventSchema.safeParse({ ...base(3), type: "provider.progress", provider: "doh", done: 1, total: 1, found: 0 }).success).toBe(true);
+    expect(InvestigationEventSchema.safeParse({ ...base(4), type: "provider.progress", provider: "x", done: 0, total: 1, found: 0, tools }).success).toBe(true);
+    expect(InvestigationEventSchema.safeParse({ ...base(5), type: "provider.progress", provider: "x", done: 0, total: 1, found: 0, tools: [{ id: "a", state: "bogus" }] }).success).toBe(false);
+    expect(
+      InvestigationEventSchema.safeParse({ ...base(6), type: "provider.progress", provider: "x", done: 0, total: 1, found: 0, tools: Array.from({ length: 13 }, (_, i) => ({ id: `t${i}`, state: "done" })) }).success,
+    ).toBe(false);
   });
 
   it("tracks provider state and wave", () => {

@@ -122,12 +122,35 @@ export type InvestigationStatus = z.infer<typeof InvestigationStatusSchema>;
 export const ProviderStatusSchema = z.enum(["queued", "running", "rate_limited", "failed", "done", "skipped"]);
 export type ProviderStatus = z.infer<typeof ProviderStatusSchema>;
 
+/**
+ * @fix U-11 | author: fixer-01 (contract extension authorized by the lead; optional and backward compatible)
+ * Per-tool state of a provider that wraps several tools (the local-tools provider): shown as an expandable list on the
+ * provider card. Carried by the OPTIONAL `tools` field of `provider.progress`; events persisted before it existed stay valid.
+ */
+export const ToolStateSchema = z.enum(["waiting", "running", "done", "failed", "skipped"]);
+export const ToolStatusSchema = z.object({
+  id: z.string().min(1).max(40),
+  label: z.string().max(60).optional(),
+  state: ToolStateSchema,
+  found: z.number().int().min(0).optional(),
+  durationMs: z.number().int().min(0).optional(),
+  /** Share (0..1) of the hostnames this tool returned that the graph already knew. */
+  duplicateRatio: z.number().min(0).max(1).optional(),
+  /** True when nearly everything the tool returned was already known (a redundant tool). */
+  redundant: z.boolean().optional(),
+  /** Why the tool was skipped or failed (no secrets: engine-redacted). */
+  reason: z.string().max(300).optional(),
+});
+export type ToolStatus = z.infer<typeof ToolStatusSchema>;
+/** `ctx.log` message a provider uses to report a ToolStatus; the engine turns it into provider.progress.tools. */
+export const TOOL_STATUS_LOG = "tool-status";
+
 const base = { investigationId: z.string(), seq: z.number().int().min(0), ts: z.string().datetime() };
 export const InvestigationEventSchema = z.discriminatedUnion("type", [
   z.object({ ...base, type: z.literal("investigation.started"), seed: z.string(), seedType: SeedTypeSchema, config: InvestigationConfigSchema }),
   z.object({ ...base, type: z.literal("wave.started"), wave: z.number().int(), frontier: z.number().int() }),
   z.object({ ...base, type: z.literal("provider.started"), provider: z.string(), wave: z.number().int(), entity: EntityRefSchema }),
-  z.object({ ...base, type: z.literal("provider.progress"), provider: z.string(), done: z.number().int(), total: z.number().int(), found: z.number().int() }),
+  z.object({ ...base, type: z.literal("provider.progress"), provider: z.string(), done: z.number().int(), total: z.number().int(), found: z.number().int(), tools: z.array(ToolStatusSchema).max(12).optional() }),
   z.object({ ...base, type: z.literal("provider.finished"), provider: z.string(), entity: EntityRefSchema, found: z.number().int(), fromCache: z.boolean() }),
   z.object({ ...base, type: z.literal("provider.failed"), provider: z.string(), entity: EntityRefSchema.optional(), error: z.string().max(500), retryable: z.boolean(), status: ProviderStatusSchema }),
   z.object({ ...base, type: z.literal("node.added"), node: GraphNodeSchema, parentId: z.string().nullable() }),

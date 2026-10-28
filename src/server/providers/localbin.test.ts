@@ -17,7 +17,7 @@ import {
 } from "./localbin";
 import type { BinaryName, BinaryRunner, LocalbinDeps } from "./localbin";
 import { MAX_FINDINGS_PER_TOOL } from "./localbin";
-import { manifestFor } from "./localtools/manifest";
+import { TOOL_MANIFESTS, manifestFor } from "./localtools/manifest";
 
 const DOMAIN = { type: "domain", value: "example.com" } as const;
 
@@ -85,7 +85,7 @@ describe("localbinProvider with all four tools", () => {
     expect(calls.map((c) => c.file)).toEqual(["/opt/tools/subfinder", "/opt/tools/amass", "/opt/tools/amass", "/opt/tools/theharvester", "/opt/tools/spiderfoot"]);
     expect(calls[3]?.args).toEqual(["-d", "example.com", "-b", "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo", "-l", "200"]);
     expect(calls[4]?.args).toEqual(["/opt/tools/venvs/spiderfoot/src/sf.py", "-s", "example.com", "-m", "sfp_threatminer,sfp_dnsgrep,sfp_robtex", "-o", "json", "-q"]);
-    expect(out.entities.map((e) => e.value)).toEqual(["www.example.com", "api.example.com", "dev.example.com", "shop.example.com", "mx.example.com"]);
+    expect(out.entities.map((e) => e.value).sort()).toEqual(["api.example.com", "dev.example.com", "mx.example.com", "shop.example.com", "www.example.com"]); // completion order is not fixed any more
     const www = out.entities.find((e) => e.value === "www.example.com");
     expect(www?.attrs).toEqual({ discoveredBy: "subfinder", via: "crtsh" });
     expect(out.entities.find((e) => e.value === "mx.example.com")?.attrs).toEqual({ discoveredBy: "spiderfoot", via: "robtex" });
@@ -388,7 +388,7 @@ describe("localbinProvider.run", () => {
     await expect(
       collect(createLocalbinProvider(deps({ runner })).run(DOMAIN, makeCtx(ac.signal))),
     ).rejects.toMatchObject({ name: "AbortError" });
-    expect(runner).toHaveBeenCalledTimes(1);
+    expect(runner).toHaveBeenCalled(); // @fix U-11 | author: fixer-01 tools start concurrently
   });
 
   it("logs a warning when a tool exits cleanly but yields no parseable hostnames", async () => {
@@ -510,5 +510,59 @@ describe("defaultResolveBinary", () => {
 
   it("returns null for a binary that does not exist", async () => {
     expect(await defaultResolveBinary("definitely-not-installed-binary-xyz")).toBeNull();
+  });
+});
+
+// @fix U-11 | author: fixer-01
+describe("localbinProvider runs the tools concurrently and reports each one", () => {
+  const statusCalls = (ctx: ProviderContext) =>
+    (ctx.log as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] === "tool-status").map((c) => c[1] as Record<string, unknown>);
+  const lastState = (ctx: ProviderContext, id: string) => statusCalls(ctx).filter((s) => s.id === id).at(-1);
+
+  it("starts every tool before any has finished, and keeps the others' results when one fails", async () => {
+    let started = 0;
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const runner = vi.fn<BinaryRunner>(async (file) => {
+      started += 1;
+      if (started === 2) release(); // both tools are running at the same time
+      await gate;
+      if (file.includes("subfinder")) throw new LocalbinError("boom");
+      return { stdout: "www.example.com\ndev.example.com\n", truncated: false };
+    });
+    const ctx = makeCtx();
+    const out = await collect(createLocalbinProvider(deps({ runner })).run(DOMAIN, ctx));
+    expect(started).toBeGreaterThanOrEqual(2);
+    expect(out.entities.map((e) => e.value).sort()).toEqual(["dev.example.com", "www.example.com"]);
+    expect(lastState(ctx, "subfinder")).toMatchObject({ state: "failed" });
+    expect(lastState(ctx, "amass")).toMatchObject({ state: "done", found: 2 });
+  });
+
+  it("reports waiting -> running -> done/failed/skipped per tool, with the reason for skipped ones", async () => {
+    const runner = vi.fn<BinaryRunner>(async (file) =>
+      file.includes("subfinder") ? { stdout: "a.example.com\n", truncated: true } : { stdout: "", truncated: true },
+    );
+    const ctx = makeCtx();
+    await collect(createLocalbinProvider(deps({ runner, present: ["subfinder", "amass"] })).run(DOMAIN, ctx));
+    const states = (id: string) => statusCalls(ctx).filter((s) => s.id === id).map((s) => s.state);
+    expect(states("subfinder")).toEqual(["waiting", "running", "done"]);
+    expect(lastState(ctx, "subfinder")).toMatchObject({ found: 1, reason: expect.stringContaining("partial results kept") });
+    // amass hit its limit before printing anything: failed, but the run is not failed because subfinder delivered
+    expect(states("amass")).toEqual(["waiting", "running", "failed"]);
+    expect(states("theharvester")).toEqual(["waiting", "skipped"]);
+    expect(lastState(ctx, "theharvester")).toMatchObject({ reason: expect.stringMatching(/virtualenv|tools directory/) });
+    expect(lastState(ctx, "spiderfoot")?.reason).toEqual(expect.stringContaining("tools directory"));
+    for (const s of statusCalls(ctx)) expect(typeof s.durationMs === "number" || s.durationMs === undefined).toBe(true);
+  });
+
+  it("throws only when every tool that ran failed", async () => {
+    const runner = vi.fn<BinaryRunner>(async () => {
+      throw new LocalbinError("boom");
+    });
+    await expect(collect(createLocalbinProvider(deps({ runner })).run(DOMAIN, makeCtx()))).rejects.toThrow(/all local binaries failed/);
+  });
+
+  it("asks the engine for a deadline longer than the slowest tool (timeout + engine start-up + read-back)", () => {
+    expect(localbinProvider.lookupTimeoutMs).toBeGreaterThan(Math.max(...TOOL_MANIFESTS.map((m) => m.timeoutMs)) + 60_000);
   });
 });

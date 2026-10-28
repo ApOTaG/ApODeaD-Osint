@@ -253,7 +253,7 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
         </button>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="scroll-themed min-h-0 flex-1 overflow-y-auto">
         <div className="px-4 pb-3">
           <div className="flex items-start gap-2 rounded-md border border-border bg-bg p-2">
             <code className="min-w-0 flex-1 select-all break-all font-mono text-xs leading-5 text-fg">{node.value}</code>

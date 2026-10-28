@@ -33,6 +33,54 @@ describe("ProviderRail", () => {
     expect(screen.queryAllByRole("heading", { level: 3 })).toHaveLength(0);
   });
 
+  // @fix U-11 | author: fixer-01
+  it("expands the local tools card into one row per tool, operable with the keyboard", async () => {
+    seedStore({
+      providers: [
+        provider("localbin", {
+          status: "done",
+          found: 7,
+          tools: [
+            { id: "subfinder", label: "subfinder", state: "done", found: 5, durationMs: 12_345, duplicateRatio: 0.2 },
+            { id: "amass", label: "OWASP Amass", state: "done", found: 6, durationMs: 130_000, duplicateRatio: 1, redundant: true },
+            { id: "theharvester", label: "theHarvester", state: "failed", reason: "stopped at its time or size limit before printing any hostname" },
+            { id: "spiderfoot", label: "SpiderFoot", state: "skipped", reason: "no virtualenv for SpiderFoot in the tools directory" },
+          ],
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<ProviderRail />);
+    const toggle = within(card("localbin")).getByRole("button", { name: /Local tools/ });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(card("localbin")).queryByText("subfinder")).toBeNull();
+    expect(within(card("localbin")).getByText("2 of 4 tools done")).toBeTruthy();
+
+    toggle.focus();
+    await user.keyboard("{Enter}");
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const list = within(card("localbin")).getByRole("list", { name: "Local tools details" });
+    expect(toggle.getAttribute("aria-controls")).toBe(list.id);
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows.map((r) => r.getAttribute("data-state"))).toEqual(["done", "done", "failed", "skipped"]);
+    expect(within(rows[0] as HTMLElement).getByText("5 found")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText("12.3 s")).toBeTruthy();
+    expect(within(rows[0] as HTMLElement).getByText("duplicateRatio 0.20")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("mostly redundant (duplicateRatio 1.00)")).toBeTruthy();
+    expect(within(rows[1] as HTMLElement).getByText("2 min 10 s")).toBeTruthy();
+    expect(within(rows[2] as HTMLElement).getByText(/time or size limit/)).toBeTruthy();
+    expect(within(rows[3] as HTMLElement).getByText(/no virtualenv/)).toBeTruthy();
+
+    await user.keyboard(" ");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(within(card("localbin")).queryByRole("list", { name: "Local tools details" })).toBeNull();
+  });
+
+  it("has no toggle on providers without per-tool states", () => {
+    render(<ProviderRail />);
+    expect(within(card("doh")).queryByRole("button", { name: /DNS over HTTPS/ })).toBeNull();
+  });
+
   // @fix U-9 | author: fixer-01
   it("explains why a provider was skipped on its card", () => {
     seedStore({

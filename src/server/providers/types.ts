@@ -26,6 +26,11 @@ export interface Provider {
   readonly allowedHosts: readonly string[];
   readonly rateLimit: RateLimitSpec;
   readonly ttlMs: number; // response cache TTL
+  /**
+   * @fix U-11 | author: fixer-01 (optional, backward compatible; authorized by the lead)
+   * Deadline of ONE lookup in ms, overriding the engine default (120 s). For providers that run several slow local tools.
+   */
+  readonly lookupTimeoutMs?: number;
   /** env var holding an optional/required API key, if any. */
   readonly keyEnv?: string;
   readonly keyRequired?: boolean;

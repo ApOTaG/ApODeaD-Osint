@@ -17,6 +17,9 @@ import {
   type ProviderOutput,
   type ProviderStatus,
   type SeedType,
+  type ToolStatus,
+  ToolStatusSchema,
+  TOOL_STATUS_LOG,
 } from "../core/types";
 import { isPlatformHost, isPublicSuffix, registrableDomain } from "../providers/shared";
 import type { Provider, ProviderContext } from "../providers/types";
@@ -178,6 +181,8 @@ export class ExpansionEngine {
   private readonly providersById = new Map<string, Provider>();
   private readonly completed: Set<string>;
   private readonly counters = new Map<string, Counter>();
+  /** @fix U-11 | author: fixer-01 provider id -> tool id -> latest state (local tools). */
+  private readonly toolStates = new Map<string, Map<string, ToolStatus>>();
   private waveCounter: number;
   private nodeCount = 0;
   private edgeCount = 0;
@@ -300,7 +305,7 @@ export class ExpansionEngine {
     const timer = setTimeout(() => {
       timedOut = true;
       guard.abort();
-    }, this.deps.lookupTimeoutMs ?? DEFAULT_LOOKUP_TIMEOUT_MS);
+    }, this.lookupTimeoutMs(provider));
     timer.unref?.();
     // Racing against this promise lets a provider that ignores its signal be abandoned.
     const stopped = new Promise<never>((_, reject) => {
@@ -320,7 +325,7 @@ export class ExpansionEngine {
       log.emit({ type: "provider.finished", provider: provider.id, entity, found: found.size, fromCache: false });
       return { outcome: "ok", found: found.size };
     };
-    const timeout = () => this.failLookup(provider, entity, new Error(`Lookup timed out after ${this.lookupTimeoutSeconds()}s`), true);
+    const timeout = () => this.failLookup(provider, entity, new Error(`Lookup timed out after ${this.lookupTimeoutSeconds(provider)}s`), true);
     // A stop caused by the node limit still counts as a (partial) success when the lookup delivered data.
     const stoppedByLimit = () => this.stopReason === "max_nodes" && found.size > 0;
     const cancelled = () => skip(this.stopReason === "max_nodes" ? "Stopped: node limit reached" : "Cancelled");
@@ -329,9 +334,11 @@ export class ExpansionEngine {
     try {
       if (signal.aborted) return { outcome: "aborted", found: 0 };
       log.emit({ type: "provider.started", provider: provider.id, wave: data.wave, entity });
-      const ctx = this.deps.createContext(provider, guard.signal, (message, meta) =>
-        this.deps.logger?.(`[${provider.id}] ${message}`, meta),
-      );
+      const ctx = this.deps.createContext(provider, guard.signal, (message, meta) => {
+        // @fix U-11 | author: fixer-01 A provider reports per-tool state through a structured log line; it becomes provider.progress.tools.
+        if (message === TOOL_STATUS_LOG) this.noteToolStatus(provider, meta);
+        else this.deps.logger?.(`[${provider.id}] ${message}`, meta);
+      });
       const parentDepth = graph.getNodeByKey(nodeKey(entity))?.depth ?? 0;
       iterator = provider.run(entity, ctx)[Symbol.asyncIterator]();
       for (;;) {
@@ -359,8 +366,14 @@ export class ExpansionEngine {
     }
   }
 
-  private lookupTimeoutSeconds(): number {
-    return Math.round((this.deps.lookupTimeoutMs ?? DEFAULT_LOOKUP_TIMEOUT_MS) / 1000);
+  /** @fix U-11 | author: fixer-01 A provider that runs slow tools may ask for a longer deadline; it never gets a shorter one. */
+  private lookupTimeoutMs(provider: Provider): number {
+    const base = this.deps.lookupTimeoutMs ?? DEFAULT_LOOKUP_TIMEOUT_MS;
+    return provider.lookupTimeoutMs ? Math.max(base, provider.lookupTimeoutMs) : base;
+  }
+
+  private lookupTimeoutSeconds(provider: Provider): number {
+    return Math.round(this.lookupTimeoutMs(provider) / 1000);
   }
 
   private failLookup(provider: Provider, entity: EntityRef, error: unknown, forceRetryable: boolean): LookupResult {
@@ -426,7 +439,26 @@ export class ExpansionEngine {
 
   private emitProgress(providerId: string): void {
     const { done, total, found } = this.counter(providerId);
-    this.deps.log.emit({ type: "provider.progress", provider: providerId, done, total, found });
+    const tools = this.toolStates.get(providerId);
+    this.deps.log.emit({
+      type: "provider.progress",
+      provider: providerId,
+      done,
+      total,
+      found,
+      ...(tools && tools.size > 0 ? { tools: [...tools.values()] } : {}),
+    });
+  }
+
+  /** @fix U-11 | author: fixer-01 Validates and stores one tool state, then announces the provider's current list. */
+  private noteToolStatus(provider: Provider, meta: Record<string, unknown> | undefined): void {
+    const parsed = ToolStatusSchema.safeParse(meta);
+    if (!parsed.success) return;
+    const status = { ...parsed.data, ...(parsed.data.reason ? { reason: this.deps.redact(parsed.data.reason).slice(0, 300) } : {}) };
+    const tools = this.toolStates.get(provider.id) ?? new Map<string, ToolStatus>();
+    tools.set(status.id, { ...tools.get(status.id), ...status });
+    this.toolStates.set(provider.id, tools);
+    this.emitProgress(provider.id);
   }
 
   private reportUnavailable(): void {
@@ -607,13 +639,18 @@ export class ExpansionEngine {
     if (provider.id !== LOCAL_TOOLS_PROVIDER_ID || overlap.size === 0) return;
     const evidence = [...overlap.entries()].map(([tool, { total, known }]) => {
       const ratio = total === 0 ? 0 : known / total;
+      const redundant = total >= 5 && ratio >= REDUNDANT_TOOL_RATIO;
+      // @fix U-11 | author: fixer-01 The expandable provider card shows the same numbers (announced by the progress event that follows).
+      const tools = this.toolStates.get(provider.id);
+      const current = tools?.get(tool);
+      if (tools && current) tools.set(tool, { ...current, duplicateRatio: Math.round(ratio * 100) / 100, ...(redundant ? { redundant: true } : {}) });
       return {
         about: [nodeKey(parent)],
         source: provider.id,
         observedAt: this.deps.now().toISOString(),
         snippet:
           `${tool} (local) returned ${total} hostname(s), ${known} already known (duplicateRatio ${ratio.toFixed(2)})` +
-          (total >= 5 && ratio >= REDUNDANT_TOOL_RATIO ? " - mostly redundant with other sources" : ""),
+          (redundant ? " - mostly redundant with other sources" : ""),
       };
     });
     const result = this.deps.graph.ingest({ entities: [], edges: [], evidence }, { provider: provider.id, parent: null, depth: 0 });

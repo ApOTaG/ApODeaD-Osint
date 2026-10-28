@@ -171,8 +171,12 @@ manifest (`src/server/providers/localtools/manifest.ts`): a fixed argv template,
 before every spawn, a timeout, an output cap, a risk level and an output parser. The app uses `spawn` with argument arrays (no
 shell), a minimal child environment, the resolved absolute path, an isolated throw-away home directory for tools that write
 config or a database, and it kills the whole process tree on timeout, cancel or output cap (on Windows a venv `python.exe`
-starts the real interpreter as a child). Each tool contributes at most 150 hostnames per run so a chatty one cannot starve the
-rest. If no tool is available the provider card says why in its Skipped line (for example "local tools are off" or "no local
+starts the real interpreter as a child). The tools run at the same time (Amass additionally queues on its engine lock), each with its own
+timeout, and the provider asks the engine for a 360 s lookup deadline (default 120 s) so a slow tool no longer turns the whole
+card into "Failed". Partial results are kept when a tool hits its limit; the provider is Failed only if every tool that ran
+failed. Each tool contributes at most 150 hostnames per run so a chatty one cannot starve the
+rest. Click the **Local tools** card in the provider rail to expand a per-tool list (waiting, running, done, failed, skipped,
+found count, duration, duplicateRatio or "mostly redundant", and the reason for skipped or failed tools). If no tool is available the provider card says why in its Skipped line (for example "local tools are off" or "no local
 tool was found in the tools directory ... or on PATH").
 
 | Tool | Fixed argv (domain D is the only free value) | Notes |
@@ -329,7 +333,7 @@ client-side per process. Always check the current terms of a service before heav
 | Layer | Command | Notes |
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | whole repo, including the e2e specs |
-| Unit and component | `npm test` | Vitest, 108 files and 2,994 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
+| Unit and component | `npm test` | Vitest, 109 files and 3,010 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
 | End to end | `npm run test:e2e` | Playwright with Chromium against the **production build** in demo mode (the config builds and starts it on port 3100; set `E2E_PORT` to change). Needs `npx playwright install chromium` once. Covers the landing and scope gate, a full demo investigation, drawer, palette, timeline, exports, diff, axe accessibility scans, reduced motion, CSP and console cleanliness, security headers, and performance. |
 | Screenshots | `E2E_SCREENSHOTS=1 npx playwright test screenshots` | Rewrites `docs/screenshots`. |
 | Performance | `npx playwright test perf` | Landing FCP/LCP/CLS and a 5,000-node graph (see below). `PERF_HEADED=1` uses the machine GPU. Output: `test-results/perf.json`. |

@@ -75,7 +75,7 @@ export function Legend() {
         )}
       </button>
       {open ? (
-        <ul className="max-h-60 space-y-0.5 overflow-y-auto px-1.5 pb-2">
+        <ul className="scroll-themed max-h-60 space-y-0.5 overflow-y-auto px-1.5 pb-2">
           {present.map((t) => {
             const active = types === null || types.includes(t);
             const Glyph = SHAPE_GLYPHS[t];

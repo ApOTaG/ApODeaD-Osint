@@ -3,7 +3,7 @@
 import { execFile } from "node:child_process";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { getEnv } from "../core/env";
-import type { EntityRef, ProviderOutput } from "../core/types";
+import { TOOL_STATUS_LOG, type EntityRef, type ProviderOutput, type ToolStatus } from "../core/types";
 import type { Provider, ProviderContext } from "./types";
 import { OutputBuilder } from "./shared";
 import { isInsideGithubTools, resolveLauncher, resolveTool, toolsBinDir } from "./localtools/discover";
@@ -141,6 +141,23 @@ const defaultDeps: LocalbinDeps = {
 // Provider
 // ---------------------------------------------------------------------------------------------
 
+/** @fix U-11 | author: fixer-01 Longest tool (240 s) plus Amass engine start-up and result read-back, with headroom. */
+export const LOCAL_TOOLS_LOOKUP_TIMEOUT_MS = 360_000;
+
+function notFoundReason(manifest: ToolManifest): string {
+  return manifest.launcher
+    ? `no virtualenv for ${manifest.label} in the tools directory (${toolsBinDir()}); run scripts/setup-local-tools.ps1`
+    : manifest.explicitDirOnly
+      ? `${manifest.label} was not found in the tools directory (${toolsBinDir()})`
+      : `${manifest.label} was not found in the tools directory (${toolsBinDir()}) or on PATH`;
+}
+
+function failureReason(error: unknown): string {
+  if (error instanceof LocalbinError) return error.message.slice(0, 200);
+  if (error instanceof Error && error.name === "ToolPolicyError") return "blocked by the tool's argument policy";
+  return "the tool exited with an error before printing any result";
+}
+
 export type LocalbinProvider = Provider & {
   isAvailable(): Promise<boolean>;
   /** @fix U-9 | author: fixer-01 Why the provider is skipped, in words the provider card can show. */
@@ -219,6 +236,7 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
     allowedHosts: [],
     rateLimit: { requests: 1, perMs: 30_000 },
     ttlMs: 0, // No HTTP responses to cache.
+    lookupTimeoutMs: LOCAL_TOOLS_LOOKUP_TIMEOUT_MS, // @fix U-11 | author: fixer-01 longer than the slowest tool timeout
     isAvailable,
     explainUnavailable,
     supports: (type) => type === "domain",
@@ -235,30 +253,60 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
       }
 
       const b = new OutputBuilder(ID, ctx.now().toISOString(), entity, MAX_ENTITIES);
-      let attempted = 0;
-      let failed = 0;
+      const report = (manifest: ToolManifest, status: Omit<ToolStatus, "id" | "label">): void =>
+        ctx.log(TOOL_STATUS_LOG, { id: manifest.id, label: manifest.label, ...status });
+
+      // @fix U-11 | author: fixer-01 Plan: every tool is listed (waiting / skipped with the reason) before anything starts.
+      const planned: { manifest: ToolManifest; file: string }[] = [];
       for (const manifest of TOOL_MANIFESTS) {
-        if (b.full) break;
+        if (!manifest.seedTypes.includes(entity.type as "domain")) continue;
+        report(manifest, { state: "waiting" });
+      }
+      for (const manifest of TOOL_MANIFESTS) {
         if (!manifest.seedTypes.includes(entity.type as "domain")) continue;
         ctx.signal.throwIfAborted();
         const file = await deps.resolveBinary(manifest.id);
         if (!file || isInsideGithubTools(file)) {
           ctx.log("localbin tool not found", { binary: manifest.id });
+          report(manifest, { state: "skipped", reason: notFoundReason(manifest) });
           continue;
         }
-        attempted += 1;
-        let result: RunnerResult;
-        try {
-          result = await runTool(manifest, file, domain, ctx);
-        } catch (err) {
-          if (ctx.signal.aborted) throw err;
+        planned.push({ manifest, file });
+      }
+
+      // @fix U-11 | author: fixer-01 All tools run at the same time, each with its own timeout; a slow or failing tool never
+      // blocks the others. (Amass additionally queues on the process-wide engine lock inside its lifecycle.)
+      type Outcome = { manifest: ToolManifest; ms: number; result?: RunnerResult; error?: unknown };
+      const pending = new Map<ToolId, Promise<Outcome>>();
+      for (const { manifest, file } of planned) {
+        report(manifest, { state: "running" });
+        const started = Date.now();
+        pending.set(
+          manifest.id,
+          runTool(manifest, file, domain, ctx).then(
+            (result): Outcome => ({ manifest, ms: Date.now() - started, result }),
+            (error: unknown): Outcome => ({ manifest, ms: Date.now() - started, error }),
+          ),
+        );
+      }
+
+      let failed = 0;
+      while (pending.size > 0) {
+        const outcome = await Promise.race(pending.values());
+        pending.delete(outcome.manifest.id);
+        const { manifest, ms } = outcome;
+        if (ctx.signal.aborted) throw outcome.error ?? new DOMException("aborted", "AbortError");
+        if (!outcome.result) {
           failed += 1;
           ctx.log("localbin binary failed", { binary: manifest.id });
+          report(manifest, { state: "failed", durationMs: ms, reason: failureReason(outcome.error) });
           continue;
         }
+        const result = outcome.result;
         const findings = manifest.parse(result.stdout, domain, result.truncated).slice(0, MAX_FINDINGS_PER_TOOL);
         if (findings.length === 0) ctx.log("localbin tool produced no parseable hostnames", { binary: manifest.id });
         for (const finding of findings) {
+          if (b.full) break;
           const ref: EntityRef = { type: "subdomain", value: finding.host };
           const snippet = `${manifest.id} (passive${finding.via ? `, via ${finding.via}` : ""}): ${finding.host}`;
           const attrs = { discoveredBy: manifest.id, ...(finding.via ? { via: finding.via } : {}) };
@@ -267,8 +315,20 @@ export function createLocalbinProvider(overrides: Partial<LocalbinDeps> = {}): L
         }
         const out = b.flush();
         if (out) yield out;
+        // A tool that hit its time or size limit still delivers what it printed; with nothing printed it counts as failed.
+        if (result.truncated && findings.length === 0) {
+          failed += 1;
+          report(manifest, { state: "failed", durationMs: ms, reason: "stopped at its time or size limit before printing any hostname" });
+        } else {
+          report(manifest, {
+            state: "done",
+            found: findings.length,
+            durationMs: ms,
+            ...(result.truncated ? { reason: "stopped at its time or size limit; partial results kept" } : {}),
+          });
+        }
       }
-      if (attempted > 0 && failed === attempted) throw new LocalbinError("all local binaries failed");
+      if (planned.length > 0 && failed === planned.length) throw new LocalbinError("all local binaries failed");
     },
   };
 }

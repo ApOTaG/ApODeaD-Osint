@@ -1,5 +1,5 @@
 // @part W09 Provider rail, node drawer, timeline, command palette | author: writer-09
-import type { ProviderStatus } from "@/server/core/types";
+import type { ProviderStatus, ToolStatus } from "@/server/core/types";
 import type { ProviderUiState } from "@/lib/stores/graph-store.types";
 
 /** Static presentation metadata for each provider status (icon is resolved in the component). */
@@ -17,6 +17,23 @@ export const STATUS_META: Record<ProviderStatus, StatusMeta> = {
   done: { label: "Done", colorVar: "--ok" },
   skipped: { label: "Skipped", colorVar: "--fg-muted" },
 };
+
+/** @fix U-11 | author: fixer-01 Presentation of a per-tool state (color tokens only). */
+export const TOOL_STATE_META: Record<ToolStatus["state"], StatusMeta> = {
+  waiting: { label: "Waiting", colorVar: "--fg-muted" },
+  running: { label: "Running", colorVar: "--primary-hover" },
+  done: { label: "Done", colorVar: "--ok" },
+  failed: { label: "Failed", colorVar: "--danger" },
+  skipped: { label: "Skipped", colorVar: "--fg-muted" },
+};
+
+/** "850 ms", "12.3 s", "2 min 5 s". */
+export function formatDuration(ms: number): string {
+  if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
+  const seconds = ms / 1000;
+  if (seconds < 60) return `${seconds.toFixed(1)} s`;
+  return `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
+}
 
 const PROVIDER_LABELS: Readonly<Record<string, string>> = {
   doh: "DNS over HTTPS",

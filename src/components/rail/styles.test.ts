@@ -168,3 +168,28 @@ ${readFileSync(join(SRC, "styles/app.css"), "utf8")}`;
     expect(missing).toEqual([]);
   });
 });
+
+// @fix U-11 | author: fixer-01
+describe("themed scrollbar", () => {
+  const appCss = readFileSync(join(SRC, "styles/app.css"), "utf8");
+  const layerStart = appCss.indexOf("@layer components {");
+
+  it("is defined for WebKit/Blink with a hover state and for Firefox with the standard properties, inside the component layer", () => {
+    const at = appCss.indexOf(".scroll-themed::-webkit-scrollbar-thumb:hover");
+    expect(at).toBeGreaterThan(layerStart);
+    expect(appCss).toMatch(/\.scroll-themed::-webkit-scrollbar-thumb\s*\{[^}]*var\(--border-strong\)/);
+    expect(appCss).toMatch(/\.scroll-themed::-webkit-scrollbar-thumb:hover\s*\{[^}]*var\(--primary-hover\)/);
+    expect(appCss).toMatch(/@supports \(-moz-appearance: none\)\s*\{\s*\.scroll-themed\s*\{\s*scrollbar-width: thin;\s*scrollbar-color: var\(--border-strong\) var\(--surface-2\)/);
+  });
+
+  it("thumb and hover thumb are visible against the track (WCAG 1.4.11, 3:1)", () => {
+    expect(ratio(token("border-strong"), token("surface-2"))).toBeGreaterThanOrEqual(3);
+    expect(ratio(token("primary-hover"), token("surface-2"))).toBeGreaterThanOrEqual(3);
+  });
+
+  it("is applied to the scroll areas it was written for", () => {
+    for (const file of ["components/rail/ProviderRail.tsx", "components/drawer/NodeDrawer.tsx", "components/palette/CommandPalette.tsx"]) {
+      expect(readFileSync(join(SRC, file), "utf8"), file).toContain("scroll-themed");
+    }
+  });
+});

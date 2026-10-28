@@ -8,6 +8,7 @@ import type {
   InvestigationRecord,
   NodeType,
   ProviderStatus,
+  ToolStatus,
 } from "@/server/core/types";
 
 export interface ProviderUiState {
@@ -18,6 +19,8 @@ export interface ProviderUiState {
   found: number;
   lastError?: string;
   retryable?: boolean;
+  /** @fix U-11 | author: fixer-01 Per-tool states for providers that wrap several tools (local tools). */
+  tools?: ToolStatus[];
 }
 
 export interface GraphFilters {

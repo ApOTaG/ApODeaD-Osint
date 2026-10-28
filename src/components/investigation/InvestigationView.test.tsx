@@ -150,6 +150,16 @@ describe("InvestigationView composition", () => {
   });
 
   // @fix U-3 | author: fixer-01
+  // @fix U-11 | author: fixer-01
+  it("is a fixed-height full-screen shell that never adds document height", async () => {
+    routes();
+    renderView();
+    await loaded();
+    const shell = screen.getByTestId("investigation-shell");
+    expect(shell.className).toContain("h-dvh");
+    expect(shell.className).toContain("overflow-hidden");
+  });
+
   it("shows the app's red mark as the home link and a labelled provider toggle (no anonymous icon box)", async () => {
     routes();
     renderView();

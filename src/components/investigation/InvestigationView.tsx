@@ -53,7 +53,7 @@ export function InvestigationView({ investigationId }: { investigationId: string
   }, []);
 
   return (
-    <div className="grid h-dvh min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-bg text-fg">
+    <div className="grid h-dvh min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden bg-bg text-fg" data-testid="investigation-shell">
       <TopBar
         investigationId={investigationId}
         railOpen={railOpen}

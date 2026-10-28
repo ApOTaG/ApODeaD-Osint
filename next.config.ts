@@ -7,6 +7,9 @@ const config: NextConfig = {
   // `npm run build && npm run start` uses `next start`, which warns when output is "standalone".
   ...(process.env.NEXT_OUTPUT === "standalone" ? { output: "standalone" as const } : {}),
   poweredByHeader: false,
+  // @fix U-11 | author: fixer-01 The dev-tools badge (a grey 40px "N" button at the bottom left, only in `next dev`) is not part of
+  // the app; production builds never contain it.
+  devIndicators: false,
   reactStrictMode: true,
   serverExternalPackages: ["better-sqlite3", "bullmq", "ioredis"],
   // @fix Q1-14 | author: fixer-01
