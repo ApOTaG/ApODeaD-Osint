@@ -75,13 +75,24 @@ export interface InvestigationService {
     onEvent: (event: InvestigationEvent) => void | Promise<void>,
     signal: AbortSignal,
   ): Promise<void>;
-  expand(id: string, nodeId: string, client: ClientIdentity): Promise<void>;
+  /** @fix U-12 | author: fixer-01 Says whether a run started and, if not, why. Errors (limit, unknown node) still throw. */
+  expand(id: string, nodeId: string, client: ClientIdentity): Promise<ExpandOutcome>;
   /** If the investigation is still running, the retry is queued and starts when the run ends. */
   retryProvider(id: string, providerId: string, client: ClientIdentity): Promise<void>;
   cancel(id: string, client: ClientIdentity): Promise<void>;
   events(id: string): Promise<InvestigationEvent[]>;
   /** Writes an audit row for a request that was refused before it reached the service (bad body, ...). */
   recordRejection(client: ClientIdentity, detail: string): void;
+}
+
+/** @fix U-12 | author: fixer-01 Result of POST .../expand. */
+export interface ExpandOutcome {
+  /** A run was started; its events follow on the event stream. */
+  started: boolean;
+  /** Providers that will run (started) or that support the node type (not started). */
+  providers: string[];
+  /** Plain-language reason when nothing was started. */
+  reason?: string;
 }
 
 export interface ServiceDeps {
@@ -174,6 +185,8 @@ interface PreparedCommand {
   discard(): void;
   /** @fix Q1-16 | author: fixer-01 Nothing will run (coalesced duplicate): no audit row is written either. */
   silent?: boolean;
+  /** @fix U-12 | author: fixer-01 What the caller of an expand is told. */
+  outcome?: ExpandOutcome;
 }
 
 /** @fix U-9 | author: fixer-01 Optional capability of a provider that can explain why it is unavailable (duck-typed, like isAvailable). */
@@ -336,7 +349,7 @@ class DefaultInvestigationService implements InvestigationService {
     this.auditRejected({ client, seed: "", detail });
   }
 
-  async expand(id: string, nodeId: string, client: ClientIdentity): Promise<void> {
+  async expand(id: string, nodeId: string, client: ClientIdentity): Promise<ExpandOutcome> {
     const prepared = await this.guarded("expand", id, client, nodeId, async () => {
       // @fix Q1-16 | author: fixer-01 Per-investigation cap, and duplicates of a recent expand are coalesced.
       if (this.seedKnown(id) && this.expandCount(id) >= MAX_EXPANDS_PER_INVESTIGATION) {
@@ -349,15 +362,32 @@ class DefaultInvestigationService implements InvestigationService {
       const expandKey = `${id}:${nodeId}`;
       const previous = this.recentExpands.get(expandKey);
       if (previous !== undefined && this.deps.now().getTime() - previous < EXPAND_COALESCE_MS) {
-        return { launch: () => {}, discard: () => {}, silent: true };
+        // @fix U-12 | author: fixer-01 Said out loud instead of a silent 202.
+        return {
+          launch: () => {},
+          discard: () => {},
+          silent: true,
+          outcome: { started: false, providers: [], reason: `This node was expanded a moment ago (within ${EXPAND_COALESCE_MS / 1000} seconds). Wait for that run to finish or try again shortly.` },
+        };
       }
       const runtime = await this.reopen(id);
       if (!runtime.graph.getNode(nodeId)) {
         this.runtimes.delete(id);
         throw new AppError("node_not_found", "Node not found in this investigation.", 404);
       }
+      // @fix U-12 | author: fixer-01 Do not start a run that cannot do anything, and say why.
+      const preview = runtime.engine.previewExpand(nodeId);
+      if (preview && (preview.supported.length === 0 || preview.planned.length === 0)) {
+        this.runtimes.delete(id);
+        const reason =
+          preview.supported.length === 0
+            ? `No data source supports ${preview.type} nodes, so there is nothing to expand for ${preview.value}.`
+            : `Every data source that supports ${preview.type} nodes (${preview.supported.join(", ")}) has already looked this up, so there is nothing new to fetch. If one of them failed, retry it from the provider panel.`;
+        return { launch: () => {}, discard: () => {}, silent: true, outcome: { started: false, providers: preview.supported, reason } };
+      }
       this.noteExpand(expandKey);
       return {
+        outcome: { started: true, providers: preview?.planned ?? [] },
         // @fix F1-11 | author: fixer-01 Only a run that is still going or that delivered something keeps the coalescing
         // entry; a failed, cancelled or errored attempt must not turn the user's retry into a silent no-op.
         launch: () =>
@@ -378,6 +408,7 @@ class DefaultInvestigationService implements InvestigationService {
       };
     });
     prepared.launch();
+    return prepared.outcome ?? { started: true, providers: [] };
   }
 
   /** @fix Q1-16 | author: fixer-01 Audited expansions of one investigation (survives restarts, bounded by the cap). */

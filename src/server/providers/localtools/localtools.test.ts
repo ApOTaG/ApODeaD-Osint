@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { findInDir, isInsideGithubTools, resolveTool, toolsBinDir } from "./discover";
-import { SPIDERFOOT_MODULES, THEHARVESTER_SOURCES, TOOL_MANIFESTS, ToolPolicyError, manifestFor, validateArgv } from "./manifest";
+import { SPIDERFOOT_MODULES, THEHARVESTER_SOURCES, TOOL_MANIFESTS, ToolPolicyError, manifestFor, toolTimeoutMs, validateArgv } from "./manifest";
 import { cleanFoundHost, parseAmass, parseSpiderfoot, parseSubfinder, parseTheHarvester } from "./parsers";
 
 // @fix U-8 | author: fixer-01
@@ -155,7 +155,7 @@ describe("passive guarantee", () => {
     expect(THEHARVESTER_SOURCES.split(",").sort()).toEqual(["arquivo", "commoncrawl", "hackertarget", "rapiddns", "subdomaincenter", "thc"]);
     // Sources the built-in providers already query would only add duplicates.
     for (const covered of ["crtsh", "certspotter", "otx", "urlscan", "waybackarchive"]) expect(THEHARVESTER_SOURCES).not.toContain(covered);
-    for (const moduleName of SPIDERFOOT_MODULES.split(",")) expect(moduleName).toMatch(/^sfp_(threatminer|dnsgrep|robtex)$/);
+    for (const moduleName of SPIDERFOOT_MODULES.split(",")) expect(moduleName).toMatch(/^sfp_(threatminer|mnemonic)$/);
   });
 
   it("SpiderFoot is only ever run from an operator-supplied directory, never picked up from PATH", () => {
@@ -248,5 +248,23 @@ describe("parsers on a real excerpt (theHarvester 5.0.0 on Windows, example.com)
       '{"generated": 1793210881, "type": "Internet Name", "data": "mail.example.com", "module": "sfp_robtex", "source": "example.com"},\n' +
       '{"generated": 1793210881, "type": "Domain Name", "data": "example.com", "module": "SpiderFoot UI", "source": "example.com"}[]';
     expect(parseSpiderfoot(real, "example.com", false)).toEqual([{ host: "mail.example.com", via: "robtex" }]);
+  });
+});
+
+// @fix U-12 | author: fixer-01
+describe("tool time budget (LOCAL_TOOL_TIMEOUT_MS)", () => {
+  const m = { timeoutMs: 150_000 };
+  it("keeps the manifest default unless a sane value is configured, and clamps it to 10 s .. 30 min", () => {
+    expect(toolTimeoutMs(m, undefined)).toBe(150_000);
+    expect(toolTimeoutMs(m, "")).toBe(150_000);
+    expect(toolTimeoutMs(m, "abc")).toBe(150_000);
+    expect(toolTimeoutMs(m, "500")).toBe(150_000); // below the 10 s floor: ignored
+    expect(toolTimeoutMs(m, "600000")).toBe(600_000);
+    expect(toolTimeoutMs(m, "99999999")).toBe(1_800_000);
+  });
+
+  it("SpiderFoot is opt-in and the other tools are not", () => {
+    expect(manifestFor("spiderfoot").optIn?.env).toBe("ENABLE_SPIDERFOOT");
+    for (const x of TOOL_MANIFESTS.filter((t) => t.id !== "spiderfoot")) expect(x.optIn, x.id).toBeUndefined();
   });
 });

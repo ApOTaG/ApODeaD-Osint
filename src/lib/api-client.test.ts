@@ -156,8 +156,9 @@ describe("read endpoints", () => {
 
 describe("action endpoints", () => {
   it("expandNode POSTs the node id as application/json (the CSRF guard rejects other body types with 415)", async () => {
-    const fetchMock = mockFetch(() => new Response(null, { status: 202 }));
-    await expandNode("inv_1", "node9");
+    // @fix U-12 | author: fixer-01 the server answers with the outcome (started / providers / reason)
+    const fetchMock = mockFetch(() => json({ accepted: true, started: true, providers: ["crtsh"] }, 202));
+    await expect(expandNode("inv_1", "node9")).resolves.toEqual({ started: true, providers: ["crtsh"] });
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(url).toBe("/api/investigations/inv_1/expand");
     expect(init?.method).toBe("POST");
@@ -166,7 +167,7 @@ describe("action endpoints", () => {
   });
 
   it("sends Content-Type on every request that has a body and none on body-less ones", async () => {
-    const fetchMock = mockFetch((url) => (url.endsWith("/api/investigations") ? json(record, 201) : new Response(null, { status: 202 })));
+    const fetchMock = mockFetch((url) => (url.endsWith("/api/investigations") ? json(record, 201) : url.endsWith("/expand") ? json({ accepted: true, started: false, reason: "nothing to do" }, 202) : new Response(null, { status: 202 })));
     await createInvestigation(input);
     await expandNode("inv_1", "n");
     await retryProvider("inv_1", "crtsh");

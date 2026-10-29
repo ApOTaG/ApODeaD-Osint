@@ -118,6 +118,8 @@ typo can never silently mean "live".
 | `APP_BIND`, `APP_PORT` | `127.0.0.1`, `3000` | docker compose only: interface and port the container port is published on. |
 | `ALLOWED_HOSTS` | empty | Comma-separated `Host` values accepted besides loopback, for example `192.168.1.5:3000,osint.example.org`. |
 | `APP_URL` | empty | Public URL of this instance; its host is always accepted. |
+| `LOCAL_TOOL_TIMEOUT_MS` | per tool | Optional time budget for each local tool run, 10 000 to 1 800 000 ms; replaces the per-tool defaults (subfinder 150 s, others longer). Raise it on a slow machine or a huge domain. |
+| `ENABLE_SPIDERFOOT` | `0` | `1` lets the local tools layer run SpiderFoot. Off by default: its keyless passive modules found no hostnames in testing. |
 | `ENABLE_LOCAL_BINARIES` | `0` | `1` lets the `localbin` provider run the passive local tools (subfinder, amass, theHarvester, SpiderFoot) that it finds in `TOOLS_BIN_DIR` or on `PATH`. See "Local tools". |
 | `TOOLS_BIN_DIR` | `./tools_bin` | Directory the operator drops release binaries into (git- and docker-ignored). Searched before `PATH`. Nothing is ever run from a `github_tools/` checkout. |
 | `GITHUB_TOKEN` | empty | Raises GitHub code-search limits. |
@@ -184,7 +186,7 @@ tool was found in the tools directory ... or on PATH").
 | subfinder v2.17.0 | `-d D -silent -oJ -nc -duc -timeout 30 -max-time 2` | Passive sources only, JSONL with the reporting source. Never `-active`/`-nW` (that resolves names). |
 | Amass v5.1.3 | `enum -passive -d D -silent -nocolor -timeout 2`, then `subs -names -d D -nocolor` | See "Amass" below. |
 | theHarvester 5.0.0 | `<venv python> -m theHarvester -d D -b hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo -l 200` | Only the "Hosts found" section is read; e-mail, people, IP and URL results are discarded and never stored. No DNS resolve or brute force, no screenshots, no takeover or vhost checks. Sources already covered by built-in providers (crt.sh, Cert Spotter, OTX, urlscan, Wayback) are left out on purpose. Runs only from `venvs/theharvester` in the tools directory. Takes about two minutes. |
-| SpiderFoot 4.0.0 | `<venv python> sf.py -s D -m sfp_threatminer,sfp_dnsgrep,sfp_robtex -o json -q` | Medium risk: only a fixed module list (keyless, "Passive" use case in their own metadata) is loaded, but passivity rests on that list. Runs only from `venvs/spiderfoot` in the tools directory (a copy of the sources plus a Python 3.11 venv: its pinned requirements do not build on 3.14), never from `PATH`. Its JSON output is not always a valid array, so it is parsed event by event. |
+| SpiderFoot 4.0.0 | `<venv python> sf.py -s D -m sfp_threatminer,sfp_mnemonic -o json -q` | Medium risk: only a fixed module list (keyless, "Passive" use case in their own metadata) is loaded, but passivity rests on that list. Runs only from `venvs/spiderfoot` in the tools directory (a copy of the sources plus a Python 3.11 venv: its pinned requirements do not build on 3.14), never from `PATH`. Its JSON output is not always a valid array, so it is parsed event by event. |
 
 **What may run.** Only files inside `TOOLS_BIN_DIR` (default `./tools_bin`) and, for subfinder and Amass, `PATH`. Nothing is ever
 executed from a `github_tools/` checkout: the setup script builds or installs copies into `tools_bin/`, and the provider refuses
@@ -193,7 +195,7 @@ plus a fixed module, or a fixed script inside `tools_bin/venvs/...`).
 
 **Amass.** Amass v5 is a client/server tool: `enum` talks to `amass_engine` (found next to `amass`) on `127.0.0.1:4000` and keeps
 its results in the engine database. The provider starts the engine on demand with an isolated temporary config directory, waits
-until the port answers, runs `enum -silent` (no progress bar on stdout), reads the names back with `amass subs -names`, and always
+until the port answers, runs `enum -silent` (no progress bar on stdout) and polls the stored names with `amass subs -names` every 15 s (the engine keeps enumerating long after the names stop changing, so the run ends when `enum` exits, when the name list was unchanged for 60 s, or at the time budget; a probe on python.org had 58 names after 76 s and `enum` still busy after 400 s), and always
 stops the engine and deletes the directory afterwards (also on timeout, cancel or crash). Runs are serialized. *Security note:* the
 engine hard-codes `:4000`, which on Windows listens on all interfaces (the source has no bind or port option), and its API has no
 authentication. While a run is active (typically a few minutes) any machine that can reach port 4000 could talk to it, so use a
@@ -333,7 +335,7 @@ client-side per process. Always check the current terms of a service before heav
 | Layer | Command | Notes |
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | whole repo, including the e2e specs |
-| Unit and component | `npm test` | Vitest, 109 files and 3,010 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
+| Unit and component | `npm test` | Vitest, 111 files and 3,034 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
 | End to end | `npm run test:e2e` | Playwright with Chromium against the **production build** in demo mode (the config builds and starts it on port 3100; set `E2E_PORT` to change). Needs `npx playwright install chromium` once. Covers the landing and scope gate, a full demo investigation, drawer, palette, timeline, exports, diff, axe accessibility scans, reduced motion, CSP and console cleanliness, security headers, and performance. |
 | Screenshots | `E2E_SCREENSHOTS=1 npx playwright test screenshots` | Rewrites `docs/screenshots`. |
 | Performance | `npx playwright test perf` | Landing FCP/LCP/CLS and a 5,000-node graph (see below). `PERF_HEADED=1` uses the machine GPU. Output: `test-results/perf.json`. |

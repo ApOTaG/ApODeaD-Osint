@@ -32,6 +32,8 @@ export interface RunnerResult {
   stdout: string;
   /** True when the output was cut short (size cap or timeout kill). */
   truncated: boolean;
+  /** @fix U-12 | author: fixer-01 Why: the time limit, the output size cap, or (Amass) results stopped changing. */
+  cause?: "timeout" | "size" | "stable";
 }
 export type BinaryRunner = (file: string, args: readonly string[], opts: RunnerOptions) => Promise<RunnerResult>;
 
@@ -95,10 +97,12 @@ export const execFileRunner: BinaryRunner = (file, args, opts) =>
     const chunks: Buffer[] = [];
     let bytes = 0;
     let cut = false;
+    let cause: "timeout" | "size" | undefined;
     let settled = false;
     const stop = (): void => void killTree(child);
     const timer = setTimeout(() => {
       cut = true;
+      cause ??= "timeout";
       stop();
     }, opts.timeoutMs);
     const onAbort = (): void => {
@@ -124,6 +128,7 @@ export const execFileRunner: BinaryRunner = (file, args, opts) =>
         chunks.push(chunk.subarray(0, Math.max(0, room)));
         bytes = opts.maxBytes;
         cut = true;
+        cause ??= "size";
         stop();
         return;
       }
@@ -135,7 +140,7 @@ export const execFileRunner: BinaryRunner = (file, args, opts) =>
       end(() => {
         const stdout = Buffer.concat(chunks).toString("utf8");
         // Whatever the tool printed is kept, even when it was killed (timeout / size cap) or exited non-zero.
-        if (cut || code === 0 || stdout.length > 0) resolveRun({ stdout, truncated: cut });
+        if (cut || code === 0 || stdout.length > 0) resolveRun({ stdout, truncated: cut, ...(cause ? { cause } : {}) });
         else rejectRun(new LocalbinError("local binary failed"));
       }),
     );

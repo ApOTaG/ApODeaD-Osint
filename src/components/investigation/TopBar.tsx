@@ -8,6 +8,9 @@ import { Kbd } from "@/components/ui/kbd";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExportMenu } from "@/components/export/ExportMenu";
 import { useModifierLabel } from "@/components/palette/useModifierLabel";
+import { useShallow } from "zustand/react/shallow";
+import { ProgressBar } from "@/components/ui/progress";
+import { overallProgress, presentConnection } from "./progress";
 import { useGraphStore } from "@/lib/stores/graph-store";
 import type { GraphStoreState } from "@/lib/stores/graph-store.types";
 import type { InvestigationStatus } from "@/server/core/types";
@@ -28,7 +31,7 @@ export const CONNECTION_PRESENTATION: Record<GraphStoreState["connection"], { la
     idle: { label: "Idle", tone: "bg-faint" },
     connecting: { label: "Connecting", tone: "bg-warn" },
     live: { label: "Live", tone: "bg-ok" },
-    closed: { label: "Stream closed", tone: "bg-faint" },
+    closed: { label: "Idle (run complete)", tone: "bg-faint" }, // @fix U-12 | author: fixer-01 not an alarm; see presentConnection
     error: { label: "Disconnected", tone: "bg-danger" },
   };
 
@@ -45,7 +48,10 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
   const setPaletteOpen = useGraphStore((s) => s.setPaletteOpen);
   const modifier = useModifierLabel();
   const status = investigation ? STATUS_PRESENTATION[investigation.status] : null;
-  const conn = CONNECTION_PRESENTATION[connection];
+  // @fix U-12 | author: fixer-01 Plain-language connection state, an "Expanding..." state, and a real progress bar.
+  const expansion = useGraphStore((s) => s.expansion);
+  const progress = useGraphStore(useShallow((s) => overallProgress(s)));
+  const conn = presentConnection(connection, investigation?.status, expansion?.status === "running");
 
   return (
     <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-surface px-3 py-2">
@@ -88,7 +94,7 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
           <span className="inline-flex items-center gap-1.5" role="status">
             <span
               aria-hidden
-              className={cn("size-1.5 rounded-full", conn.tone, connection === "live" && "animate-pulse")}
+              className={cn("size-1.5 rounded-full", conn.tone, conn.pulse && "animate-pulse motion-reduce:animate-none")}
             />
             {conn.label}
           </span>
@@ -128,6 +134,16 @@ export function TopBar({ investigationId, railOpen, onToggleRail }: TopBarProps)
           <Kbd className="hidden sm:inline-flex">{modifier} K</Kbd>
         </button>
       </div>
+      {progress.active ? (
+        <div className="basis-full" data-testid="overall-progress">
+          <ProgressBar
+            size="regular"
+            label="Overall progress"
+            valueText={progress.text}
+            {...(progress.determinate ? { value: progress.settled, max: progress.total } : {})}
+          />
+        </div>
+      ) : null}
     </header>
   );
 }

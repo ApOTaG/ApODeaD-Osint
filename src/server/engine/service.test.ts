@@ -458,21 +458,33 @@ describe("InvestigationService", () => {
     });
 
     // @fix Q1-16 | author: fixer-01
-    it("coalesces a repeated expand of one node inside the window, and allows it again afterwards", async () => {
-      const { service, clock } = setup({ maxActive: 5 });
+    // @fix U-12 | author: fixer-01
+    it("tells the caller what an expand did: started with its providers, coalesced, nothing left to look up, no provider for the type", async () => {
+      const { service, clock } = setup({ maxActive: 5, providers: [scripted("subs", ["domain"], subdomains), scripted("deeper", ["subdomain"], (t) => [{ entities: [entity("ip", t.value === "www.example.org" ? "203.0.113.9" : "203.0.113.10")] }])] });
       const done = await service.create(input("example.org", { config: { maxDepth: 1 } }), CLIENT);
       await finished(service, done.id);
-      const www = (await service.get(done.id))?.snapshot.nodes.find((n) => n.value === "www.example.org");
-      await service.expand(done.id, www?.id ?? "", CLIENT);
-      await nextFinish(service, done.id);
+      const nodes = (await service.get(done.id))?.snapshot.nodes ?? [];
+      const www = nodes.find((n) => n.value === "www.example.org");
       const count = () => createAuditLog(handle).forInvestigation(done.id).filter((r) => r.action === "expand").length;
-      expect(count()).toBe(1);
-      await service.expand(done.id, www?.id ?? "", CLIENT); // inside the window: accepted, not run, not audited
-      expect(count()).toBe(1);
-      clock.now = new Date(clock.now.getTime() + EXPAND_COALESCE_MS + 1_000);
-      await service.expand(done.id, www?.id ?? "", CLIENT);
-      expect(count()).toBe(2);
+
+      expect(await service.expand(done.id, www?.id ?? "", CLIENT)).toEqual({ started: true, providers: ["deeper"] });
       await nextFinish(service, done.id);
+      expect(count()).toBe(1);
+
+      const again = await service.expand(done.id, www?.id ?? "", CLIENT); // inside the window: not run, not audited, explained
+      expect(again).toMatchObject({ started: false, reason: expect.stringContaining("within 30 seconds") });
+      expect(count()).toBe(1);
+
+      clock.now = new Date(clock.now.getTime() + EXPAND_COALESCE_MS + 1_000);
+      const later = await service.expand(done.id, www?.id ?? "", CLIENT); // every provider already looked this up
+      expect(later).toMatchObject({ started: false, providers: ["deeper"], reason: expect.stringContaining("already looked this up") });
+      expect(count()).toBe(1);
+
+      const ip = (await service.get(done.id))?.snapshot.nodes.find((n) => n.type === "ip");
+      const none = await service.expand(done.id, ip?.id ?? "", CLIENT);
+      expect(none).toEqual({ started: false, providers: [], reason: expect.stringContaining("No data source supports ip nodes") });
+      // no run was started, so no investigation is left "running"
+      expect((await service.getRecord(done.id))?.status).toBe("finished");
     });
 
     // @fix F1-11 | author: fixer-01

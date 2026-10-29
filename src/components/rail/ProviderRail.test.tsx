@@ -81,6 +81,47 @@ describe("ProviderRail", () => {
     expect(within(card("doh")).queryByRole("button", { name: /DNS over HTTPS/ })).toBeNull();
   });
 
+  // @fix U-12 | author: fixer-01
+  it("draws lookups as a determinate bar, and a shimmer while the total is still unknown", () => {
+    seedStore({
+      providers: [
+        provider("crtsh", { status: "running", done: 5, total: 8 }),
+        provider("doh", { status: "running", done: 0, total: 0 }),
+      ],
+    });
+    render(<ProviderRail />);
+    const bar = within(card("crtsh")).getByRole("progressbar", { name: "crt.sh lookups" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("5");
+    expect(bar.getAttribute("aria-valuemax")).toBe("8");
+    const unknown = within(card("doh")).getByRole("progressbar", { name: "DNS over HTTPS lookups" });
+    expect(unknown.getAttribute("aria-valuenow")).toBeNull();
+    expect(unknown.querySelector(".progress-shimmer")).not.toBeNull();
+  });
+
+  it("shows elapsed time against the time budget for a running tool", async () => {
+    const startedAt = new Date(Date.now() - 30_000).toISOString();
+    seedStore({
+      providers: [
+        provider("localbin", {
+          status: "running",
+          tools: [
+            { id: "amass", label: "OWASP Amass", state: "running", startedAt, budgetMs: 240_000 },
+            { id: "subfinder", label: "subfinder", state: "done", found: 3, durationMs: 4000 },
+          ],
+        }),
+      ],
+    });
+    const user = userEvent.setup();
+    render(<ProviderRail />);
+    await user.click(within(card("localbin")).getByRole("button", { name: /Local tools/ }));
+    const bar = within(card("localbin")).getByRole("progressbar", { name: "OWASP Amass time used" });
+    expect(Number(bar.getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(29_000);
+    expect(bar.getAttribute("aria-valuemax")).toBe("240000");
+    expect(within(card("localbin")).getByText(/of 4 min 0 s time budget/)).toBeTruthy();
+    // finished tools have no bar
+    expect(within(card("localbin")).queryByRole("progressbar", { name: "subfinder time used" })).toBeNull();
+  });
+
   // @fix U-9 | author: fixer-01
   it("explains why a provider was skipped on its card", () => {
     seedStore({

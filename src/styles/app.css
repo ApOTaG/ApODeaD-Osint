@@ -54,6 +54,25 @@ body[data-scroll-locked] { overflow: hidden; }
 
 
 @layer components {
+/* ---------- indeterminate progress (U-12) ----------
+   A highlight sweeps across the track only when the user has not asked for reduced motion; otherwise it rests as a static
+   segment, so "working, size unknown" is still visible without any movement. */
+.progress-shimmer { position: relative; overflow: hidden; }
+.progress-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 30%;
+  width: 40%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--primary-hover), transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progress-shimmer::after { left: 0; animation: progress-sweep 1.4s linear infinite; }
+}
+@keyframes progress-sweep { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
 /* ---------- themed scrollbar (rail, drawer, palette, legend, node list) ----------
    @fix U-11 | author: fixer-01. WebKit/Blink get the pseudo-element scrollbar (which keeps a hover state; Chrome ignores
    ::-webkit-scrollbar as soon as the standard scrollbar-color is set, so the standard properties are given to Firefox only).

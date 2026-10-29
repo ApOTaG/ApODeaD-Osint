@@ -497,6 +497,71 @@ describe("actions", () => {
     expect(useGraphStore.getState().providers.doh?.status).toBe("queued");
   });
 
+  // @fix U-12 | author: fixer-01
+  describe("expansion result", () => {
+    const loadQuietly = async (expandBody: unknown) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (url: string) =>
+          url.endsWith("/expand")
+            ? jsonResponse(expandBody, 202)
+            : jsonResponse({ investigation: record(), snapshot: { nodes: [node("c")], edges: [], evidence: [] } }),
+        ),
+      );
+      FakeSource.all = [];
+      setSseOverridesForTests({ createEventSource: (url) => new FakeSource(url) });
+      await useGraphStore.getState().load("inv1");
+      FakeSource.last?.onopen?.(new Event("open"));
+    };
+    const finish = (seq: number) => {
+      FakeSource.last?.emit({ ...base(seq), type: "investigation.finished", status: "finished", nodes: 0, edges: 0 });
+      flushPendingEvents(); // live events are applied on the next frame
+    };
+
+    it("a run that did not start leaves the stream alone and shows the reason", async () => {
+      await loadQuietly({ accepted: true, started: false, providers: [], reason: "No data source supports certificate nodes, so there is nothing to expand for c." });
+      const opened = FakeSource.all.length;
+      const result = await useGraphStore.getState().expandNode("c");
+      expect(result.started).toBe(false);
+      expect(FakeSource.all).toHaveLength(opened); // no reconnect churn
+      expect(useGraphStore.getState().expansion).toMatchObject({ nodeId: "c", status: "nothing", message: expect.stringContaining("No data source supports certificate") });
+    });
+
+    it("reports +nodes/+links and the providers when the run finishes, on the reopened stream", async () => {
+      await loadQuietly({ accepted: true, started: true, providers: ["doh", "otx"] });
+      await useGraphStore.getState().expandNode("c");
+      expect(useGraphStore.getState().expansion).toMatchObject({ status: "running", providers: ["doh", "otx"], message: expect.stringContaining("Expanding") });
+      const es = FakeSource.last;
+      es?.onopen?.(new Event("open"));
+      es?.emit(nodeAdded(2, node("d")));
+      es?.emit(nodeAdded(3, node("e")));
+      es?.emit({ ...base(4), type: "edge.added", edge: edge("e1", "c", "d") });
+      finish(5);
+      expect(useGraphStore.getState().expansion).toMatchObject({
+        status: "done",
+        addedNodes: 2,
+        addedEdges: 1,
+        message: "Expanded c: +2 nodes, +1 link from doh, otx.",
+      });
+      es?.serverClose();
+      expect(useGraphStore.getState().connection).toBe("closed");
+    });
+
+    it("says so when nothing was added, and names the provider that failed when one did", async () => {
+      await loadQuietly({ accepted: true, started: true, providers: ["doh"] });
+      await useGraphStore.getState().expandNode("c");
+      finish(2);
+      expect(useGraphStore.getState().expansion).toMatchObject({ status: "nothing", message: expect.stringContaining("no new nodes or links") });
+
+      FakeSource.all = [];
+      await loadQuietly({ accepted: true, started: true, providers: ["doh"] });
+      await useGraphStore.getState().expandNode("c");
+      FakeSource.last?.emit({ ...base(2), type: "provider.failed", provider: "doh", error: "DNS over HTTPS timed out", retryable: true, status: "failed" });
+      finish(3);
+      expect(useGraphStore.getState().expansion).toMatchObject({ status: "failed", message: "Nothing was added to c. Provider failed: doh: DNS over HTTPS timed out." });
+    });
+  });
+
   it("surfaces API errors from expandNode", async () => {
     vi.stubGlobal(
       "fetch",

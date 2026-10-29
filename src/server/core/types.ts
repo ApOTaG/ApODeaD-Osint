@@ -140,6 +140,9 @@ export const ToolStatusSchema = z.object({
   redundant: z.boolean().optional(),
   /** Why the tool was skipped or failed (no secrets: engine-redacted). */
   reason: z.string().max(300).optional(),
+  /** @fix U-12 | author: fixer-01 When a running tool started and its time budget, for the elapsed-time bar. */
+  startedAt: z.string().datetime().optional(),
+  budgetMs: z.number().int().min(0).optional(),
 });
 export type ToolStatus = z.infer<typeof ToolStatusSchema>;
 /** `ctx.log` message a provider uses to report a ToolStatus; the engine turns it into provider.progress.tools. */

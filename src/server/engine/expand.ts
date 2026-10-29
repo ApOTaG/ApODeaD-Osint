@@ -270,6 +270,21 @@ export class ExpansionEngine {
     }
   }
 
+  /**
+   * @fix U-12 | author: fixer-01
+   * What an explicit expand of `nodeId` would do right now: which providers support the node type, and which of them have
+   * not already completed a lookup for it (completed lookups are never repeated, so an automatically expanded node has
+   * nothing left to do until a lookup fails). Lets the API say WHY an expand starts nothing.
+   */
+  previewExpand(nodeId: string): { type: NodeType; value: string; supported: string[]; planned: string[] } | null {
+    const node = this.deps.graph.getNode(nodeId);
+    if (!node) return null;
+    const entity: EntityRef = { type: node.type, value: node.value };
+    const supported = this.deps.providers.filter((p) => p.supports(node.type));
+    const planned = supported.filter((p) => !this.completed.has(lookupKey(p.id, entity)));
+    return { type: node.type, value: node.value, supported: supported.map((p) => p.id), planned: planned.map((p) => p.id) };
+  }
+
   /** Reruns one provider on entities whose last lookup failed. */
   async retryLookups(providerId: string, entities: readonly EntityRef[], signal: AbortSignal): Promise<RunSummary> {
     this.begin(signal);

@@ -15,7 +15,7 @@ import {
   type InvestigationDetail,
 } from "@/lib/api-client";
 import { createSseClient, type SseClient, type SseClientOptions } from "@/lib/sse/client";
-import type { GraphFilters, GraphStoreState, ProviderUiState } from "./graph-store.types";
+import type { ExpansionState, GraphFilters, GraphStoreState, ProviderUiState } from "./graph-store.types";
 
 export const DEFAULT_FILTERS: GraphFilters = {
   types: null,
@@ -186,7 +186,7 @@ function toggle(list: readonly string[], id: string): string[] {
 // ---------------------------------------------------------------------------------------------
 type DataSlice = Pick<
   GraphStoreState,
-  "investigation" | "nodes" | "edges" | "providers" | "events" | "wave" | "replayCursor"
+  "investigation" | "nodes" | "edges" | "providers" | "events" | "wave" | "replayCursor" | "expansion"
 >;
 
 /**
@@ -210,6 +210,7 @@ export function reduceBatch(s: DataSlice, batch: readonly InvestigationEvent[]):
   let providers = s.providers;
   let wave = s.wave;
   let investigation = s.investigation;
+  let expansion = s.expansion;
   let nodesCopied = false;
   let edgesCopied = false;
   const live = s.replayCursor === null;
@@ -250,6 +251,9 @@ export function reduceBatch(s: DataSlice, batch: readonly InvestigationEvent[]):
         if (investigation && !history) investigation = { ...investigation, status: "running" };
         break;
       case "investigation.finished":
+        if (expansion && expansion.status === "running" && e.seq > expansion.startSeq && live) {
+          expansion = settleExpansion(expansion, e.status, nodeCount, edgeCount);
+        }
         if (investigation && !history) {
           investigation = {
             ...investigation,
@@ -262,6 +266,9 @@ export function reduceBatch(s: DataSlice, batch: readonly InvestigationEvent[]):
         break;
       default:
         if (live) providers = reduceProviders(providers, e);
+        if (live && expansion && expansion.status === "running" && e.type === "provider.failed" && e.status === "failed" && e.seq > expansion.startSeq) {
+          expansion = { ...expansion, failures: [...expansion.failures, `${e.provider}: ${e.error}`].slice(0, 5) };
+        }
     }
   }
 
@@ -283,7 +290,33 @@ export function reduceBatch(s: DataSlice, batch: readonly InvestigationEvent[]):
     };
   }
 
-  return { nodes, edges, providers, wave, investigation, events: s.events.concat(fresh) };
+  return { nodes, edges, providers, wave, investigation, expansion, events: s.events.concat(fresh) };
+}
+
+/**
+ * @fix U-12 | author: fixer-01
+ * Turns the end of an expand run into the sentence the drawer shows: what was added and from which providers, or an
+ * explicit reason when nothing was.
+ */
+export function settleExpansion(x: ExpansionState, runStatus: string, nodeCount: number, edgeCount: number): ExpansionState {
+  const addedNodes = Math.max(0, nodeCount - x.baseNodes);
+  const addedEdges = Math.max(0, edgeCount - x.baseEdges);
+  const via = x.providers.length > 0 ? ` from ${x.providers.join(", ")}` : "";
+  if (runStatus === "cancelled") return { ...x, status: "nothing", addedNodes, addedEdges, message: `Expansion of ${x.label} was cancelled.` };
+  if (addedNodes > 0 || addedEdges > 0) {
+    const failed = x.failures.length > 0 ? ` (some providers failed: ${x.failures.join("; ")})` : "";
+    return {
+      ...x,
+      status: "done",
+      addedNodes,
+      addedEdges,
+      message: `Expanded ${x.label}: +${addedNodes} node${addedNodes === 1 ? "" : "s"}, +${addedEdges} link${addedEdges === 1 ? "" : "s"}${via}${failed}.`,
+    };
+  }
+  if (x.failures.length > 0) {
+    return { ...x, status: "failed", addedNodes, addedEdges, message: `Nothing was added to ${x.label}. Provider failed: ${x.failures.join("; ")}.` };
+  }
+  return { ...x, status: "nothing", addedNodes, addedEdges, message: `Expanded ${x.label}: no new nodes or links. The data sources${via} had nothing more to report.` };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -439,6 +472,7 @@ const initialData = (): DataState => ({
   followCamera: true,
   replayCursor: null,
   paletteOpen: false,
+  expansion: null,
   focusRequest: { id: null, nonce: 0 },
   fitNonce: 0,
 });
@@ -467,6 +501,15 @@ export const useGraphStore = create<GraphStoreState>()((set, get) => {
       onStatus: (status) => {
         if (gen !== generation || retired) return;
         if (status === "closed") flushPendingEvents();
+        const x = get().expansion;
+        // A stream that gave up while an expansion was running must not leave the drawer waiting forever.
+        if (status === "error" && x?.status === "running") {
+          set({
+            connection: status,
+            expansion: { ...x, status: "failed", message: `Lost the connection before the expansion of ${x.label} finished. Reload the page to see the result.` },
+          });
+          return;
+        }
         set({ connection: status });
       },
       ...sseOverrides,
@@ -560,8 +603,28 @@ export const useGraphStore = create<GraphStoreState>()((set, get) => {
 
     async expandNode(id) {
       if (activeId === null) throw new Error("No investigation loaded");
-      await apiExpandNode(activeId, id);
+      const label = get().nodes[id]?.label ?? id;
+      const result = await apiExpandNode(activeId, id);
+      const base = {
+        nodeId: id,
+        label,
+        providers: result.providers,
+        baseNodes: sizeOf(get().nodes, "nodes"),
+        baseEdges: sizeOf(get().edges, "edges"),
+        startSeq: lastEventSeq,
+        addedNodes: 0,
+        addedEdges: 0,
+        failures: [] as string[],
+      };
+      if (!result.started) {
+        // Nothing runs, so the stream is left alone (reopening it would only churn the connection badge).
+        set({ expansion: { ...base, status: "nothing", message: result.reason ?? `Nothing to expand for ${label}.` } });
+        return result;
+      }
+      // The old stream may already be closed after the finished run: reopen it from the last delivered seq.
+      set({ expansion: { ...base, status: "running", message: `Expanding ${label}${result.providers.length > 0 ? ` with ${result.providers.join(", ")}` : ""}...` } });
       resumeStream();
+      return result;
     },
 
     async retryProvider(providerId) {

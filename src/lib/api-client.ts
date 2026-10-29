@@ -249,8 +249,20 @@ export function getHealth(signal?: AbortSignal): Promise<Health> {
   return requestJson("/api/health", HealthSchema, { signal });
 }
 
-export function expandNode(investigationId: string, nodeId: string, signal?: AbortSignal): Promise<void> {
-  return requestAccepted(`/api/investigations/${seg(investigationId)}/expand`, { method: "POST", body: { nodeId }, signal });
+/**
+ * @fix U-12 | author: fixer-01
+ * Body of the 202 answer: whether a run started and, if not, why. A body from an older server ({accepted:true}) means
+ * "started", so the client keeps working against it.
+ */
+export const ExpandResultSchema = z.object({
+  started: z.boolean().default(true),
+  providers: z.array(z.string()).default([]),
+  reason: z.string().optional(),
+});
+export type ExpandResult = z.infer<typeof ExpandResultSchema>;
+
+export function expandNode(investigationId: string, nodeId: string, signal?: AbortSignal): Promise<ExpandResult> {
+  return requestJson(`/api/investigations/${seg(investigationId)}/expand`, ExpandResultSchema, { method: "POST", body: { nodeId }, signal });
 }
 
 export function retryProvider(investigationId: string, providerId: string, signal?: AbortSignal): Promise<void> {

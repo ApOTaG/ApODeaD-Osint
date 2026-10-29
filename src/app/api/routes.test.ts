@@ -470,7 +470,23 @@ describe("API routes", () => {
       expect((await expand.POST(post(url, { nodeId: "ghost" }), params({ id }))).status).toBe(404);
       expect((await expand.POST(post(url, {}), params({ id }))).status).toBe(400);
       expect((await expand.POST(post(url, "oops"), params({ id }))).status).toBe(400);
-      expect((await expand.POST(post(url, { nodeId }), params({ id }))).status).toBe(202);
+      // @fix U-12 | author: fixer-01 202 = heard; the body says that nothing started and why (no provider takes subdomains here)
+      const res = await expand.POST(post(url, { nodeId }), params({ id }));
+      expect(res.status).toBe(202);
+      expect(await res.json()).toEqual({ accepted: true, started: false, providers: [], reason: expect.stringContaining("No data source supports subdomain nodes") });
+      await service.subscribe(id, (await service.getRecord(id))?.lastSeq ?? 0, () => {}, new AbortController().signal);
+    });
+
+    // @fix U-12 | author: fixer-01
+    it("expand: the 202 body lists the providers of a run that really started", async () => {
+      const deep = provider("deep", async function* () {}, { supports: (type) => type === "domain" || type === "subdomain" });
+      useProviders([quick, deep]);
+      const { id } = InvestigationRecordSchema.parse(await (await create({ seed: "example.org", scope: SCOPE, config: { maxDepth: 1 } })).json());
+      await settle(id);
+      const nodeId = (await service.get(id))?.snapshot.nodes.find((n) => n.value === "www.example.org")?.id ?? "";
+      const res = await expand.POST(post(`http://localhost/api/investigations/${id}/expand`, { nodeId }), params({ id }));
+      expect(res.status).toBe(202);
+      expect(await res.json()).toEqual({ accepted: true, started: true, providers: ["deep"] });
       await service.subscribe(id, (await service.getRecord(id))?.lastSeq ?? 0, () => {}, new AbortController().signal);
     });
 

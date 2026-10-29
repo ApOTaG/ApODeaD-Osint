@@ -54,6 +54,8 @@ export interface ToolManifest {
   collectArgv?(domain: string): string[];
   /** The tool writes config/state to the user's home: run it with an isolated, throw-away home directory. */
   isolatedHome?: boolean;
+  /** @fix U-12 | author: fixer-01 Off unless the named environment flag is set; `reason` is what the provider card shows. */
+  optIn?: { env: string; reason: string };
   parse(stdout: string, domain: string, truncated: boolean): Finding[];
   /** One line for the provenance of everything this tool produces. */
   provenance: string;
@@ -65,8 +67,14 @@ const flags = (...names: string[]): ReadonlySet<string> => new Set(names);
 
 /** Sources of theHarvester that no built-in provider already covers (crtsh, certspotter, otx, urlscan, wayback are excluded). */
 export const THEHARVESTER_SOURCES = "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo";
-/** SpiderFoot modules: keyless, flagged "Passive" in their own metadata, none of them touches the target. */
-export const SPIDERFOOT_MODULES = "sfp_threatminer,sfp_dnsgrep,sfp_robtex";
+/**
+ * SpiderFoot modules: keyless, flagged "Passive" in their own metadata, none of them touches the target, and both take a
+ * DOMAIN_NAME and produce INTERNET_NAME events. sfp_dnsgrep (dns.bufferover.run), sfp_crobat_api (sonar.omnisint.io) and
+ * sfp_robtex (needs IP input, which no loaded module supplies) were dropped: the first two services no longer answer and
+ * robtex cannot return hostnames for a domain seed. Live check: the remaining pair returned no hostnames either, which is why
+ * SpiderFoot is opt-in (ENABLE_SPIDERFOOT=1).
+ */
+export const SPIDERFOOT_MODULES = "sfp_threatminer,sfp_mnemonic";
 
 export const TOOL_MANIFESTS: readonly ToolManifest[] = [
   {
@@ -150,11 +158,30 @@ export const TOOL_MANIFESTS: readonly ToolManifest[] = [
     maxOutputBytes: 1024 * 1024,
     risk: "medium",
     explicitDirOnly: true,
+    optIn: {
+      env: "ENABLE_SPIDERFOOT",
+      reason:
+        "SpiderFoot is off by default: its keyless passive modules found no hostnames in testing (threatminer is often unreachable, the dnsgrep and crobat services are gone). Set ENABLE_SPIDERFOOT=1 to run it anyway",
+    },
     parse: parseSpiderfoot,
     provenance: `SpiderFoot with a fixed module list (${SPIDERFOOT_MODULES}); no use-case or type selection, so nothing else is loaded`,
     rationale: "Three keyless passive modules that no built-in provider covers. Medium risk: passivity depends on the module list, so only a binary dropped into TOOLS_BIN_DIR is ever run.",
   },
 ];
+
+const MIN_TOOL_TIMEOUT_MS = 10_000;
+const MAX_TOOL_TIMEOUT_MS = 30 * 60_000;
+
+/**
+ * @fix U-12 | author: fixer-01
+ * Time budget of one tool run. LOCAL_TOOL_TIMEOUT_MS (optional, 10 s to 30 min) replaces the per-tool defaults when set,
+ * so a slow machine or a huge domain can be given more time without a code change. Invalid values are ignored.
+ */
+export function toolTimeoutMs(manifest: Pick<ToolManifest, "timeoutMs">, configured: string | undefined = process.env.LOCAL_TOOL_TIMEOUT_MS): number {
+  const value = Number(configured?.trim());
+  if (!configured || !Number.isFinite(value) || value < MIN_TOOL_TIMEOUT_MS) return manifest.timeoutMs;
+  return Math.min(Math.round(value), MAX_TOOL_TIMEOUT_MS);
+}
 
 export function manifestFor(id: ToolId): ToolManifest {
   const manifest = TOOL_MANIFESTS.find((m) => m.id === id);

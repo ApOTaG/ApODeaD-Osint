@@ -23,6 +23,26 @@ export interface ProviderUiState {
   tools?: ToolStatus[];
 }
 
+/**
+ * @fix U-12 | author: fixer-01 (additive)
+ * What the last "Expand further" did, for the drawer and the top bar. `running` until the run's investigation.finished
+ * event arrives; `nothing` also covers "the server started nothing" (message holds the reason).
+ */
+export interface ExpansionState {
+  nodeId: string;
+  label: string;
+  status: "running" | "done" | "nothing" | "failed";
+  providers: string[];
+  message: string;
+  /** Counts when the click happened and the sequence number to measure the run from. */
+  baseNodes: number;
+  baseEdges: number;
+  startSeq: number;
+  addedNodes: number;
+  addedEdges: number;
+  failures: string[];
+}
+
 export interface GraphFilters {
   types: NodeType[] | null; // null = all
   sources: string[] | null; // null = all
@@ -50,6 +70,8 @@ export interface GraphStoreState {
   followCamera: boolean; // auto-follow until user interacts
   replayCursor: number | null; // event seq; null = live/latest
   paletteOpen: boolean;
+  /** @fix U-12 | author: fixer-01 */
+  expansion: ExpansionState | null;
   // actions
   load(investigationId: string): Promise<void>; // fetch snapshot + subscribe SSE
   disconnect(): void;
@@ -63,7 +85,7 @@ export interface GraphStoreState {
   setReplayCursor(seq: number | null): void;
   setFollowCamera(v: boolean): void;
   setPaletteOpen(v: boolean): void;
-  expandNode(id: string): Promise<void>; // POST /expand
+  expandNode(id: string): Promise<{ started: boolean; providers: string[]; reason?: string }>; // POST /expand
   retryProvider(providerId: string): Promise<void>;
   requestFocus(id: string): void; // camera animates to node (consumed by SigmaCanvas)
   requestFit(): void;

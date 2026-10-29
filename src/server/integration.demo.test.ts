@@ -324,17 +324,31 @@ describe("server end-to-end in DEMO_MODE (offline, real fixtures, real SQLite fi
 
   it("expanding a node after the run continues the sequence and ends with a second finished event (fixtures only)", async () => {
     const before = await service.get(first.id);
-    const target = before?.snapshot.nodes.find((n) => n.type === "subdomain" && !n.tags.some((t) => t.startsWith("via-shared") || t === "shared-infra"));
-    expect(target).toBeDefined();
-    const res = await expandRoute.POST(
-      new Request(`http://localhost/api/investigations/${first.id}/expand`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ nodeId: target?.id }),
-      }),
-      params({ id: first.id }),
+    // @fix U-12 | author: fixer-01 A node whose lookups all ran during the first run has nothing left to expand and starts no
+    // run (the API says so); pick the first candidate that does start one.
+    const candidates = (before?.snapshot.nodes ?? []).filter(
+      (n) => n.type === "subdomain" && !n.tags.some((t) => t.startsWith("via-shared") || t === "shared-infra"),
     );
-    expect(res.status).toBe(202);
+    expect(candidates.length).toBeGreaterThan(0);
+    let started = false;
+    for (const target of candidates) {
+      const res = await expandRoute.POST(
+        new Request(`http://localhost/api/investigations/${first.id}/expand`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ nodeId: target.id }),
+        }),
+        params({ id: first.id }),
+      );
+      expect(res.status).toBe(202);
+      const outcome = (await res.json()) as { started: boolean; reason?: string };
+      if (outcome.started) {
+        started = true;
+        break;
+      }
+      expect(outcome.reason).toBeTruthy();
+    }
+    expect(started).toBe(true);
     const lastSeq = first.events[first.events.length - 1]?.seq ?? 0;
     const sse = await eventsRoute.GET(
       new Request(`http://localhost/api/investigations/${first.id}/events?after=${lastSeq}`),

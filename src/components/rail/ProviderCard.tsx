@@ -8,6 +8,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ProviderStatus, ToolStatus } from "@/server/core/types";
 import type { ProviderUiState } from "@/lib/stores/graph-store.types";
 import { cn } from "@/lib/utils";
+import { ProgressBar } from "@/components/ui/progress";
 import { ProgressRing } from "./ProgressRing";
 import { STATUS_META, TOOL_STATE_META, canOfferRetry, formatCount, formatDuration, providerLabel } from "./format";
 import { attemptRetry } from "./retry";
@@ -71,8 +72,23 @@ function StatusChip({ status }: { status: ProviderStatus }) {
   );
 }
 
+/** @fix U-12 | author: fixer-01 Seconds elapsed since `startedAt`, refreshed every second while mounted. */
+function useElapsedMs(startedAt: string | undefined, active: boolean): number {
+  const startMs = startedAt ? Date.parse(startedAt) : Number.NaN;
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active || Number.isNaN(startMs)) return;
+    setNow(Date.now());
+    const handle = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(handle);
+  }, [active, startMs]);
+  return Number.isNaN(startMs) ? 0 : Math.max(0, now - startMs);
+}
+
 /** @fix U-11 | author: fixer-01 One row of the expandable per-tool list (local tools). */
 function ToolRow({ tool }: { tool: ToolStatus }) {
+  const running = tool.state === "running";
+  const elapsed = useElapsedMs(tool.startedAt, running);
   const meta = TOOL_STATE_META[tool.state];
   const note =
     tool.redundant === true
@@ -97,6 +113,20 @@ function ToolRow({ tool }: { tool: ToolStatus }) {
         {tool.found !== undefined ? <span className="text-[11px] tabular-nums text-muted">{formatCount(tool.found)} found</span> : null}
         {tool.durationMs !== undefined ? <span className="text-[11px] tabular-nums text-faint">{formatDuration(tool.durationMs)}</span> : null}
       </div>
+      {running ? (
+        <div className="mt-1.5" data-testid={`tool-progress-${tool.id}`}>
+          {tool.budgetMs ? (
+            <>
+              <p className="text-[11px] tabular-nums text-faint">
+                {formatDuration(Math.min(elapsed, tool.budgetMs))} of {formatDuration(tool.budgetMs)} time budget
+              </p>
+              <ProgressBar className="mt-1" label={`${tool.label ?? tool.id} time used`} value={Math.min(elapsed, tool.budgetMs)} max={tool.budgetMs} valueText={`${Math.round(Math.min(elapsed, tool.budgetMs) / 1000)} of ${Math.round(tool.budgetMs / 1000)} seconds`} />
+            </>
+          ) : (
+            <ProgressBar className="mt-1" label={`${tool.label ?? tool.id} running`} valueText="Running, time budget not known" />
+          )}
+        </div>
+      ) : null}
       {note ? <p className={cn("mt-1 text-[11px] leading-4", tool.redundant ? "text-warn" : "text-muted")}>{note}</p> : null}
       {tool.reason ? <p className="mt-1 break-words text-[11px] leading-4 text-muted">{tool.reason}</p> : null}
     </li>
@@ -168,9 +198,15 @@ export const ProviderCard = memo(function ProviderCard({ provider, onRetry }: Pr
           </span>
         </div>
         {total > 0 && status === "running" ? (
-          <p className="mt-1 text-xs tabular-nums text-faint">
-            {done} / {total} lookups
-          </p>
+          <div className="mt-1">
+            <p className="text-xs tabular-nums text-faint">
+              {done} / {total} lookups
+            </p>
+            {/* @fix U-12 | author: fixer-01 The same numbers as a determinate bar. */}
+            <ProgressBar className="mt-1" label={`${label} lookups`} value={done} max={total} valueText={`${done} of ${total} lookups`} />
+          </div>
+        ) : status === "running" ? (
+          <ProgressBar className="mt-2" label={`${label} lookups`} valueText="Working, number of lookups not known yet" />
         ) : null}
         {lastError && (status === "failed" || status === "rate_limited" || status === "skipped") ? ( // @fix U-9 | author: fixer-01 a skipped provider says why
           <p className="mt-1.5 line-clamp-2 break-words text-xs leading-4 text-muted" title={lastError}>

@@ -150,6 +150,40 @@ describe("InvestigationView composition", () => {
   });
 
   // @fix U-3 | author: fixer-01
+  // @fix U-12 | author: fixer-01
+  it("explains the run state in the top bar: a determinate overall bar while running, Finished afterwards, Expanding... during an expand", async () => {
+    routes();
+    renderView();
+    await loaded();
+    const provider = (id: string, status: "done" | "running" | "failed") => ({ id, status, done: 0, total: 0, found: 0 });
+    act(() =>
+      useGraphStore.setState({
+        investigation: makeRecord({ status: "running" }),
+        providers: { a: provider("a", "done"), b: provider("b", "running"), c: provider("c", "failed"), d: provider("d", "running") },
+        wave: 2,
+        connection: "live",
+      }),
+    );
+    const bar = screen.getByRole("progressbar", { name: "Overall progress" });
+    expect(bar.getAttribute("aria-valuenow")).toBe("2");
+    expect(bar.getAttribute("aria-valuemax")).toBe("4");
+    expect(bar.getAttribute("aria-valuetext")).toBe("2 of 4 providers finished so far, wave 2");
+    expect(screen.getAllByRole("status").some((el) => el.textContent === "Live")).toBe(true);
+
+    act(() => useGraphStore.setState({ investigation: makeRecord({ status: "finished" }), connection: "closed" }));
+    expect(screen.queryByRole("progressbar", { name: "Overall progress" })).toBeNull();
+    expect(screen.getAllByRole("status").some((el) => el.textContent === "Finished")).toBe(true);
+    expect(screen.queryByText(/Stream closed/)).toBeNull();
+
+    act(() =>
+      useGraphStore.setState({
+        expansion: { nodeId: "a", label: "a", status: "running", providers: ["doh"], message: "x", baseNodes: 1, baseEdges: 0, startSeq: 1, addedNodes: 0, addedEdges: 0, failures: [] },
+      }),
+    );
+    expect(screen.getAllByRole("status").some((el) => el.textContent === "Expanding...")).toBe(true);
+    expect(screen.getByRole("progressbar", { name: "Overall progress" })).toBeTruthy();
+  });
+
   // @fix U-11 | author: fixer-01
   it("is a fixed-height full-screen shell that never adds document height", async () => {
     routes();

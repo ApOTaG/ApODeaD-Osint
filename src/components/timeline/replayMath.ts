@@ -283,7 +283,7 @@ export function connectionLabel(state: ConnectionState): string {
     case "connecting":
       return "Connecting";
     case "closed":
-      return "Stream closed";
+      return "Run complete"; // @fix U-12 | author: fixer-01 not an alarm
     case "error":
       return "Disconnected";
     case "idle":

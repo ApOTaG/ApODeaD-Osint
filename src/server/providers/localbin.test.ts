@@ -15,7 +15,7 @@ import {
   normalizeDomain,
   parseHostnames,
 } from "./localbin";
-import type { BinaryName, BinaryRunner, LocalbinDeps } from "./localbin";
+import type { BinaryName, BinaryRunner, LocalbinDeps, RunnerResult } from "./localbin";
 import { MAX_FINDINGS_PER_TOOL } from "./localbin";
 import { TOOL_MANIFESTS, manifestFor } from "./localtools/manifest";
 
@@ -52,6 +52,9 @@ function deps(
     // @fix U-9 | author: fixer-01 no real engine and no real venv lookups in unit tests
     launchArgs: over.launchArgs ?? (async () => []),
     engine: over.engine ?? (async (_enginePath, work) => work({})),
+    ...(over.optedIn ? { optedIn: over.optedIn } : {}),
+    ...(over.amassPollMs !== undefined ? { amassPollMs: over.amassPollMs } : {}),
+    ...(over.amassStableMs !== undefined ? { amassStableMs: over.amassStableMs } : {}),
   };
 }
 
@@ -78,13 +81,16 @@ describe("localbinProvider with all four tools", () => {
       getEnabled: () => true,
       resolveBinary: async (name) => `/opt/tools/${name}`,
       runner,
+      optedIn: () => true,
       launchArgs: async (name) => (name === "spiderfoot" ? ["/opt/tools/venvs/spiderfoot/src/sf.py"] : []),
       engine: async (_enginePath, work) => work({}),
     };
     const out = await collect(createLocalbinProvider(d).run(DOMAIN, makeCtx()));
-    expect(calls.map((c) => c.file)).toEqual(["/opt/tools/subfinder", "/opt/tools/amass", "/opt/tools/amass", "/opt/tools/theharvester", "/opt/tools/spiderfoot"]);
-    expect(calls[3]?.args).toEqual(["-d", "example.com", "-b", "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo", "-l", "200"]);
-    expect(calls[4]?.args).toEqual(["/opt/tools/venvs/spiderfoot/src/sf.py", "-s", "example.com", "-m", "sfp_threatminer,sfp_dnsgrep,sfp_robtex", "-o", "json", "-q"]);
+    // @fix U-12 | author: fixer-01 tools start together and Amass is polled afterwards, so compare per tool, not by position
+    expect([...new Set(calls.map((c) => c.file))].sort()).toEqual(["/opt/tools/amass", "/opt/tools/spiderfoot", "/opt/tools/subfinder", "/opt/tools/theharvester"]);
+    expect(calls.filter((c) => c.file.endsWith("amass"))).toHaveLength(2);
+    expect(calls.find((c) => c.file.endsWith("theharvester"))?.args).toEqual(["-d", "example.com", "-b", "hackertarget,rapiddns,subdomaincenter,thc,commoncrawl,arquivo", "-l", "200"]);
+    expect(calls.find((c) => c.file.endsWith("spiderfoot"))?.args).toEqual(["/opt/tools/venvs/spiderfoot/src/sf.py", "-s", "example.com", "-m", "sfp_threatminer,sfp_mnemonic", "-o", "json", "-q"]);
     expect(out.entities.map((e) => e.value).sort()).toEqual(["api.example.com", "dev.example.com", "mx.example.com", "shop.example.com", "www.example.com"]); // completion order is not fixed any more
     const www = out.entities.find((e) => e.value === "www.example.com");
     expect(www?.attrs).toEqual({ discoveredBy: "subfinder", via: "crtsh" });
@@ -546,12 +552,12 @@ describe("localbinProvider runs the tools concurrently and reports each one", ()
     await collect(createLocalbinProvider(deps({ runner, present: ["subfinder", "amass"] })).run(DOMAIN, ctx));
     const states = (id: string) => statusCalls(ctx).filter((s) => s.id === id).map((s) => s.state);
     expect(states("subfinder")).toEqual(["waiting", "running", "done"]);
-    expect(lastState(ctx, "subfinder")).toMatchObject({ found: 1, reason: expect.stringContaining("partial results kept") });
+    expect(lastState(ctx, "subfinder")).toMatchObject({ found: 1, reason: expect.stringContaining("stopped at its time limit") });
     // amass hit its limit before printing anything: failed, but the run is not failed because subfinder delivered
     expect(states("amass")).toEqual(["waiting", "running", "failed"]);
     expect(states("theharvester")).toEqual(["waiting", "skipped"]);
     expect(lastState(ctx, "theharvester")).toMatchObject({ reason: expect.stringMatching(/virtualenv|tools directory/) });
-    expect(lastState(ctx, "spiderfoot")?.reason).toEqual(expect.stringContaining("tools directory"));
+    expect(lastState(ctx, "spiderfoot")?.reason).toEqual(expect.stringContaining("ENABLE_SPIDERFOOT=1"));
     for (const s of statusCalls(ctx)) expect(typeof s.durationMs === "number" || s.durationMs === undefined).toBe(true);
   });
 
@@ -564,5 +570,86 @@ describe("localbinProvider runs the tools concurrently and reports each one", ()
 
   it("asks the engine for a deadline longer than the slowest tool (timeout + engine start-up + read-back)", () => {
     expect(localbinProvider.lookupTimeoutMs).toBeGreaterThan(Math.max(...TOOL_MANIFESTS.map((m) => m.timeoutMs)) + 60_000);
+  });
+});
+
+// @fix U-12 | author: fixer-01
+describe("honest tool messages, opt-in tools, time budgets and the Amass poll loop", () => {
+  const statusCalls = (ctx: ProviderContext) =>
+    (ctx.log as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[0] === "tool-status").map((c) => c[1] as Record<string, unknown>);
+  const lastState = (ctx: ProviderContext, id: string) => statusCalls(ctx).filter((s) => s.id === id).at(-1);
+  const only = (id: BinaryName) => ({ present: [id] as BinaryName[] });
+
+  it("tells apart: finished with nothing (done, found 0), time limit without output (failed), size cap, and partial output at a limit", async () => {
+    const cases: [RunnerResult, string, Record<string, unknown>][] = [
+      [{ stdout: "", truncated: false }, "done", { found: 0, reason: "finished: no hostnames found" }],
+      [{ stdout: "", truncated: true, cause: "timeout" }, "failed", { reason: expect.stringMatching(/time limit \(\d+ s\) without printing any hostname.*LOCAL_TOOL_TIMEOUT_MS/) }],
+      [{ stdout: "", truncated: true, cause: "size" }, "failed", { reason: expect.stringContaining("output size cap before a hostname could be read") }],
+      [{ stdout: "a.example.com\n", truncated: true, cause: "size" }, "done", { found: 1, reason: expect.stringContaining("output size cap") }],
+      [{ stdout: "a.example.com\n", truncated: true, cause: "timeout" }, "done", { found: 1, reason: expect.stringContaining("time limit") }],
+    ];
+    for (const [result, state, extra] of cases) {
+      const ctx = makeCtx();
+      // an unrelated tool keeps the run alive when the case under test is a failure
+      const runner = vi.fn<BinaryRunner>(async (file) => (file.includes("subfinder") ? result : { stdout: "ok.example.com\n", truncated: false }));
+      await collect(createLocalbinProvider(deps({ runner, present: ["subfinder", "amass"] })).run(DOMAIN, ctx)).catch(() => undefined);
+      expect(lastState(ctx, "subfinder")).toMatchObject({ state, ...extra });
+    }
+  });
+
+  it("keeps opt-in SpiderFoot off with an explanation unless its flag is set", async () => {
+    const ctx = makeCtx();
+    const runner = vi.fn<BinaryRunner>(async () => ({ stdout: "a.example.com\n", truncated: false }));
+    const off = createLocalbinProvider(deps({ runner, present: ["subfinder", "spiderfoot"], launchArgs: async () => ["x"] }));
+    await collect(off.run(DOMAIN, ctx));
+    expect(lastState(ctx, "spiderfoot")).toMatchObject({ state: "skipped", reason: expect.stringContaining("ENABLE_SPIDERFOOT=1") });
+    expect(runner.mock.calls.every((c) => !String(c[0]).includes("spiderfoot"))).toBe(true);
+
+    const ctx2 = makeCtx();
+    await collect(createLocalbinProvider(deps({ runner, present: ["spiderfoot"], launchArgs: async () => ["x"], optedIn: () => true })).run(DOMAIN, ctx2));
+    expect(runner.mock.calls.some((c) => String(c[0]).includes("spiderfoot"))).toBe(true);
+  });
+
+  it("scales every tool's time budget with LOCAL_TOOL_TIMEOUT_MS and lengthens the lookup deadline accordingly", async () => {
+    vi.stubEnv("LOCAL_TOOL_TIMEOUT_MS", "600000");
+    try {
+      const runner = vi.fn<BinaryRunner>(async () => ({ stdout: "a.example.com\n", truncated: false }));
+      const provider = createLocalbinProvider(deps({ runner, ...only("subfinder") }));
+      const ctx = makeCtx();
+      await collect(provider.run(DOMAIN, ctx));
+      expect((runner.mock.calls[0]?.[2] as { timeoutMs: number }).timeoutMs).toBe(600_000);
+      expect(lastState(ctx, "subfinder")).toBeDefined();
+      expect(statusCalls(ctx).find((s) => s.state === "running")).toMatchObject({ budgetMs: 600_000, startedAt: "2026-10-26T12:00:00.000Z" });
+      expect(provider.lookupTimeoutMs).toBeGreaterThanOrEqual(720_000);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("Amass: polls the stored names, stops the enumeration once they stop changing, and does not wait for it to exit", async () => {
+    let enumSignal: AbortSignal | undefined;
+    let polls = 0;
+    const runner = vi.fn<BinaryRunner>(async (_file, args, opts) => {
+      if (args[0] === "enum") {
+        enumSignal = opts.signal;
+        // a busy enumeration that only ends when it is killed
+        return new Promise<RunnerResult>((_resolve, reject) => opts.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+      }
+      polls += 1;
+      return { stdout: polls === 1 ? "a.example.com\n" : "a.example.com\nb.example.com\n", truncated: false };
+    });
+    const ctx = makeCtx();
+    const out = await collect(createLocalbinProvider(deps({ runner, ...only("amass"), amassPollMs: 5, amassStableMs: 30 })).run(DOMAIN, ctx));
+    expect(out.entities.map((e) => e.value)).toEqual(["a.example.com", "b.example.com"]);
+    expect(enumSignal?.aborted).toBe(true); // the enumeration was stopped, not awaited
+    expect(lastState(ctx, "amass")).toMatchObject({ state: "done", found: 2, reason: expect.stringContaining("finished early") });
+  });
+
+  it("Amass: an enumeration that fails outright with nothing stored is a failure, not an empty success", async () => {
+    const runner = vi.fn<BinaryRunner>(async (_file, args) => {
+      if (args[0] === "enum") throw new LocalbinError("engine did not respond");
+      return { stdout: "", truncated: false };
+    });
+    await expect(collect(createLocalbinProvider(deps({ runner, ...only("amass"), amassPollMs: 5 })).run(DOMAIN, makeCtx()))).rejects.toThrow(/all local binaries failed/);
   });
 });

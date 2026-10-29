@@ -99,7 +99,53 @@ describe("NodeDrawer content", () => {
     act(() => useGraphStore.getState().select("a"));
     await user.click(within(drawer() as HTMLElement).getByRole("button", { name: "Expand further" }));
     expect(expandNode).toHaveBeenCalledExactlyOnceWith("a");
-    expect((await screen.findByRole("alert")).textContent).toContain("Could not start expansion");
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not start the expansion");
+  });
+
+  // @fix U-12 | author: fixer-01
+  it("Expand further shows an immediate busy state, explains what it does, and reports the result", async () => {
+    const user = userEvent.setup();
+    let finish: (value: { started: boolean; providers: string[] }) => void = () => undefined;
+    const expandNode = vi.fn(() => new Promise<{ started: boolean; providers: string[] }>((resolve) => (finish = resolve)));
+    useGraphStore.setState({ expandNode });
+    render(<NodeDrawer />);
+    act(() => useGraphStore.getState().select("a"));
+    const panel = within(drawer() as HTMLElement);
+    expect(panel.getByTestId("expand-help").textContent).toMatch(/^Expand asks .* about this /);
+
+    await user.click(panel.getByRole("button", { name: "Expand further" }));
+    const busy = panel.getByRole("button", { name: "Expanding..." });
+    expect(busy.getAttribute("aria-busy")).toBe("true");
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    expect(panel.getByRole("progressbar", { name: /^Expanding / })).toBeTruthy();
+
+    await act(async () => finish({ started: true, providers: ["doh"] }));
+    // the run itself is reported by the store (finished event); simulate its outcome
+    act(() =>
+      useGraphStore.setState({
+        expansion: { nodeId: "a", label: "a", status: "done", providers: ["doh"], message: "Expanded a: +2 nodes, +1 link from doh.", baseNodes: 1, baseEdges: 0, startSeq: 1, addedNodes: 2, addedEdges: 1, failures: [] },
+      }),
+    );
+    expect(panel.getByTestId("expand-result").textContent).toBe("Expanded a: +2 nodes, +1 link from doh.");
+    expect(panel.queryByRole("progressbar", { name: /^Expanding / })).toBeNull();
+    expect(panel.getByRole("button", { name: "Expand further" })).toBeTruthy();
+  });
+
+  it("shows the reason when nothing was started, and the server's own sentence when the request is refused", async () => {
+    const user = userEvent.setup();
+    useGraphStore.setState({ expandNode: vi.fn(() => Promise.reject(new Error("This investigation reached its limit of 50 expansions. Start a new investigation instead."))) });
+    render(<NodeDrawer />);
+    act(() => useGraphStore.getState().select("a"));
+    const panel = within(drawer() as HTMLElement);
+    await user.click(panel.getByRole("button", { name: "Expand further" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("limit of 50 expansions");
+
+    act(() =>
+      useGraphStore.setState({
+        expansion: { nodeId: "a", label: "a", status: "nothing", providers: [], message: "No data source supports certificate nodes, so there is nothing to expand for a.", baseNodes: 0, baseEdges: 0, startSeq: -1, addedNodes: 0, addedEdges: 0, failures: [] },
+      }),
+    );
+    expect(panel.getByTestId("expand-result").textContent).toMatch(/^No data source supports/);
   });
 
   it("Focus asks the canvas to centre the node", async () => {

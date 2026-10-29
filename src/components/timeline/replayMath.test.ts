@@ -230,7 +230,7 @@ describe("connectionLabel", () => {
   it("labels every state", () => {
     expect(connectionLabel("live")).toBe("Receiving events");
     expect(connectionLabel("error")).toBe("Disconnected");
-    expect(connectionLabel("closed")).toBe("Stream closed");
+    expect(connectionLabel("closed")).toBe("Run complete");
     expect(connectionLabel("connecting")).toBe("Connecting");
     expect(connectionLabel("idle")).toBe("Idle");
   });

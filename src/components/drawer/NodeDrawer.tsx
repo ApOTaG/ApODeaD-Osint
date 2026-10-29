@@ -10,7 +10,10 @@ import {
 } from "lucide-react";
 import type { EvidenceRecord, GraphNode } from "@/server/core/types";
 import { useGraphStore } from "@/lib/stores/graph-store";
+import { describeExpand } from "@/lib/expand-help";
+import { providerLabel } from "@/components/rail/format";
 import { cn } from "@/lib/utils";
+import { ProgressBar } from "@/components/ui/progress";
 import { browserClipboardEnv, copyText } from "./clipboard";
 import { ConfidenceMeter } from "./ConfidenceMeter";
 import { Evidence } from "./Evidence";
@@ -57,6 +60,8 @@ function ActionButton(props: {
   icon: ReactNode;
   children: ReactNode;
   disabled?: boolean;
+  /** @fix U-12 | author: fixer-01 Work is in progress: announced as busy and not clickable again. */
+  busy?: boolean;
   pressed?: boolean;
   primary?: boolean;
 }) {
@@ -64,7 +69,8 @@ function ActionButton(props: {
     <button
       type="button"
       onClick={props.onClick}
-      disabled={props.disabled}
+      disabled={props.disabled || props.busy}
+      aria-busy={props.busy ? true : undefined}
       aria-pressed={props.pressed}
       className={cn(
         "inline-flex h-10 items-center gap-1.5 rounded-md border px-3 text-sm font-medium transition-colors",
@@ -204,14 +210,23 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
   const requestFocus = useGraphStore((s) => s.requestFocus);
   const { state: copyState, copy } = useCopy();
   const [expanding, setExpanding] = useState(false);
-  const [expandError, setExpandError] = useState(false);
+  const [expandError, setExpandError] = useState<string | null>(null);
   const meta = NODE_TYPE_META[node.type];
+  // @fix U-12 | author: fixer-01 The outcome of the last expand of THIS node, and whether its run is still going.
+  const expansion = useGraphStore((s) => (s.expansion?.nodeId === node.id ? s.expansion : null));
+  const expandBusy = expanding || expansion?.status === "running";
 
   const handleExpand = useCallback(() => {
     setExpanding(true);
-    setExpandError(false);
+    setExpandError(null);
     expandNode(node.id)
-      .catch(() => setExpandError(true))
+      .catch((error: unknown) =>
+        setExpandError(
+          error instanceof Error && /\s/.test(error.message)
+            ? error.message // the server's own sentence (limit reached, still running, ...)
+            : `Could not start the expansion${error instanceof Error && error.message ? ` (${error.message})` : ""}. Try again.`,
+        ),
+      )
       .finally(() => setExpanding(false));
   }, [expandNode, node.id]);
 
@@ -284,10 +299,10 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
             </ul>
           ) : null}
           <div className="mt-3 flex flex-wrap gap-1.5">
-            <ActionButton primary onClick={handleExpand} disabled={expanding} icon={
-              expanding ? <LoaderCircle size={14} aria-hidden className="animate-spin" /> : <Network size={14} aria-hidden />
+            <ActionButton primary onClick={handleExpand} busy={expandBusy} icon={
+              expandBusy ? <LoaderCircle size={14} aria-hidden className="animate-spin motion-reduce:animate-none" /> : <Network size={14} aria-hidden />
             }>
-              Expand further
+              {expandBusy ? "Expanding..." : "Expand further"}
             </ActionButton>
             <ActionButton onClick={() => requestFocus(node.id)} icon={<Crosshair size={14} aria-hidden />}>
               Focus
@@ -310,9 +325,25 @@ function DrawerBody({ node, onClose, onNavigate, headingRef }: {
               {copyLabel}
             </ActionButton>
           </div>
-          {expandError ? (
-            <p role="alert" className="mt-2 text-xs text-danger">Could not start expansion. Try again.</p>
+          <p className="mt-2 text-xs leading-4 text-muted" data-testid="expand-help">
+            {describeExpand(node.type, providerLabel)}
+          </p>
+          {expandBusy ? (
+            <div className="mt-2" data-testid="expand-progress">
+              <ProgressBar label={`Expanding ${node.label}`} valueText="Waiting for the data sources" />
+            </div>
           ) : null}
+          {expandError ? (
+            <p role="alert" className="mt-2 text-xs text-danger">{expandError}</p>
+          ) : null}
+          <p
+            role="status"
+            aria-live="polite"
+            data-testid="expand-result"
+            className={cn("mt-2 min-h-4 text-xs leading-4", expansion?.status === "failed" ? "text-danger" : expansion?.status === "done" ? "text-ok" : "text-muted")}
+          >
+            {expansion ? expansion.message : null}
+          </p>
         </div>
 
         <Section title="Confidence">
