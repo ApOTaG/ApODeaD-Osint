@@ -1,6 +1,6 @@
 // @part W02 Providers A: DoH, crt.sh, Certspotter, RDAP | author: writer-02 | integrated: I1
-import { z } from "zod";
 import { HttpError } from "../core/http";
+import { decodeTxt, queryDohFallback, RR_TYPES, type DohAnswer, type DohQueryType, type ParsedDoh } from "../core/dohQuery";
 import {
   edgeKey,
   nodeKey,
@@ -20,60 +20,16 @@ import type { Provider, ProviderContext } from "./types";
 // DoH response parsing (Cloudflare JSON format; Google's `resolve` API is identical)
 // ---------------------------------------------------------------------------
 
-export const RR_TYPES = { A: 1, NS: 2, CNAME: 5, SOA: 6, MX: 15, TXT: 16, AAAA: 28, CAA: 257 } as const;
-export type DohQueryType = keyof typeof RR_TYPES;
+export { DohAnswerSchema, RR_TYPES, decodeTxt, parseDohResponse } from "../core/dohQuery";
+export type { DohAnswer, DohQueryType, ParsedDoh } from "../core/dohQuery";
 
 const RR_NAME_BY_CODE: ReadonlyMap<number, DohQueryType> = new Map(
   (Object.entries(RR_TYPES) as [DohQueryType, number][]).map(([name, code]) => [code, name]),
 );
 
-export const DohAnswerSchema = z.object({
-  name: z.string().min(1).max(512),
-  type: z.number().int(),
-  TTL: z.number().int().min(0).optional(),
-  data: z.string().min(1).max(4096),
-});
-export type DohAnswer = z.infer<typeof DohAnswerSchema>;
-
-const DohEnvelopeSchema = z.object({
-  Status: z.number().int().min(0).max(65535),
-  Answer: z.array(z.unknown()).optional(),
-});
-
-export interface ParsedDoh {
-  /** DNS RCODE: 0 NOERROR, 2 SERVFAIL, 3 NXDOMAIN, 5 REFUSED. */
-  status: number;
-  answers: DohAnswer[];
-}
-
-/** Zod-parses a DoH JSON body. Malformed answer rows are dropped; a malformed envelope yields null. */
-export function parseDohResponse(raw: unknown): ParsedDoh | null {
-  const envelope = DohEnvelopeSchema.safeParse(raw);
-  if (!envelope.success) return null;
-  const answers: DohAnswer[] = [];
-  for (const row of envelope.data.Answer ?? []) {
-    const parsed = DohAnswerSchema.safeParse(row);
-    if (parsed.success) answers.push(parsed.data);
-  }
-  return { status: envelope.data.Status, answers };
-}
-
-const STATUS_NOERROR = 0;
-const STATUS_NXDOMAIN = 3;
-
 // ---------------------------------------------------------------------------
 // RDATA decoding
 // ---------------------------------------------------------------------------
-
-/** Joins the character-strings of a TXT RDATA (`"a" "b"` or `"ab"`), decoding `\DDD` and `\X` escapes. */
-export function decodeTxt(data: string): string {
-  const unescape = (v: string): string =>
-    v.replace(/\\(?:(\d{3})|(.))/g, (_m, dec: string | undefined, ch: string | undefined) =>
-      dec !== undefined ? String.fromCharCode(Math.min(Number(dec), 255)) : (ch ?? ""),
-    );
-  const parts = [...data.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => unescape(m[1] ?? ""));
-  return (parts.length > 0 ? parts.join("") : data).slice(0, 1024);
-}
 
 export interface SpfHint {
   record: string;
@@ -150,10 +106,10 @@ export function parseMx(data: string): { priority: number; host: string } | null
 // Output collector
 // ---------------------------------------------------------------------------
 
+const STATUS_NXDOMAIN = 3;
+
 const MAX_ENTITIES = 500;
 const MAX_ANSWERS_PER_TYPE = 50;
-/** DoH JSON answers are tiny; refuse anything larger than this. */
-const MAX_RESPONSE_BYTES = 256 * 1024;
 
 class Collector {
   private entities: Entity[] = [];
@@ -349,44 +305,9 @@ function hintAttrs(h: DnsHints): Record<string, unknown> {
 // Transport with host fallback
 // ---------------------------------------------------------------------------
 
-const DOH_ENDPOINTS: readonly ((name: string, type: DohQueryType) => string)[] = [
-  (name, type) => `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(name)}&type=${type}`,
-  (name, type) => `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`,
-];
-
 async function queryDoh(ctx: ProviderContext, name: string, type: DohQueryType): Promise<{ parsed: ParsedDoh; url: string }> {
-  let lastError: unknown = new HttpError("DoH: no endpoint attempted", "network", undefined, true);
-  for (const build of DOH_ENDPOINTS) {
-    if (ctx.signal.aborted) throw lastError;
-    const url = build(name, type);
-    try {
-      const res = await ctx.http.get(url, {
-        headers: { accept: "application/dns-json" },
-        timeoutMs: 8_000,
-        maxBytes: MAX_RESPONSE_BYTES,
-        signal: ctx.signal,
-      });
-      // safeFetch itself throws on 429/5xx after retries; these branches guard a custom HttpClient.
-      if (res.status !== 200) {
-        lastError = new HttpError(`DoH ${type} lookup returned HTTP ${res.status}`, "status", res.status, res.status === 429 || res.status >= 500);
-        continue;
-      }
-      const parsed = parseDohResponse(await res.json().catch(() => null));
-      if (!parsed) {
-        lastError = new HttpError(`DoH ${type} lookup returned an unreadable body`, "status", res.status, true);
-        continue;
-      }
-      if (parsed.status !== STATUS_NOERROR && parsed.status !== STATUS_NXDOMAIN) {
-        lastError = new HttpError(`DoH ${type} lookup failed with RCODE ${parsed.status}`, "status", res.status, true);
-        continue;
-      }
-      return { parsed, url };
-    } catch (err) {
-      if (!(err instanceof HttpError)) throw err;
-      lastError = err;
-    }
-  }
-  throw lastError;
+  const { parsed, url } = await queryDohFallback(ctx.http, name, type, { signal: ctx.signal });
+  return { parsed, url };
 }
 
 const QUERY_PLAN: Readonly<Partial<Record<NodeType, readonly DohQueryType[]>>> = {

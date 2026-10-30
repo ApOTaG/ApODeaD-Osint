@@ -32,7 +32,7 @@ const MIN_CIDR_V4 = 8;
 const MIN_CIDR_V6 = 16;
 
 /** Names that never identify a public organization's infrastructure. `.example` is allowed (demo data). */
-const INTERNAL_TLDS: ReadonlySet<string> = new Set([
+export const INTERNAL_TLDS: ReadonlySet<string> = new Set([
   "localhost",
   "local",
   "localdomain",

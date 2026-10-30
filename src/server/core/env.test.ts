@@ -19,6 +19,8 @@ describe("parseEnv", () => {
       enableLocalBinaries: false,
       trustedProxy: false,
       publicHistory: false, // @fix U-1 | author: fixer-01 private history is the default
+      // @part A1 Active-mode foundation | author: writer-A1 active mode is off by default
+      active: { enabled: false, killFile: "./data/ACTIVE_DISABLED", maxConcurrentScans: 2, maxHosts: 25, maxIps: 10, maxPortsPerIp: 1000, auditAcceptKeys: [] },
     });
   });
 
@@ -86,6 +88,115 @@ describe("parseEnv", () => {
     const message = (thrown as Error).message;
     expect(message).toContain(name);
     for (const v of Object.values(source)) expect(message).not.toContain(v);
+  });
+});
+
+// @part A1 Active-mode foundation | author: writer-A1
+describe("parseEnv: active mode", () => {
+  const SECRET = "aB3dE5gH7jK9mN1pQ3sT5vX7zC9fL2wY";
+
+  it("is off by default and a blank value does not turn it on", () => {
+    expect(parseEnv({}).active.enabled).toBe(false);
+    expect(parseEnv({ ACTIVE_MODE_ENABLED: "  " }).active.enabled).toBe(false);
+    expect(parseEnv({ ACTIVE_MODE_ENABLED: "0" }).active.enabled).toBe(false);
+  });
+
+  it("is a strict boolean: a typo is a configuration error, never silently live", () => {
+    expect(() => parseEnv({ ACTIVE_MODE_ENABLED: "enabled", ACTIVE_VERIFY_SECRET: SECRET })).toThrow(/ACTIVE_MODE_ENABLED/);
+  });
+
+  it("requires a verification secret of at least 32 characters when enabled", () => {
+    expect(() => parseEnv({ ACTIVE_MODE_ENABLED: "1" })).toThrow(/ACTIVE_VERIFY_SECRET/);
+    expect(() => parseEnv({ ACTIVE_MODE_ENABLED: "1", ACTIVE_VERIFY_SECRET: "short-secret-value" })).toThrow(/ACTIVE_VERIFY_SECRET/);
+    const e = parseEnv({ ACTIVE_MODE_ENABLED: "1", ACTIVE_VERIFY_SECRET: SECRET });
+    expect(e.active).toMatchObject({ enabled: true, verifySecret: SECRET });
+  });
+
+  it("ignores the secret entirely while active mode is off, so a stray value cannot take passive mode down", () => {
+    expect(parseEnv({ ACTIVE_VERIFY_SECRET: SECRET }).active.verifySecret).toBeUndefined();
+    expect(() => parseEnv({ ACTIVE_VERIFY_SECRET: "tiny-secret" })).not.toThrow();
+    expect(() => parseEnv({ ACTIVE_MODE_ENABLED: "0", ACTIVE_VERIFY_SECRET: "x" })).not.toThrow();
+  });
+
+  // @fix RA-m9 | author: writer-A1
+  it.each([
+    ["32 identical characters", "x".repeat(32)],
+    ["a short cycle", "ab".repeat(16)],
+    ["11 distinct characters", "abcdefghijk".repeat(4)],
+    ["internal whitespace", "aB3dE5gH7jK9mN1p Q3sT5vX7zC9fL2wY"],
+    ["31 characters", "aB3dE5gH7jK9mN1pQ3sT5vX7zC9fL2wY".slice(0, 31)],
+  ])("rejects a weak secret when enabled (%s) without echoing it", (_name, secret) => {
+    let message = "";
+    try {
+      parseEnv({ ACTIVE_MODE_ENABLED: "1", ACTIVE_VERIFY_SECRET: secret });
+    } catch (e) {
+      message = (e as Error).message;
+    }
+    expect(message).toContain("ACTIVE_VERIFY_SECRET");
+    expect(message).not.toContain(secret);
+  });
+
+  it("trims the secret before judging it", () => {
+    expect(parseEnv({ ACTIVE_MODE_ENABLED: "1", ACTIVE_VERIFY_SECRET: "  " + SECRET + "\n" }).active.verifySecret).toBe(SECRET);
+    expect(() => parseEnv({ ACTIVE_MODE_ENABLED: "1", ACTIVE_VERIFY_SECRET: "x".repeat(31) + " " })).toThrow(/ACTIVE_VERIFY_SECRET/);
+  });
+
+  it("reads kill file, scanner identity and caps", () => {
+    const e = parseEnv({
+      ACTIVE_KILL_FILE: " /data/STOP ",
+      ACTIVE_SCANNER_IP: "203.0.113.7",
+      ACTIVE_SCANNER_INFO_URL: "https://scanner.example.org/about",
+      ACTIVE_MAX_CONCURRENT_SCANS: "4",
+      ACTIVE_MAX_HOSTS: "40",
+      ACTIVE_MAX_IPS: "5",
+      ACTIVE_MAX_PORTS_PER_IP: "100",
+    });
+    expect(e.active).toEqual({
+      enabled: false,
+      killFile: "/data/STOP",
+      scannerIp: "203.0.113.7",
+      scannerInfoUrl: "https://scanner.example.org/about",
+      maxConcurrentScans: 4,
+      maxHosts: 40,
+      maxIps: 5,
+      maxPortsPerIp: 100,
+      auditAcceptKeys: [],
+    });
+    expect(parseEnv({ ACTIVE_SCANNER_IP: "2001:db8::7" }).active.scannerIp).toBe("2001:db8::7");
+  });
+
+  // @fix RA3-N3 | author: writer-A1
+  it("parses ACTIVE_AUDIT_ACCEPT_KEYS as key ids and none, empty by default, ids only", () => {
+    expect(parseEnv({}).active.auditAcceptKeys).toEqual([]);
+    expect(parseEnv({ ACTIVE_AUDIT_ACCEPT_KEYS: " " }).active.auditAcceptKeys).toEqual([]);
+    expect(parseEnv({ ACTIVE_AUDIT_ACCEPT_KEYS: "AB12cd34, none ,0f0f0f0f" }).active.auditAcceptKeys).toEqual(["ab12cd34", "none", "0f0f0f0f"]);
+    for (const bad of ["abc", "zzzzzzzz", "aB3dE5gH7jK9mN1pQ3sT5vX7zC9fL2wY", "ab12cd34;none", "all"]) {
+      expect(() => parseEnv({ ACTIVE_AUDIT_ACCEPT_KEYS: bad }), bad).toThrow(/ACTIVE_AUDIT_ACCEPT_KEYS/);
+    }
+  });
+
+  it.each([
+    [{ ACTIVE_MAX_CONCURRENT_SCANS: "0" }, "ACTIVE_MAX_CONCURRENT_SCANS"],
+    [{ ACTIVE_MAX_CONCURRENT_SCANS: "17" }, "ACTIVE_MAX_CONCURRENT_SCANS"],
+    [{ ACTIVE_MAX_HOSTS: "501" }, "ACTIVE_MAX_HOSTS"],
+    [{ ACTIVE_MAX_IPS: "1.5" }, "ACTIVE_MAX_IPS"],
+    [{ ACTIVE_MAX_PORTS_PER_IP: "65535" }, "ACTIVE_MAX_PORTS_PER_IP"],
+    [{ ACTIVE_MAX_HOSTS: "0x10" }, "ACTIVE_MAX_HOSTS"],
+    [{ ACTIVE_MAX_HOSTS: "1e2" }, "ACTIVE_MAX_HOSTS"],
+    [{ ACTIVE_MAX_HOSTS: "-5" }, "ACTIVE_MAX_HOSTS"],
+    [{ ACTIVE_MAX_HOSTS: "10 hosts" }, "ACTIVE_MAX_HOSTS"],
+    [{ ACTIVE_KILL_FILE: "." }, "ACTIVE_KILL_FILE"],
+    [{ ACTIVE_KILL_FILE: ".." }, "ACTIVE_KILL_FILE"],
+    [{ ACTIVE_KILL_FILE: "./data/.." }, "ACTIVE_KILL_FILE"],
+    [{ ACTIVE_KILL_FILE: "/" }, "ACTIVE_KILL_FILE"],
+    [{ ACTIVE_KILL_FILE: "data/" }, "ACTIVE_KILL_FILE"],
+    [{ ACTIVE_KILL_FILE: "C:\\" }, "ACTIVE_KILL_FILE"],
+    [{ ACTIVE_SCANNER_IP: "scanner.example.org" }, "ACTIVE_SCANNER_IP"],
+    [{ ACTIVE_SCANNER_IP: "0x7f.1" }, "ACTIVE_SCANNER_IP"],
+    [{ ACTIVE_SCANNER_INFO_URL: "http://scanner.example.org" }, "ACTIVE_SCANNER_INFO_URL"],
+    [{ ACTIVE_SCANNER_INFO_URL: "https://user:pw@scanner.example.org" }, "ACTIVE_SCANNER_INFO_URL"],
+  ])("rejects invalid %j", (source, name) => {
+    expect(() => parseEnv(source)).toThrow(name);
   });
 });
 

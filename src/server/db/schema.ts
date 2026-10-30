@@ -73,8 +73,46 @@ export const cacheEntries = sqliteTable(
   (t) => [index("cache_entries_expires_idx").on(t.expiresAt)],
 );
 
-export const schema = { investigations, events, auditLog, cacheEntries };
+/**
+ * @part A1 Active-mode foundation | author: writer-A1
+ * Audit trail of the active ("Verified Scan") surface. Append-only (triggers in migrate.ts). Every row is written BEFORE
+ * the action it describes. Targets and argv are stored as digests, never raw, and `detail` is redacted JSON.
+ */
+export const activeAudit = sqliteTable(
+  "active_audit",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    ts: text("ts").notNull(),
+    /** verify_challenge | verify_attempt | verify_ok | verify_lapsed | scan_requested | scope_computed | consent | grant_minted | grant_denied | tool_start | tool_end | chunk_start | scope_violation | scan_cancel | kill_switch */
+    action: text("action").notNull(),
+    /** Digest of the verified session id (the same value as investigations.owner_id); never the raw cookie. */
+    ownerId: text("owner_id").notNull(),
+    investigationId: text("investigation_id"),
+    scanId: text("scan_id"),
+    tool: text("tool"),
+    scopeDigest: text("scope_digest"),
+    targetDigest: text("target_digest"),
+    argvDigest: text("argv_digest"),
+    /** @fix RA-m10 | author: writer-A1 Number of targets and the per-target digests (JSON array, first 100), so "who touched host X" is answerable without recomputation. */
+    targetCount: integer("target_count"),
+    targetDigests: text("target_digests"),
+    /** started | ok | denied | error | info */
+    outcome: text("outcome").notNull(),
+    /** Redacted JSON, size-capped. */
+    detail: text("detail"),
+    /** @fix RA-M6 | author: writer-A1 Hash chain: row_hash = sha256(prev_hash + canonical row content); prev_hash is the previous row_hash. Null on rows written before the chain existed. */
+    prevHash: text("prev_hash"),
+    rowHash: text("row_hash"),
+    /** @fix RA2-n1 | author: writer-A1 Which key the row hash was computed with: "none" (plain sha256) or the first 8 hex chars of sha256(derived HMAC key). */
+    chainKey: text("chain_key"),
+  },
+  (t) => [index("active_audit_ts_idx").on(t.ts), index("active_audit_scan_idx").on(t.scanId), index("active_audit_owner_idx").on(t.ownerId)],
+);
+
+export const schema = { investigations, events, auditLog, cacheEntries, activeAudit };
 export type InvestigationRow = typeof investigations.$inferSelect;
 export type NewInvestigationRow = typeof investigations.$inferInsert;
 export type AuditRow = typeof auditLog.$inferSelect;
 export type NewAuditRow = typeof auditLog.$inferInsert;
+export type ActiveAuditRow = typeof activeAudit.$inferSelect;
+export type NewActiveAuditRow = typeof activeAudit.$inferInsert;
