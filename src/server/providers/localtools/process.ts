@@ -53,6 +53,31 @@ export function childEnv(extra: Readonly<Record<string, string>> = {}): NodeJS.P
   return { ...env, ...extra } as NodeJS.ProcessEnv;
 }
 
+/** POSIX: the child leads its own process group, so the group can be killed as a whole. Windows uses taskkill /T instead. */
+const OWN_GROUP = process.platform !== "win32";
+
+/** Synchronous kill: the whole group on POSIX, only the process itself on Windows. */
+function killNow(child: ChildProcess): void {
+  if (child.pid === undefined) return;
+  try {
+    if (OWN_GROUP) process.kill(-child.pid, "SIGKILL");
+    else child.kill();
+  } catch {
+    // already gone
+  }
+}
+
+/** A child in its own group no longer gets the terminal's Ctrl-C, so running children are killed when this process exits. */
+const running = new Set<ChildProcess>();
+process.on("exit", () => running.forEach(killNow));
+
+function track(child: ChildProcess): void {
+  running.add(child);
+  const forget = (): void => void running.delete(child);
+  child.once("exit", forget);
+  child.once("error", forget);
+}
+
 /** Kills the process and everything it started. On Windows a venv python.exe / launcher spawns the real interpreter as a child. */
 export function killTree(child: ChildProcess): Promise<void> {
   return new Promise<void>((done) => {
@@ -63,20 +88,12 @@ export function killTree(child: ChildProcess): Promise<void> {
     }
     if (process.platform === "win32") {
       execFile("taskkill", ["/PID", String(pid), "/T", "/F"], { shell: false, windowsHide: true, timeout: 10_000 }, () => {
-        try {
-          child.kill();
-        } catch {
-          // already gone
-        }
+        killNow(child);
         done();
       });
       return;
     }
-    try {
-      child.kill("SIGKILL");
-    } catch {
-      // already gone
-    }
+    killNow(child);
     done();
   });
 }
@@ -93,7 +110,9 @@ export const execFileRunner: BinaryRunner = (file, args, opts) =>
       windowsHide: true,
       stdio: ["ignore", "pipe", "ignore"],
       env: childEnv(opts.env),
+      detached: OWN_GROUP,
     });
+    track(child);
     const chunks: Buffer[] = [];
     let bytes = 0;
     let cut = false;
@@ -219,21 +238,12 @@ async function runEngineOnce<T>(enginePath: string, work: (env: Readonly<Record<
   const env = isolatedEnv(dir);
   // -nocolor only; the engine's own log goes to its stdout (discarded). The Windows log-file option is broken upstream
   // (the file name contains colons), so no -log-dir is used.
-  const child = spawn(enginePath, ["-nocolor"], { shell: false, windowsHide: true, stdio: "ignore", env: childEnv(env) });
-  child.once("error", () => undefined);
-  const onProcessExit = (): void => {
-    try {
-      child.kill();
-    } catch {
-      // already gone
-    }
-  };
-  process.once("exit", onProcessExit);
+  const child = spawn(enginePath, ["-nocolor"], { shell: false, windowsHide: true, stdio: "ignore", env: childEnv(env), detached: OWN_GROUP });
+  track(child);
   try {
     await waitReady(child, signal);
     return await work(env);
   } finally {
-    process.off("exit", onProcessExit);
     await killTree(child);
     await waitExit(child, ENGINE_EXIT_WAIT_MS);
     await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => undefined);
