@@ -340,10 +340,10 @@ client-side per process. Always check the current terms of a service before heav
 | Layer | Command | Notes |
 |---|---|---|
 | Types / lint | `npm run typecheck`, `npm run lint` | whole repo, including the e2e specs |
-| Unit and component | `npm test` | Vitest, 111 files and 3,034 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
+| Unit and component | `npm test` | Vitest, 132 files and 3,807 tests (one live local-tool check is skipped unless `LIVE_LOCAL_TOOLS=1`). Server logic runs in node; component tests opt into jsdom per file (`// @vitest-environment jsdom`, `import "@/test-utils/dom"`). Fully offline. |
 | End to end | `npm run test:e2e` | Playwright with Chromium against the **production build** in demo mode (the config builds and starts it on port 3100; set `E2E_PORT` to change). Needs `npx playwright install chromium` once. Covers the landing and scope gate, a full demo investigation, drawer, palette, timeline, exports, diff, axe accessibility scans, reduced motion, CSP and console cleanliness, security headers, and performance. |
 | Screenshots | `E2E_SCREENSHOTS=1 npx playwright test screenshots` | Rewrites `docs/screenshots`. |
-| Performance | `npx playwright test perf` | Landing FCP/LCP/CLS and a 5,000-node graph (see below). `PERF_HEADED=1` uses the machine GPU. Output: `test-results/perf.json`. |
+| Performance | `npx playwright test perf` | Landing FCP/LCP/CLS and a 5,000-node graph (see below). `PERF_HEADED=1` uses the machine GPU. The graph measurement is skipped when `CI` is set. Output: `test-results/perf.json`. |
 | Dependencies | `npm run audit:deps` | `npm audit --audit-level=high`. |
 
 Headless Chromium has no GPU, so the e2e suite uses software WebGL (SwiftShader) flags; see `playwright.config.ts`.

@@ -131,6 +131,7 @@ test.describe("performance", () => {
   });
 
   test("5k-node graph: load time and interaction frame rate", async () => {
+    test.skip(!!process.env.CI, "a measurement: CI runners render WebGL in software and exceed the time limit");
     test.setTimeout(300_000);
     const headed = process.env.PERF_HEADED === "1";
     const baseURL = test.info().project.use.baseURL ?? "http://localhost:3100";

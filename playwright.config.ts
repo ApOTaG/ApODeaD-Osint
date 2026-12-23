@@ -6,7 +6,7 @@ const BASE_URL = `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: "tests/e2e",
-  timeout: 90_000,
+  timeout: process.env.CI ? 180_000 : 90_000, // shared CI runners render WebGL in software
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,
