@@ -14,8 +14,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
-      # Known: GHSA advisories for postcss bundled inside next (build-time CSS tooling, no untrusted CSS is processed) and
-      # esbuild inside drizzle-kit (dev tool). Their fixes need breaking major upgrades, so the step reports without failing.
+      # Reports without failing: a newly published advisory should not block unrelated changes.
       - run: npm run audit:deps
         continue-on-error: true
       - run: npx playwright install --with-deps chromium
