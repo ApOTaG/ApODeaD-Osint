@@ -13,7 +13,6 @@ playwright-report
 test-results
 tests
 docs
-.team
 *.tsbuildinfo
 npm-debug.log*
 

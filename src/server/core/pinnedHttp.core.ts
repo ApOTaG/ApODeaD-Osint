@@ -2,7 +2,7 @@
 /**
  * pinnedHttp.core - IMPLEMENTATION of pinnedHttp (import `./pinnedHttp`, not this file; see the RA-m11 note below).
  * pinnedHttp - the one place that fetches a host a user typed (ownership verification, "HTTP file" method).
- * Design decision 6 in .team/ACTIVE-MODE-DESIGN.md (section B6). Uses `node:https` because `fetch` cannot pin.
+ * Uses `node:https` because `fetch` cannot pin.
  *
  * What the caller can choose: a hostname (never a URL), the expected token, an owner id for budgets and, for the origin
  * proof, an IP to connect to. What the caller cannot choose: scheme (https), port (443), method (GET), path

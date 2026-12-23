@@ -381,8 +381,7 @@ The codebase was built in parts with strict ownership; the mapping is useful whe
 
 Each source file starts with an `@part` provenance header; keep it and append `| integrated: <name>` when you change a file
 materially. Frozen contracts (`src/server/core/types.ts`, `src/server/core/http.ts`, `src/server/providers/types.ts`,
-`src/lib/stores/graph-store.types.ts`, `src/styles/tokens.css`) change only through `.team/contract-requests.md`.
-Team notes, reviews and handoffs live in `.team/`.
+`src/lib/stores/graph-store.types.ts`, `src/styles/tokens.css`) are shared by every module: open an issue before changing them.
 
 ## People page
 
@@ -437,9 +436,8 @@ Verified or carried from the review notes; items marked (unverified) were never 
 - The Docker image and compose file were reviewed and validated with `docker compose config`, but the daemon was not running
   during integration, so `docker compose up`, the container health check and the Redis queue path were not exercised
   (unverified). The same standalone build was run directly with Node and persisted data across restarts.
-- `npm audit` reports a high advisory for the PostCSS copy bundled inside `next` and a moderate one for esbuild inside
-  `drizzle-kit`. Both are build-time tools that never process untrusted input here; the fixes need breaking major upgrades,
-  so CI reports the step without failing it.
+- `package.json` overrides the PostCSS copy inside `next` and the esbuild copy inside `drizzle-kit` with patched versions,
+  because their own releases still pin vulnerable ones. Drop the overrides once upstream updates.
 - Only Chromium was tested. Firefox and Safari were not.
 
 ## Contributing

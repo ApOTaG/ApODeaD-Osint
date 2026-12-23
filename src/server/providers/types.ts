@@ -1,4 +1,4 @@
-// @part F0 — FOUNDATION CONTRACT (frozen). Change only via .team/contract-requests.md.
+// @part F0 — FOUNDATION CONTRACT (frozen). Shared by every module: change deliberately and update all users.
 import type { EntityRef, NodeType, ProviderOutput } from "../core/types";
 import type { HttpClient } from "../core/http";
 
